@@ -582,7 +582,7 @@ fun SettingsSheet(
                     }
 
                     Text(
-                        text = "100% Offline-first local groups. Zero tracking on Qur'an recitation. Voluntary permissionary ads only for online rooms.",
+                        text = "Your reading stays on your phone. Online rooms and circles share only what members can see. Ads play only when you choose to watch one.",
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
@@ -614,6 +614,21 @@ fun SettingsSheet(
                             softWrap = false
                         )
                     }
+
+                    // Required by Google where ad consent applies (EEA/UK/CH): lets users change their choice.
+                    val adPrivacyRequired by com.example.util.AdConsentManager.privacyOptionsRequired.collectAsState()
+                    if (adPrivacyRequired) {
+                        TextButton(
+                            onClick = {
+                                (context as? android.app.Activity)?.let {
+                                    com.example.util.AdConsentManager.showPrivacyOptions(it)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Ad privacy choices", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.text)
+                        }
+                    }
                 }
 
                 // ----------------------------------------------------
@@ -627,7 +642,7 @@ fun SettingsSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Quran Baanto • Version 4.0",
+                        text = "Quran Baanto • Version ${com.example.BuildConfig.VERSION_NAME}",
                         fontFamily = FrauncesFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 15.sp,
@@ -718,7 +733,7 @@ fun SettingsSheet(
             },
             text = {
                 Text(
-                    text = "Quran Baanto is designed with strict offline-first principles. Your local recitation, bookmarks, and local Khatm circles are stored purely on your device.\n\nWhen you participate in online rooms, only your chosen display name and completed parts are synced using secured Firebase Firestore rules.",
+                    text = "Your reading, bookmarks, streaks and local rooms are stored only on this phone.\n\nOnline rooms and reading circles sync the names, assignments and progress that members can see, protected by Firestore security rules. Ads are provided by Google AdMob and only play when you choose to watch one.",
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
                     color = colors.text
@@ -727,6 +742,17 @@ fun SettingsSheet(
             confirmButton = {
                 TextButton(onClick = { showPrivacyDialog = false }) {
                     Text("OK", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = colors.pine)
+                }
+            },
+            dismissButton = {
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                TextButton(onClick = {
+                    try {
+                        uriHandler.openUri("https://the1hamzaa.github.io/quran-baanto/privacy-policy.html")
+                    } catch (_: Exception) {
+                    }
+                }) {
+                    Text("Full privacy policy", fontFamily = InterFontFamily, color = colors.text)
                 }
             },
             containerColor = colors.background

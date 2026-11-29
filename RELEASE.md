@@ -127,6 +127,10 @@ Data types:
 
 ---
 
+## Ad consent for Europe (EEA, UK, Switzerland)
+
+The app shows Google's consent form where the law requires it, but **you have to create the message once** in AdMob: **Privacy & messaging → European regulations → Create message**, select this app, and publish it. Until you do, choose not to distribute in the EEA, UK and Switzerland in Play Console. Outside those regions, nothing extra is shown.
+
 ## The 12-tester rule (new personal accounts)
 
 New personal developer accounts must run a **closed test with at least 12 testers opted in for 14 days in a row** before production is unlocked. Testers have to opt in through the Play testing link and install from Play.

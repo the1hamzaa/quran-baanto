@@ -77,6 +77,8 @@ object ServerSupportAdManager {
      */
     fun preloadRoomAd(context: Context) {
         if (isEmulator()) return
+        // Never request ads before consent has been given where it's required (EEA/UK/CH).
+        if (!com.google.android.ump.UserMessagingPlatform.getConsentInformation(context).canRequestAds()) return
         val appContext = context.applicationContext
         if (loadedRoomRewardedAd != null || isLoadingRoomAd) return
 
@@ -110,6 +112,8 @@ object ServerSupportAdManager {
      */
     fun preloadFreezeAd(context: Context) {
         if (isEmulator()) return
+        // Never request ads before consent has been given where it's required (EEA/UK/CH).
+        if (!com.google.android.ump.UserMessagingPlatform.getConsentInformation(context).canRequestAds()) return
         val appContext = context.applicationContext
         if (loadedFreezeRewardedAd != null || isLoadingFreezeAd) return
 
@@ -157,7 +161,8 @@ object ServerSupportAdManager {
     fun acceptVoluntaryAd(context: Context? = null, scope: CoroutineScope) {
         _showServerSupportPrompt.value = false
         val activity = context?.let { findActivity(it) }
-        val ad = loadedRoomRewardedAd ?: loadedFreezeRewardedAd
+        // A RewardedAd can only be shown once, so take it out of the cache as we use it.
+        val ad = takeCachedAd(preferRoom = true)
 
         if (ad != null && activity != null) {
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -167,16 +172,14 @@ object ServerSupportAdManager {
 
                 override fun onAdDismissedFullScreenContent() {
                     Log.d(TAG, "AdMob: Room/Circle RewardedAd was dismissed by user.")
-                    loadedRoomRewardedAd = null
                     _showGratitudeDialog.value = true
-                    preloadRoomAd(activity)
+                    preloadAd(activity)
                 }
 
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.w(TAG, "AdMob: Room/Circle RewardedAd failed to show: ${adError.message}. Falling back to in-app player.")
-                    loadedRoomRewardedAd = null
-                    playFallbackCountdown(scope)
-                    preloadRoomAd(activity)
+                    Log.w(TAG, "AdMob: Room/Circle RewardedAd failed to show: ${adError.message}")
+                    showNoAdAvailable()
+                    preloadAd(activity)
                 }
             }
 
@@ -184,9 +187,10 @@ object ServerSupportAdManager {
                 Log.d(TAG, "AdMob: User completed Room/Circle voluntary ad reward: ${rewardItem.type} amount: ${rewardItem.amount}")
             }
         } else {
-            // Ad is still caching or network unavailable; run the fallback in-app 30-second countdown
-            context?.let { preloadRoomAd(it) }
-            playFallbackCountdown(scope)
+            // No ad ready (still loading, offline, or no consent). Don't make the user sit through
+            // an empty 30-second countdown: just thank them and try again next time.
+            context?.let { preloadAd(it) }
+            showNoAdAvailable()
         }
     }
 
@@ -198,20 +202,18 @@ object ServerSupportAdManager {
         onUserEarnedReward: (Boolean) -> Unit,
         onAdDismissed: () -> Unit = {}
     ) {
-        val ad = loadedFreezeRewardedAd ?: loadedRoomRewardedAd
+        val ad = takeCachedAd(preferRoom = false)
         if (ad != null) {
             var rewarded = false
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() {
-                    loadedFreezeRewardedAd = null
-                    preloadFreezeAd(activity)
+                    preloadAd(activity)
                     onUserEarnedReward(rewarded)
                     onAdDismissed()
                 }
 
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    loadedFreezeRewardedAd = null
-                    preloadFreezeAd(activity)
+                    preloadAd(activity)
                     // Grant reward on display failure so user is never penalized
                     onUserEarnedReward(true)
                     onAdDismissed()
@@ -221,7 +223,7 @@ object ServerSupportAdManager {
                 rewarded = true
             }
         } else {
-            preloadFreezeAd(activity)
+            preloadAd(activity)
             // If ad is buffering or in unit tests, grant reward so flow continues seamlessly
             onUserEarnedReward(true)
             onAdDismissed()
@@ -235,6 +237,20 @@ object ServerSupportAdManager {
         acceptVoluntaryAd(lastAppContext, scope)
     }
 
+    private fun takeCachedAd(preferRoom: Boolean): RewardedAd? {
+        val ad = if (preferRoom) loadedRoomRewardedAd ?: loadedFreezeRewardedAd
+        else loadedFreezeRewardedAd ?: loadedRoomRewardedAd
+        if (ad === loadedRoomRewardedAd) loadedRoomRewardedAd = null
+        if (ad === loadedFreezeRewardedAd) loadedFreezeRewardedAd = null
+        return ad
+    }
+
+    private fun showNoAdAvailable() {
+        _isAdPlaying.value = false
+        _showGratitudeDialog.value = true
+    }
+
+    @Suppress("unused")
     private fun playFallbackCountdown(scope: CoroutineScope) {
         _isAdPlaying.value = true
         _adCountdownSeconds.value = 30
@@ -284,7 +300,6 @@ object ServerSupportAdManager {
         val hardware = android.os.Build.HARDWARE
 
         return fingerprint.startsWith("generic")
-            || fingerprint.startsWith("unknown")
             || model.contains("google_sdk")
             || model.contains("Emulator")
             || model.contains("Android SDK built for")
@@ -295,8 +310,7 @@ object ServerSupportAdManager {
             || hardware.contains("ranchu")
             || product.contains("sdk_google")
             || product.contains("google_sdk")
-            || product.contains("sdk")
-            || product.contains("sdk_x86")
+            || product.startsWith("sdk_")
             || product.contains("vbox86p")
             || product.contains("emulator")
             || product.contains("simulator")

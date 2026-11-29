@@ -34,6 +34,9 @@ object KhatmNotificationHelper {
     private const val EXTRA_NOTIFICATION_ID = "extra_khatm_notification_id"
     private const val EXTRA_CHANNEL_ID = "extra_khatm_channel_id"
     private const val PREFS_NAME = "khatm_reminders_prefs"
+    // Android forgets all alarms when the phone restarts, so each one is also saved here and
+    // re-armed by ReminderBootReceiver.
+    private const val ALARMS_PREFS_NAME = "khatm_pending_alarms"
 
     enum class ReminderPreset(val label: String, val subtitle: String, val daysFromNow: Int) {
         TOMORROW("Tomorrow (9:00 AM)", "Gentle daily check-in for your remaining portion", 1),
@@ -213,6 +216,18 @@ object KhatmNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        context.getSharedPreferences(ALARMS_PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(
+                "alarm_$notificationId",
+                org.json.JSONObject()
+                    .put("at", triggerAtMillis)
+                    .put("title", title)
+                    .put("message", message)
+                    .put("channel", channelId)
+                    .toString()
+            )
+            .apply()
+
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         try {
             alarmManager?.setAndAllowWhileIdle(
@@ -241,6 +256,7 @@ object KhatmNotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             alarmManager?.cancel(pendingIntent)
+            forgetSavedAlarm(context, notificationId)
         }
 
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -381,6 +397,32 @@ object KhatmNotificationHelper {
         }
     }
 
+    private fun forgetSavedAlarm(context: Context, notificationId: Int) {
+        context.getSharedPreferences(ALARMS_PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .remove("alarm_$notificationId")
+            .apply()
+    }
+
+    /** Called after the phone restarts: re-arms every saved reminder that is still in the future. */
+    fun rescheduleSavedAlarms(context: Context) {
+        val prefs = context.getSharedPreferences(ALARMS_PREFS_NAME, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        prefs.all.forEach { (key, value) ->
+            val id = key.removePrefix("alarm_").toIntOrNull() ?: return@forEach
+            val json = try { org.json.JSONObject(value as? String ?: return@forEach) } catch (_: Exception) { null }
+            val at = json?.optLong("at") ?: 0L
+            if (json == null || at <= now) {
+                prefs.edit().remove(key).apply()
+                return@forEach
+            }
+            scheduleBroadcastAlarm(
+                context, id, at,
+                json.optString("title"), json.optString("message"),
+                json.optString("channel", CHANNEL_ID_ONLINE_REMAINING)
+            )
+        }
+    }
+
     fun handleScheduledAlarmBroadcast(context: Context, intent: Intent) {
         ensureChannelCreated(context)
         if (!hasNotificationPermission(context)) return
@@ -390,6 +432,7 @@ object KhatmNotificationHelper {
             ?: "Your assigned Qur'an reading is ready."
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 5001)
         val channelId = intent.getStringExtra(EXTRA_CHANNEL_ID) ?: CHANNEL_ID_ONLINE_REMAINING
+        forgetSavedAlarm(context, notificationId)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
