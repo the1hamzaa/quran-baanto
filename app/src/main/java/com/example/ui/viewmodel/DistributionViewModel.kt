@@ -670,13 +670,10 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         memberName: String,
         portionLabel: String
     ): Pair<Boolean, String> {
-        val postedNotification = KhatmNotificationHelper.sendAdminMemberNudgeNotification(
-            context = appContext,
-            roomId = distributionId,
-            roomName = roomName,
-            memberName = memberName,
-            portionLabel = portionLabel
-        )
+        // Room members aren't linked to a specific phone, so a nudge is sent as a message the
+        // admin shares (WhatsApp, SMS...). Previously a notification was also posted, but it
+        // appeared on the admin's OWN phone, which was misleading.
+        val postedNotification = false
         val shareMessage = "Assalamu Alaikum $memberName, gentle reminder to complete $portionLabel in \"$roomName\" on Quran Baanto."
         return postedNotification to shareMessage
     }

@@ -568,9 +568,9 @@ fun DistributionAdminScreen(
                                         portionLabel = memberGroup.portionSummary
                                     )
                                     val toastText = if (postedNotif) {
-                                        "Nudge notification sent for $cleanMemberName (${memberGroup.portionSummary})"
+                                        "Nudge sent to $cleanMemberName"
                                     } else {
-                                        "Share nudge for $cleanMemberName (${memberGroup.portionSummary})"
+                                        "Choose an app to send the nudge to $cleanMemberName"
                                     }
                                     Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
 
