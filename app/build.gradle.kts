@@ -52,23 +52,30 @@ android {
     buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
   }
 
+  // Release signing (upload key). Values come from environment variables, or from a
+  // keystore.properties file kept OUTSIDE git (see RELEASE.md). There is deliberately
+  // NO fallback to the debug key or default passwords: Play rejects debug-signed bundles.
+  val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+  }
+  fun signingValue(name: String): String? =
+    System.getenv(name)?.takeIf { it.isNotBlank() } ?: keystoreProps.getProperty(name)?.takeIf { it.isNotBlank() }
+
+  val releaseKeystorePath = signingValue("KEYSTORE_PATH")
+  val releaseSigningReady = releaseKeystorePath != null &&
+    file(releaseKeystorePath).exists() &&
+    signingValue("STORE_PASSWORD") != null &&
+    signingValue("KEY_ALIAS") != null &&
+    signingValue("KEY_PASSWORD") != null
+
   signingConfigs {
     create("release") {
-      val envPath = System.getenv("KEYSTORE_PATH")
-      val candidateFile = when {
-        !envPath.isNullOrBlank() && file(envPath).isAbsolute -> file(envPath)
-        !envPath.isNullOrBlank() -> rootProject.file(envPath)
-        rootProject.file("my-upload-key.jks").exists() -> rootProject.file("my-upload-key.jks")
-        file("my-upload-key.jks").exists() -> file("my-upload-key.jks")
-        rootProject.file("debug.keystore").exists() -> rootProject.file("debug.keystore")
-        else -> null
-      }
-
-      if (candidateFile != null && candidateFile.exists()) {
-        storeFile = candidateFile
-        storePassword = System.getenv("STORE_PASSWORD") ?: "android"
-        keyAlias = System.getenv("KEY_ALIAS") ?: "upload"
-        keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+      if (releaseSigningReady) {
+        storeFile = file(releaseKeystorePath!!)
+        storePassword = signingValue("STORE_PASSWORD")
+        keyAlias = signingValue("KEY_ALIAS")
+        keyPassword = signingValue("KEY_PASSWORD")
       }
     }
   }
@@ -78,11 +85,8 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      val releaseSigning = signingConfigs.findByName("release")
-      if (releaseSigning?.storeFile != null && releaseSigning.storeFile!!.exists()) {
-        signingConfig = releaseSigning
-      } else {
-        signingConfig = signingConfigs.getByName("debug")
+      if (releaseSigningReady) {
+        signingConfig = signingConfigs.getByName("release")
       }
     }
     debug { }
@@ -103,6 +107,37 @@ android {
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
+// Fail release builds early instead of silently producing a bundle Play will reject
+// (debug-signed) or one that only ever shows Google's test ads (earns nothing).
+val releaseProblems: List<String> = buildList {
+  val ksPath = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    ?: Properties().apply {
+      rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }.getProperty("KEYSTORE_PATH")
+  if (ksPath == null || !file(ksPath).exists()) {
+    add("Upload keystore not found. Set KEYSTORE_PATH, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (env vars or keystore.properties). See RELEASE.md.")
+  }
+  val testPrefix = "ca-app-pub-3940256099942544"
+  listOf("ADMOB_APP_ID", "ADMOB_ROOM_REWARDED_AD_UNIT_ID", "ADMOB_FREEZE_REWARDED_AD_UNIT_ID").forEach { key ->
+    val v = envProps.getProperty(key)
+      ?: if (key == "ADMOB_APP_ID") null else envProps.getProperty("ADMOB_REWARDED_AD_UNIT_ID")
+    if (v == null || v.startsWith(testPrefix)) {
+      add("$key is missing or still Google's TEST id. Put your real AdMob id in .env before a release build.")
+    }
+  }
+}
+
+tasks.configureEach {
+  if (name == "preReleaseBuild") {
+    val problems = releaseProblems
+    doFirst {
+      if (problems.isNotEmpty()) {
+        throw GradleException("Release build blocked:\n - " + problems.joinToString("\n - "))
+      }
+    }
+  }
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.

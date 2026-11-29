@@ -319,6 +319,8 @@ class DistributionRepository(private val dao: DistributionDao) {
             roundNumber = snapshot.roundNumber,
             isClosedForever = snapshot.isClosedForever,
             closedSummaryText = snapshot.closedSummaryText ?: existing.closedSummaryText,
+            // The server decides who the host is; this keeps the HOST badge and Admin Powers honest.
+            isHost = snapshot.callerIsHost,
             hasPendingSync = false,
             lastSyncedTimestamp = now
         )
@@ -552,6 +554,11 @@ class DistributionRepository(private val dao: DistributionDao) {
         isAdmin: Boolean
     ) {
         dao.updateMemberAdminRole(distributionId, memberName, isGuest, isAdmin)
+        val dist = dao.getDistributionById(distributionId)
+        if (dist != null && dist.isOnline && !dist.roomPasscode.isNullOrBlank() && !isGuest) {
+            // Grants/removes the real (server-enforced) admin rights, not just the badge.
+            FirebaseCoreManager.setAdminForMember(dist.roomPasscode, memberName, isAdmin)
+        }
         syncDistributionWithFirestore(distributionId)
     }
 
@@ -668,10 +675,11 @@ class DistributionRepository(private val dao: DistributionDao) {
                             completedTimestamp = System.currentTimeMillis()
                         )
                     )
+                    // Close the room first: once it's closed, the rules let any member clean up the slots.
+                    syncDistributionWithFirestore(distributionId)
                     if (dist.isOnline && !dist.roomPasscode.isNullOrBlank()) {
                         FirebaseCoreManager.clearAllParticipantSlotsInFirestore(dist.roomPasscode)
                     }
-                    syncDistributionWithFirestore(distributionId)
                     CompletionUpdateResult(
                         wasMarkedComplete = true,
                         memberName = updated.name,
@@ -846,7 +854,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                 roundNumber = cloudRoom.roundNumber,
                 isClosedForever = cloudRoom.isClosedForever,
                 closedSummaryText = cloudRoom.closedSummaryText,
-                isHost = false
+                isHost = cloudRoom.callerIsHost
             )
             val cloudParticipants = cloudRoom.participants
                 .sortedBy { it.displayOrder }
@@ -906,7 +914,45 @@ class DistributionRepository(private val dao: DistributionDao) {
         return dao.insertDistribution(newEntity)
     }
 
-    suspend fun deleteDistribution(id: Long) {
+    /**
+     * Deletes a room from this device. For online rooms it also cleans up the cloud:
+     * the host deletes the room for everyone; anyone else removes only their own slots (leaves).
+     * Returns false if the cloud part failed (e.g. offline); the local copy is deleted either way.
+     */
+    suspend fun deleteDistribution(id: Long): Boolean {
+        val dist = dao.getDistributionById(id)
+        var cloudOk = true
+        if (dist != null && dist.isOnline && !dist.roomPasscode.isNullOrBlank()) {
+            cloudOk = when (FirebaseCoreManager.roleInRoom(dist.roomPasscode)) {
+                FirebaseCoreManager.RoomRole.HOST -> FirebaseCoreManager.deleteOnlineRoom(dist.roomPasscode)
+                FirebaseCoreManager.RoomRole.ADMIN,
+                FirebaseCoreManager.RoomRole.MEMBER -> FirebaseCoreManager.deleteMySlotsInRoom(dist.roomPasscode)
+                FirebaseCoreManager.RoomRole.NOT_FOUND -> true
+                FirebaseCoreManager.RoomRole.UNKNOWN -> false
+            }
+        }
         dao.deleteDistribution(id)
+        return cloudOk
+    }
+
+    /** Room codes of every online room on this device (used when erasing the cloud profile). */
+    suspend fun onlineRoomPasscodes(): List<String> =
+        dao.getAllOnlineDistributionsList().mapNotNull { it.roomPasscode?.takeIf { code -> code.isNotBlank() } }
+
+    /**
+     * After the cloud profile is erased, keeps each online room as a private local copy so the
+     * user doesn't lose their history, and so the app never silently re-uploads it.
+     */
+    suspend fun detachAllOnlineRoomsToLocal() {
+        dao.getAllOnlineDistributionsList().forEach { dist ->
+            dao.updateDistribution(
+                dist.copy(
+                    roomMode = RoomMode.LOCAL,
+                    roomPasscode = null,
+                    isHost = true,
+                    hasPendingSync = false
+                )
+            )
+        }
     }
 }

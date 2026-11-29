@@ -148,6 +148,7 @@ fun DistributionAdminScreen(
                 .size
             DeleteRoomScreen(
                 roomName = dist.name,
+                isJoinedOnlineRoom = dist.isOnline && !dist.isHost,
                 memberCount = uniqueMemberCount,
                 onConfirmDelete = {
                     distributionViewModel.deleteDistribution(dist.id)

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quran Baanto – Privacy Policy</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; line-height: 1.65; color: #1f2a24; background: #fbfaf6; }
+  h1 { font-size: 1.9rem; margin-bottom: 0.2rem; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; border-bottom: 1px solid #e3ded2; padding-bottom: 4px; }
+  .muted { color: #6b7069; font-size: 0.95rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; border: 1px solid #e3ded2; padding: 8px 10px; }
+  th { background: #f1eee5; }
+  code { background: #f1eee5; padding: 1px 5px; border-radius: 4px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #141917; color: #e6e9e4; }
+    th { background: #1f2622; } th, td, h2 { border-color: #2e3631; } code { background: #1f2622; }
+    .muted { color: #9aa29b; } a { color: #8fd1ad; }
+  }
+</style>
+</head>
+<body>
+<h1>Quran Baanto – Privacy Policy</h1>
+<p class="muted">Effective date: 29 November 2026 · Applies to the Quran Baanto Android app (package <code>quran.baanto</code>)</p>
+
+<p>Quran Baanto ("the app", "we") is built by Muhammad Hamza. It helps families and groups share out Qur'an Khatm and Amal readings. This policy explains what data the app handles, why, and how you can delete it.</p>
+
+<p><strong>The short version:</strong> you never create an account and we never ask for your email or phone number. Most of what you do stays on your phone. If you use online rooms or circles, the room details and the names people enter are stored with Google Firebase so everyone in the room can see them. Ads appear only if you choose to watch one, and they are served by Google AdMob, which uses your device's Advertising ID.</p>
+
+<h2>1. Data stored only on your device</h2>
+<p>Your distributions (local rooms), participant lists, reading progress, streaks, bookmarks and settings are saved in the app's private storage on your phone. We do not receive this data. It is excluded from Android cloud backup and device-to-device transfer, and it is deleted when you uninstall the app or clear its data.</p>
+
+<h2>2. Data stored in the cloud (only if you use online features)</h2>
+<p>Online rooms and circles sync through Google Firebase (Cloud Firestore and Firebase Authentication).</p>
+<table>
+  <tr><th>Data</th><th>Why</th><th>Who can see it</th></tr>
+  <tr><td><strong>Anonymous user ID</strong>, a random ID that Firebase Authentication creates when the app starts. It is not linked to your name, email or Google account.</td><td>To let your device read and write room data securely and to keep track of which slots you own.</td><td>Only you and the app's backend.</td></tr>
+  <tr><td><strong>Optional display name</strong>, if you set one.</td><td>To show your name in rooms and circles.</td><td>Stored on your private profile, which only you can read. It is also visible to other members of rooms you join.</td></tr>
+  <tr><td><strong>Room/circle details</strong>: room name, type, target, round, start month, open/closed status, and timestamps.</td><td>To run the shared room.</td><td>Anyone who has the room code or QR code.</td></tr>
+  <tr><td><strong>Participant entries</strong>: the name typed for each slot (this may be a name someone else entered for a guest), the assigned Paras or Amal counts, completion status, and timestamps.</td><td>To show who is reading what, and their progress.</td><td>Anyone who has the room code or QR code.</td></tr>
+  <tr><td><strong>Ownership codes</strong>: one-way hashes created from your anonymous ID and the room code.</td><td>To recognise which room and slots belong to you without storing your ID in the room itself.</td><td>Stored with the room. They cannot be turned back into your ID.</td></tr>
+</table>
+<p>Rooms are stored under a one-way hash of their room code, and rooms cannot be listed or searched. Still, <strong>anyone you share a room code with can open that room</strong>, so share codes only with people you trust.</p>
+
+<h2>3. Notifications</h2>
+<p>If you allow notifications, the app schedules reading reminders <em>on your device</em>. We do not use a push-notification server and do not collect any notification data. You can turn notifications off at any time in the app's settings or in Android settings.</p>
+
+<h2>4. Advertising (Google AdMob)</h2>
+<p>There are no ads in the Qur'an reader, on the home screen, and no banner ads anywhere. After you create or join an online room, or to earn a streak freeze, the app may <em>offer</em> a short rewarded video ad. It plays only if you choose to watch it, and you can say no without losing anything.</p>
+<p>When an ad loads, Google's Mobile Ads SDK automatically collects and shares data such as your device's <strong>Advertising ID</strong>, IP address (from which an approximate location can be worked out), device and app information, ad interactions, and diagnostic data. Google uses this for advertising, analytics and fraud prevention. See <a href="https://policies.google.com/technologies/partner-sites">How Google uses information from apps that use its services</a> and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+<p>You can reset or delete your Advertising ID, or opt out of personalised ads, in Android <em>Settings → Privacy → Ads</em> (the wording varies by device).</p>
+
+<h2>5. Service providers</h2>
+<p>We use Google LLC as our processor for Firebase (authentication and database) and AdMob (ads). We do not sell your data, and we share it with no one else.</p>
+
+<h2>6. Security</h2>
+<p>All data sent between the app and Google's servers is encrypted in transit with HTTPS/TLS, and the app blocks unencrypted connections. Google encrypts data stored in Firestore at rest. Firestore security rules restrict profiles to their owner, stop anyone from listing or searching rooms, and only let a room's host (and admins they choose) change its settings or other people's entries.</p>
+
+<h2>7. How long we keep data</h2>
+<ul>
+  <li>On-device data stays until you delete it, clear the app's data, or uninstall.</li>
+  <li>Your cloud profile and anonymous ID stay until you delete them (see below).</li>
+  <li>Room/circle data stays until the host deletes the room. Slots are deleted when they are removed or their owner leaves the room.</li>
+</ul>
+
+<h2>8. Deleting your data</h2>
+<ul>
+  <li><strong>In the app:</strong> open <em>Settings → Delete Cloud Profile &amp; Reset Anonymous ID</em>. This deletes your cloud profile (including your display name), deletes the online rooms you host, removes the entries you added to rooms you joined, and deletes your anonymous Firebase account. Your rooms stay on your phone as private copies. A new, unrelated anonymous ID is created the next time you go online.</li>
+  <li><strong>Rooms:</strong> deleting an online room you host deletes it for everyone. Deleting a room you joined removes it from your phone along with the entries you added. A host can also remove any participant slot.</li>
+  <li><strong>By email:</strong> to have a room, or your name in a room, removed, email <a href="mailto:YOUR_EMAIL_HERE">YOUR_EMAIL_HERE</a> with the room code. We will delete it within 30 days.</li>
+  <li><strong>On-device data:</strong> uninstall the app or clear its storage.</li>
+</ul>
+
+<h2>9. Children</h2>
+<p>Quran Baanto is not directed at children under 13, and we do not knowingly collect personal data from them. Families may use the app together under a parent's supervision. A parent who believes their child's data is in a room can contact us to have it removed.</p>
+
+<h2>10. Changes to this policy</h2>
+<p>If this policy changes, we will update the effective date above. Significant changes will also be announced in the app or on its landing page.</p>
+
+<h2>11. Contact</h2>
+<p>Muhammad Hamza · <a href="mailto:YOUR_EMAIL_HERE">YOUR_EMAIL_HERE</a></p>
+</body>
+</html>

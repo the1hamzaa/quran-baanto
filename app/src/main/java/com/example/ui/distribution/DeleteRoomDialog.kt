@@ -58,6 +58,8 @@ fun DeleteRoomScreen(
     roomName: String,
     memberCount: Int,
     onConfirmDelete: () -> Unit,
+    /** Online room joined via code: deleting only removes it from this phone and removes your own claims. */
+    isJoinedOnlineRoom: Boolean = false,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,7 +114,11 @@ fun DeleteRoomScreen(
                 // Description
                 val membersText = if (memberCount > 0) " for all $memberCount members" else ""
                 Text(
-                    text = "This permanently removes $roomName and its roster records$membersText.",
+                    text = if (isJoinedOnlineRoom) {
+                        "This removes $roomName from your phone and deletes the claims you added. The room stays open for everyone else."
+                    } else {
+                        "This permanently removes $roomName and its roster records$membersText."
+                    },
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 15.sp,
