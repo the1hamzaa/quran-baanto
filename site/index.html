@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quran Baanto · Read the Quran together</title>
+<meta name="description" content="Share out a Quran khatm with family and friends. Claim a para, see who has read, and finish together. Free for Android.">
+<meta property="og:title" content="Quran Baanto · Read the Quran together">
+<meta property="og:description" content="One Quran. Thirty paras. Everyone you love. Share out a khatm with family and finish it together.">
+<meta property="og:image" content="img/logo.png">
+<meta name="theme-color" content="#1F3D36">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --parchment: #F6F0E4;
+  --sand: #E9E1D1;
+  --ink: #1B1B19;
+  --muted: #6A6558;
+  --pine: #1F3D36;
+  --pine-light: #7DB8A5;
+  --gold: #C5A77D;
+  --wine: #642B3A;
+  --night: #15181C;
+  --night-2: #1E2329;
+  --cream-text: #F1EBDD;
+  --night-muted: #A29F94;
+
+  --serif: "Fraunces", Georgia, serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --arabic: "Amiri", serif;
+  --urdu: "Noto Nastaliq Urdu", "Amiri", serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.83, 0, 0.17, 1);
+
+  --wrap: 1120px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --arch: 50% 50% 10px 10px / 34% 34% 10px 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; inset-inline-start: 8px; top: -60px; background: var(--ink); color: var(--parchment); padding: 8px 14px; z-index: 10; }
+.skip:focus { top: 8px; }
+
+.wrap { max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gutter); }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.015em; margin: 0; }
+h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 1.02; font-variation-settings: "opsz" 144; }
+h2 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08; font-variation-settings: "opsz" 120; }
+h3 { font-size: 1.5rem; line-height: 1.2; }
+p { margin: 0; }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 34em; }
+
+/* Urdu mode */
+html[lang="ur"] body { font-family: var(--urdu); line-height: 2.1; font-size: 16px; }
+html[lang="ur"] h1, html[lang="ur"] h2, html[lang="ur"] h3 { font-family: var(--urdu); font-weight: 600; letter-spacing: 0; line-height: 1.7; }
+html[lang="ur"] h1 { font-size: clamp(2rem, 4.6vw, 3.3rem); }
+html[lang="ur"] h2 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+html[lang="ur"] .code, html[lang="ur"] .num { font-family: var(--sans); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font: 600 1rem/1 var(--sans);
+  padding: 16px 26px; border-radius: 999px; text-decoration: none; border: 0; cursor: pointer;
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+html[lang="ur"] .btn { font-family: var(--urdu); line-height: 1.6; padding-block: 10px; }
+.btn:active { transform: scaleY(0.95) scaleX(1.02); }
+.btn-pine { background: var(--pine); color: var(--cream-text); }
+.btn-pine:hover { background: #18322c; }
+.btn-gold { background: var(--gold); color: var(--ink); }
+.btn-gold:hover { background: #d1b58c; }
+.btn[aria-disabled="true"] { cursor: default; opacity: 0.85; }
+.link { font-weight: 500; text-underline-offset: 4px; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--parchment) 88%, transparent); backdrop-filter: blur(8px); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; text-decoration: none; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; }
+.brand img { width: 34px; height: 34px; border-radius: 50%; }
+.brand .ar { font-family: var(--urdu); font-size: 0.95rem; color: var(--muted); }
+.top nav { display: flex; align-items: center; gap: 22px; }
+.top nav a.navlink { text-decoration: none; font-size: 0.95rem; color: var(--muted); }
+.top nav a.navlink:hover { color: var(--ink); }
+.lang { background: none; border: 1px solid var(--sand); border-radius: 999px; padding: 6px 14px; font: 500 0.9rem var(--sans); cursor: pointer; color: var(--ink); }
+.lang:hover { border-color: var(--gold); }
+@media (max-width: 760px) { .top nav a.navlink { display: none; } .brand .ar { display: none; } }
+@media (max-width: 440px) { .top nav .btn { display: none; } }
+
+/* ---------- Hero ---------- */
+.hero { padding-block: clamp(40px, 8vw, 96px) clamp(56px, 9vw, 120px); }
+.hero .wrap { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(32px, 6vw, 80px); align-items: center; }
+.hero h1 { margin-bottom: 22px; }
+.hero .lede { margin-bottom: 32px; }
+.hero .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; }
+.hero .ar-line { font-family: var(--arabic); font-size: 1.5rem; color: var(--pine); margin-bottom: 18px; direction: rtl; text-align: left; }
+html[dir="rtl"] .hero .ar-line { text-align: right; }
+@media (max-width: 860px) { .hero .wrap { grid-template-columns: 1fr; } .board { width: min(100%, 360px); } }
+
+.board { justify-self: center; width: min(100%, 440px); }
+.paras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(8px, 1.6vw, 12px); }
+.para {
+  aspect-ratio: 0.8; border-radius: var(--arch);
+  display: grid; place-items: end center; padding-bottom: 14%;
+  font: 600 clamp(0.75rem, 1.6vw, 0.95rem)/1 var(--sans);
+  border: 1.5px solid var(--gold); color: var(--ink); background: transparent;
+  transition: background-color 380ms var(--ease-out), color 380ms var(--ease-out), border-color 380ms var(--ease-out), transform 380ms var(--ease-out);
+}
+.para.claimed { background: var(--ink); border-color: var(--ink); color: var(--parchment); }
+.para.done { background: var(--pine); border-color: var(--pine); color: var(--cream-text); }
+.para.yours { background: var(--wine); border-color: var(--wine); color: var(--cream-text); }
+.para.pop { transform: translateY(-4px); }
+.board-status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 18px; min-height: 2.2em; }
+.ticker { color: var(--muted); font-size: 0.95rem; }
+.ticker b { color: var(--ink); font-weight: 600; }
+.count { font-family: var(--serif); font-size: 1.05rem; white-space: nowrap; }
+.count .num { font-size: 1.6rem; font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); list-style: none; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 12px; border-radius: 5px 5px 2px 2px; display: inline-block; border: 1.5px solid var(--gold); }
+.legend i.c { background: var(--ink); border-color: var(--ink); }
+.legend i.d { background: var(--pine); border-color: var(--pine); }
+.legend i.y { background: var(--wine); border-color: var(--wine); }
+.replay { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ---------- Problem ---------- */
+.problem { padding-block: clamp(48px, 8vw, 110px); border-top: 1px solid var(--sand); }
+.problem .wrap { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(32px, 6vw, 88px); align-items: center; }
+.thread { list-style: none; margin: 0; padding: 22px; background: var(--sand); border-radius: 26px; display: grid; gap: 10px; max-width: 420px; }
+.msg { background: #fff; border-radius: 16px 16px 16px 4px; padding: 9px 14px 8px; max-width: 85%; font-size: 0.95rem; line-height: 1.4; box-shadow: 0 1px 0 rgba(27,27,25,0.06); }
+.msg .who { display: block; font-size: 0.78rem; font-weight: 600; color: var(--wine); margin-bottom: 2px; }
+.msg.me { justify-self: end; background: #F3EAD7; border-radius: 16px 16px 4px 16px; }
+.msg.me .who { color: var(--pine); }
+html[dir="rtl"] .msg { border-radius: 16px 16px 4px 16px; }
+html[dir="rtl"] .msg.me { border-radius: 16px 16px 16px 4px; }
+.msg time { display: block; text-align: end; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.problem h2 { margin-bottom: 20px; }
+.problem p + p { margin-top: 14px; }
+@media (max-width: 860px) { .problem .wrap { grid-template-columns: 1fr; } .thread { order: 2; } }
+
+/* ---------- Ways ---------- */
+.ways { padding-block: clamp(48px, 8vw, 110px); }
+.ways header { max-width: 40em; margin-bottom: clamp(36px, 5vw, 60px); }
+.ways header h2 { margin-bottom: 16px; }
+.way-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3vw, 40px); }
+.way .window {
+  border-radius: 999px 999px 20px 20px; overflow: hidden; background: var(--pine);
+  aspect-ratio: 0.72; padding: 18% 12% 0; display: flex; justify-content: center; align-items: flex-start;
+  margin-bottom: 22px;
+}
+.way:nth-child(2) .window { background: var(--sand); }
+.way:nth-child(3) .window { background: var(--wine); }
+.way .window img { width: 100%; border-radius: 22px 22px 0 0; box-shadow: 0 18px 40px rgba(0,0,0,0.25); }
+.way h3 { margin-bottom: 8px; }
+.way p { color: var(--muted); }
+.way .use { margin-top: 10px; font-size: 0.92rem; color: var(--pine); }
+.modes { margin-top: clamp(36px, 5vw, 56px); display: flex; flex-wrap: wrap; gap: 14px 40px; color: var(--muted); border-top: 1px solid var(--sand); padding-top: 24px; }
+.modes strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) { .way-list { grid-template-columns: 1fr; max-width: 420px; } }
+
+/* ---------- Circles (dark) ---------- */
+.wave { display: block; width: 100%; height: clamp(40px, 6vw, 80px); }
+.circles { background: var(--night); color: var(--cream-text); padding-block: clamp(40px, 7vw, 90px) clamp(56px, 9vw, 120px); }
+.circles .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
+.circles h2 { margin-bottom: 20px; }
+.circles .lede { color: var(--night-muted); }
+.feed { list-style: none; padding: 0; margin: 30px 0 0; display: grid; gap: 0; max-width: 420px; }
+.feed li { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #2A2F36; }
+.feed .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 600 0.95rem var(--serif); flex: none; background: #2F6B5A; color: var(--cream-text); }
+.feed .av.wait { background: none; border: 1.5px solid var(--gold); color: var(--gold); }
+.feed .t { flex: 1; line-height: 1.35; }
+.feed .t small { display: block; color: var(--night-muted); font-size: 0.85rem; }
+.feed .s { font-size: 0.88rem; color: var(--pine-light); font-weight: 500; }
+.feed .s.nudge { color: #D58A9C; }
+.phones { position: relative; height: clamp(500px, 50vw, 640px); }
+.phone { position: absolute; width: clamp(210px, 21vw, 260px); border-radius: 34px; overflow: hidden; border: 8px solid #2A2F36; box-shadow: 0 30px 60px rgba(0,0,0,0.45); background: var(--night); }
+.phones .phone:first-child { inset-inline-start: 0; top: 0; }
+.phones .phone:last-child { inset-inline-end: 0; bottom: 0; }
+@media (max-width: 860px) {
+  .circles .wrap { grid-template-columns: 1fr; }
+  .phones { height: 480px; max-width: 460px; }
+}
+
+/* ---------- Join ---------- */
+.join { padding-block: clamp(56px, 9vw, 120px); }
+.join h2 { margin-bottom: clamp(32px, 5vw, 56px); max-width: 16em; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 4vw, 56px); counter-reset: step; }
+.steps li { counter-increment: step; border-top: 2px solid var(--ink); padding-top: 20px; }
+.steps li::before { content: counter(step); display: block; font: 500 2.6rem/1 var(--serif); color: var(--gold); margin-bottom: 14px; }
+.steps h3 { margin-bottom: 8px; }
+.steps p { color: var(--muted); }
+.code { display: inline-block; margin-top: 14px; font: 600 1.2rem var(--sans); letter-spacing: 0.08em; color: var(--pine); border-bottom: 2px solid var(--gold); padding-bottom: 4px; direction: ltr; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; max-width: 460px; } }
+
+/* ---------- FAQ ---------- */
+.faq { padding-block: clamp(48px, 8vw, 110px); border-top: 1px solid var(--sand); }
+.faq .wrap { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
+.faq details { border-bottom: 1px solid var(--sand); }
+.faq summary { list-style: none; cursor: pointer; padding: 20px 0; display: flex; justify-content: space-between; gap: 20px; font: 500 1.15rem/1.35 var(--serif); }
+html[lang="ur"] .faq summary { font-family: var(--urdu); font-size: 1.05rem; line-height: 1.9; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: 12px; height: 12px; margin-top: 7px; border-inline-end: 2px solid var(--pine); border-bottom: 2px solid var(--pine); transform: rotate(45deg); transition: transform 300ms var(--ease-out); }
+.faq details[open] summary::after { transform: rotate(-135deg); }
+.faq details p { padding-bottom: 22px; color: var(--muted); max-width: 36em; }
+@media (max-width: 860px) { .faq .wrap { grid-template-columns: 1fr; } }
+
+/* ---------- Download ---------- */
+.download { padding-block: clamp(48px, 7vw, 96px); }
+.download .panel {
+  background: var(--pine); color: var(--cream-text); border-radius: 28px;
+  display: grid; grid-template-columns: 1.2fr 0.8fr; align-items: end; overflow: hidden;
+  padding: clamp(32px, 6vw, 72px) clamp(28px, 6vw, 72px) 0;
+  gap: 32px;
+}
+.download h2 { margin-bottom: 16px; }
+.download .copy { padding-bottom: clamp(32px, 6vw, 72px); }
+.download .copy p { color: #CFE0D9; margin-bottom: 28px; max-width: 30em; }
+.download .note { font-size: 0.9rem; color: #A9C4BB; margin-top: 18px; margin-bottom: 0; }
+.download .shot { justify-self: center; width: min(100%, 270px); border-radius: 30px 30px 0 0; overflow: hidden; border: 8px solid #2A4A42; border-bottom: 0; }
+@media (max-width: 760px) { .download .panel { grid-template-columns: 1fr; } }
+
+/* ---------- Privacy ---------- */
+.privacy { padding-block: clamp(40px, 6vw, 80px) clamp(56px, 8vw, 100px); }
+.privacy h2 { margin-bottom: clamp(28px, 4vw, 44px); max-width: 18em; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px clamp(28px, 5vw, 64px); }
+.facts li { padding-inline-start: 22px; border-inline-start: 2px solid var(--gold); }
+.facts strong { display: block; font-family: var(--serif); font-weight: 500; font-size: 1.2rem; margin-bottom: 4px; }
+html[lang="ur"] .facts strong { font-family: var(--urdu); font-size: 1.05rem; }
+.facts p { color: var(--muted); }
+.privacy .more { margin-top: 32px; }
+@media (max-width: 760px) { .facts { grid-template-columns: 1fr; } }
+
+/* ---------- Footer ---------- */
+footer { border-top: 1px solid var(--sand); padding-block: 36px 44px; color: var(--muted); font-size: 0.92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center; }
+footer .dua { font-family: var(--serif); font-style: italic; color: var(--ink); font-size: 1.05rem; }
+html[lang="ur"] footer .dua { font-family: var(--urdu); font-style: normal; }
+footer nav { display: flex; gap: 22px; }
+
+/* Scroll reveal: only the three "ways" windows rise in, once. Everything else is still. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .way { opacity: 0; transform: translateY(28px); transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
+  .js .way.in { opacity: 1; transform: none; }
+  .js .way:nth-child(2) { transition-delay: 90ms; }
+  .js .way:nth-child(3) { transition-delay: 180ms; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Quran Baanto home">
+      <img src="img/logo.png" alt="" width="34" height="34">
+      <span>Quran Baanto</span>
+      <span class="ar" lang="ur">قرآن بانٹو</span>
+    </a>
+    <nav aria-label="Main">
+      <a class="navlink" href="#ways" data-i18n="navWays">How it works</a>
+      <a class="navlink" href="#faq" data-i18n="navFaq">Questions</a>
+      <button class="lang" id="lang" type="button" aria-label="Switch language">اردو</button>
+      <a class="btn btn-pine" href="#download" style="padding:11px 20px;font-size:.92rem" data-i18n="navGet">Get the app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- 1. Hero -->
+<section class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <p class="ar-line" lang="ar">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</p>
+      <h1 data-i18n="heroTitle">One Quran. Thirty paras. Everyone you love.</h1>
+      <p class="lede" data-i18n="heroLede">Quran Baanto shares out a khatm across your family. Everyone claims their paras, ticks them off as they read, and you all finish together.</p>
+      <div class="actions">
+        <a class="btn btn-pine" href="#download" data-i18n="heroCta">Get it for Android</a>
+        <a class="link" href="#ways" data-i18n="heroSecondary">See how it works</a>
+      </div>
+    </div>
+
+    <div class="board" aria-label="A one-time khatm room: 30 paras being claimed by family members and completed">
+      <ol class="paras" id="paras"></ol>
+      <div class="board-status">
+        <p class="ticker" id="ticker" aria-live="off">&nbsp;</p>
+        <p class="count"><span class="num" id="count">0</span> <span data-i18n="of30">of 30 done</span></p>
+      </div>
+      <ul class="legend">
+        <li><i></i><span data-i18n="lgOpen">Open</span></li>
+        <li><i class="c"></i><span data-i18n="lgClaimed">Claimed</span></li>
+        <li><i class="d"></i><span data-i18n="lgDone">Done</span></li>
+        <li><i class="y"></i><span data-i18n="lgYours">Yours</span></li>
+        <li><button class="replay" id="replay" type="button" data-i18n="replay">Replay</button></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Problem -->
+<section class="problem" aria-labelledby="problem-title">
+  <div class="wrap">
+    <ol class="thread" aria-label="An example family group chat">
+      <li class="msg"><span class="who" data-i18n="c1who">Khala</span><span data-i18n="c1">Who's taking Para 14 this time?</span><time>9:41</time></li>
+      <li class="msg"><span class="who" data-i18n="c2who">Sara</span><span data-i18n="c2">I thought Ammi had 14</span><time>9:43</time></li>
+      <li class="msg"><span class="who" data-i18n="c3who">Ahmad</span><span data-i18n="c3">Nobody has 22 or 23 yet!!</span><time>10:02</time></li>
+      <li class="msg me"><span class="who" data-i18n="c4who">You</span><span data-i18n="c4">I'll take 22 insha'Allah</span><time>10:05</time></li>
+      <li class="msg"><span class="who" data-i18n="c5who">Yusuf</span><span data-i18n="c5">Wait, 22 is mine. Can someone resend the list?</span><time>10:11</time></li>
+    </ol>
+    <div>
+      <h2 id="problem-title" data-i18n="probTitle">Every Ramadan, the same group chat.</h2>
+      <p class="lede" data-i18n="probP1">The list gets buried. Two people read the same para, one gets missed, and nobody's sure if the khatm was finished.</p>
+      <p class="lede" data-i18n="probP2">Quran Baanto keeps one list that everyone can see, so each para has exactly one reader and you know when all thirty are done.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Three ways -->
+<section class="ways" id="ways" aria-labelledby="ways-title">
+  <div class="wrap">
+    <header>
+      <h2 id="ways-title" data-i18n="waysTitle">Three ways to read together</h2>
+      <p class="lede" data-i18n="waysLede">Pick the kind of room that fits the occasion. You can run as many as you like.</p>
+    </header>
+    <ul class="way-list">
+      <li class="way">
+        <div class="window"><img src="img/monthly.webp" alt="A monthly khatm room showing 17 of 30 paras completed and your para for this month" loading="lazy" width="390" height="844"></div>
+        <h3 data-i18n="w1t">Monthly khatm</h3>
+        <p data-i18n="w1p">Everyone keeps a share of paras, and it moves on by itself each month. Over time, each person reads the whole Quran.</p>
+        <p class="use" data-i18n="w1u">For families who read every month</p>
+      </li>
+      <li class="way">
+        <div class="window"><img src="img/onetime.webp" alt="A one-time khatm room with a grid of 30 paras, some claimed and some done" loading="lazy" width="390" height="844"></div>
+        <h3 data-i18n="w2t">One-time khatm</h3>
+        <p data-i18n="w2p">People claim the paras that are still open, for themselves or for someone like Nani. The room closes once all thirty are read.</p>
+        <p class="use" data-i18n="w2u">For a loved one who has passed, a wedding or a new baby</p>
+      </li>
+      <li class="way">
+        <div class="window"><img src="img/amal.webp" alt="An amal room showing 38 of 100 recitations done and each member's pledge" loading="lazy" width="390" height="844"></div>
+        <h3 data-i18n="w3t">Amal</h3>
+        <p data-i18n="w3p">Split a big count, like 100,000 Durood or Surah Yaseen 41 times. Each person pledges a number and taps as they recite.</p>
+        <p class="use" data-i18n="w3u">For duas, Friday salawat and special nights</p>
+      </li>
+    </ul>
+    <div class="modes">
+      <p><strong data-i18n="m1t">Online rooms</strong> <span data-i18n="m1p">sync across everyone's phones, wherever they are.</span></p>
+      <p><strong data-i18n="m2t">Local rooms</strong> <span data-i18n="m2p">live on one phone, for a masjid or a gathering in one place.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Circles -->
+<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:var(--parchment)"><path d="M0 52 C 240 8, 420 8, 720 40 S 1200 78, 1440 30 L1440 80 L0 80 Z" fill="#15181C"/></svg>
+<section class="circles" aria-labelledby="circles-title">
+  <div class="wrap">
+    <div>
+      <h2 id="circles-title" data-i18n="circTitle">Read a little every day, together.</h2>
+      <p class="lede" data-i18n="circLede">Start a reading circle with family or friends. You'll see who has read today, keep a shared streak going, and can send a gentle nudge to anyone who hasn't opened their Quran yet.</p>
+      <ul class="feed" aria-label="Example of a reading circle today">
+        <li><span class="av">A</span><span class="t">Ahmad<small data-i18n="f1">6 pages today</small></span><span class="s" data-i18n="fDone">Done</span></li>
+        <li><span class="av">S</span><span class="t">Sara<small data-i18n="f2">10 pages today</small></span><span class="s" data-i18n="fDone">Done</span></li>
+        <li><span class="av wait">M</span><span class="t">Maryam<small data-i18n="f3">Not yet today</small></span><span class="s nudge" data-i18n="fNudge">Nudge</span></li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div class="phone"><img src="img/circles-dark.webp" alt="Your circles: Family, Masjid youth, Study and Work, with how many have read today" loading="lazy" width="390" height="844"></div>
+      <div class="phone"><img src="img/streak.webp" alt="A 23-day reading streak, completed today" loading="lazy" width="390" height="844"></div>
+    </div>
+  </div>
+</section>
+<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true" style="background:var(--parchment)"><path d="M0 0 L1440 0 L1440 34 C 1180 76, 900 70, 640 36 S 200 10, 0 46 Z" fill="#15181C"/></svg>
+
+<!-- 5. Joining -->
+<section class="join" aria-labelledby="join-title">
+  <div class="wrap">
+    <h2 id="join-title" data-i18n="joinTitle">Getting the family in takes a minute</h2>
+    <ol class="steps">
+      <li>
+        <h3 data-i18n="s1t">Create a room</h3>
+        <p data-i18n="s1p">Choose monthly khatm, one-time khatm or amal, and give it a name.</p>
+      </li>
+      <li>
+        <h3 data-i18n="s2t">Share the code</h3>
+        <p data-i18n="s2p">Send the room code or its QR on WhatsApp, or wherever your family talks.</p>
+        <span class="code">QBO-J454F6VS</span>
+      </li>
+      <li>
+        <h3 data-i18n="s3t">Everyone claims a para</h3>
+        <p data-i18n="s3p">They type the code and pick their paras. No sign-up, no email, no password.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- 6. FAQ -->
+<section class="faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <h2 id="faq-title" data-i18n="faqTitle">Questions families ask</h2>
+    <div>
+      <details><summary data-i18n="q1">Is it free?</summary><p data-i18n="a1">Yes, everything in the app is free. To help cover server costs, you may be offered a short ad after joining an online room. Watching it is your choice, and ads never appear while you're reading the Quran.</p></details>
+      <details><summary data-i18n="q2">Do I need the internet?</summary><p data-i18n="a2">The Quran reader, your streak and local rooms work fully offline. Online rooms and reading circles need a connection to stay in sync, and catch up when you're back online.</p></details>
+      <details><summary data-i18n="q3">Does everyone need an account?</summary><p data-i18n="a3">No. There's no sign-up at all. People join a room with its code and can add a display name if they want one.</p></details>
+      <details><summary data-i18n="q4">Can I claim a para for someone else?</summary><p data-i18n="a4">Yes. You can claim paras on behalf of a guest, such as a grandparent without a smartphone, and tick them off when they've read.</p></details>
+      <details><summary data-i18n="q5">Which Quran script does it use?</summary><p data-i18n="a5">You can switch between the Uthmani and Indo-Pak scripts, and adjust the text size, in the reader.</p></details>
+      <details><summary data-i18n="q6">Is there an iPhone version?</summary><p data-i18n="a6">Not yet. Quran Baanto is on Android for now.</p></details>
+      <details><summary data-i18n="q7">I installed the old version from this website. What should I do?</summary><p data-i18n="a7">Uninstall the old version first, then install Quran Baanto from Google Play. The new version is built differently, so your phone won't update the old one over the top.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 7. Download -->
+<section class="download" id="download" aria-labelledby="dl-title">
+  <div class="wrap">
+    <div class="panel">
+      <div class="copy">
+        <h2 id="dl-title" data-i18n="dlTitle">Start your family's next khatm</h2>
+        <p data-i18n="dlP">Free on Android. Create a room in a minute and share the code with the people you love.</p>
+        <a class="btn btn-gold" id="play" href="#" aria-disabled="true" data-i18n="dlSoon">Coming soon to Google Play</a>
+        <p class="note" data-i18n="dlNote">Using the old version from this website? Uninstall it before installing from Google Play.</p>
+      </div>
+      <div class="shot"><img src="img/home.webp" alt="The Quran Baanto home screen: continue reading at page 38, pages read today and your circles" loading="lazy" width="390" height="844"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Privacy -->
+<section class="privacy" aria-labelledby="privacy-title">
+  <div class="wrap">
+    <h2 id="privacy-title" data-i18n="prTitle">What we keep, and what we don't</h2>
+    <ul class="facts">
+      <li><strong data-i18n="p1t">Your reading stays on your phone</strong><p data-i18n="p1p">Your bookmarks, reading history, streak and local rooms are never uploaded.</p></li>
+      <li><strong data-i18n="p2t">No accounts</strong><p data-i18n="p2p">Online rooms use an anonymous ID instead of your email or phone number. You can delete it at any time in Settings.</p></li>
+      <li><strong data-i18n="p3t">Rooms are private to their code</strong><p data-i18n="p3p">Only people with a room's code can open it. Rooms can't be searched or listed.</p></li>
+      <li><strong data-i18n="p4t">Ads only when you choose</strong><p data-i18n="p4p">Ads come from Google AdMob and play only if you agree to watch one. In Europe, we ask for your consent first.</p></li>
+    </ul>
+    <p class="more"><a class="link" href="https://the1hamzaa.github.io/quran-baanto/privacy-policy.html" data-i18n="prLink">Read the full privacy policy</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="dua" data-i18n="dua">Made as Sadaqah Jariyah. May it be of benefit.</p>
+    <nav aria-label="Footer">
+      <a href="https://the1hamzaa.github.io/quran-baanto/privacy-policy.html" data-i18n="ftPrivacy">Privacy policy</a>
+      <a href="mailto:hamzaabbashabib@gmail.com" data-i18n="ftContact">Contact</a>
+    </nav>
+    <p>© 2026 Hambasy Studios</p>
+  </div>
+</footer>
+
+<script>
+document.documentElement.classList.add('js');
+
+/* ---- Set this to the live Play Store link once the app is published. ---- */
+var PLAY_URL = ''; // e.g. 'https://play.google.com/store/apps/details?id=quran.baanto'
+
+var T = {
+  en: {},
+  ur: {
+    skip: 'مواد پر جائیں',
+    navWays: 'یہ کیسے کام کرتا ہے', navFaq: 'سوالات', navGet: 'ایپ حاصل کریں',
+    heroTitle: 'ایک قرآن۔ تیس پارے۔ آپ کے سب پیارے۔',
+    heroLede: 'قرآن بانٹو آپ کے گھر والوں میں ختم بانٹ دیتا ہے۔ ہر کوئی اپنے پارے لیتا ہے، پڑھ کر نشان لگاتا ہے، اور سب مل کر ختم مکمل کرتے ہیں۔',
+    heroCta: 'اینڈرائیڈ کے لیے حاصل کریں', heroSecondary: 'دیکھیں یہ کیسے کام کرتا ہے',
+    of30: '/ ۳۰ مکمل', lgOpen: 'خالی', lgClaimed: 'لیا گیا', lgDone: 'مکمل', lgYours: 'آپ کا', replay: 'دوبارہ دیکھیں',
+    c1who: 'خالہ', c1: 'اس بار پارہ ۱۴ کون لے رہا ہے؟',
+    c2who: 'سارہ', c2: 'میرا خیال تھا ۱۴ امی کے پاس ہے',
+    c3who: 'احمد', c3: '۲۲ اور ۲۳ ابھی تک کسی نے نہیں لیے!!',
+    c4who: 'آپ', c4: 'ان شاء اللہ ۲۲ میں لے لیتا ہوں',
+    c5who: 'یوسف', c5: 'رکیں، ۲۲ تو میرا ہے۔ کوئی لسٹ دوبارہ بھیج دے؟',
+    probTitle: 'ہر رمضان، وہی گروپ چیٹ۔',
+    probP1: 'لسٹ میسجز میں دب جاتی ہے۔ دو لوگ ایک ہی پارہ پڑھ لیتے ہیں، کوئی رہ جاتا ہے، اور کسی کو یقین نہیں ہوتا کہ ختم پورا ہوا یا نہیں۔',
+    probP2: 'قرآن بانٹو ایک ہی لسٹ رکھتا ہے جو سب کو نظر آتی ہے، تاکہ ہر پارے کا ایک ہی پڑھنے والا ہو اور معلوم رہے کہ تیسوں پارے کب مکمل ہوئے۔',
+    waysTitle: 'مل کر پڑھنے کے تین طریقے', waysLede: 'موقع کے مطابق کمرہ چنیں۔ آپ جتنے چاہیں کمرے بنا سکتے ہیں۔',
+    w1t: 'ماہانہ ختم', w1p: 'ہر شخص کے پاس اپنے پارے رہتے ہیں جو ہر مہینے خود بخود آگے بڑھ جاتے ہیں۔ وقت کے ساتھ ہر کوئی پورا قرآن پڑھ لیتا ہے۔', w1u: 'ان گھرانوں کے لیے جو ہر مہینے پڑھتے ہیں',
+    w2t: 'ایک بار کا ختم', w2p: 'لوگ خالی پارے اپنے لیے یا نانی جیسے کسی کے لیے لیتے ہیں۔ تیسوں پارے پڑھے جانے پر کمرہ بند ہو جاتا ہے۔', w2u: 'کسی مرحوم عزیز، شادی یا نئے بچے کے لیے',
+    w3t: 'عمل', w3p: 'کوئی بڑی تعداد بانٹیں، جیسے ایک لاکھ درود یا اکتالیس بار سورۂ یٰسین۔ ہر کوئی تعداد کا وعدہ کرتا ہے اور پڑھتے ہوئے ٹیپ کرتا ہے۔', w3u: 'دعاؤں، جمعہ کے درود اور خاص راتوں کے لیے',
+    m1t: 'آن لائن کمرے', m1p: 'سب کے فونز پر ساتھ ساتھ چلتے ہیں، چاہے وہ کہیں بھی ہوں۔',
+    m2t: 'لوکل کمرے', m2p: 'ایک ہی فون پر رہتے ہیں، کسی مسجد یا ایک جگہ کی محفل کے لیے۔',
+    circTitle: 'ہر روز تھوڑا تھوڑا، مل کر پڑھیں۔',
+    circLede: 'گھر والوں یا دوستوں کے ساتھ ریڈنگ سرکل بنائیں۔ دیکھیں آج کس نے پڑھا، مل کر اسٹریک جاری رکھیں، اور جس نے ابھی قرآن نہیں کھولا اسے نرمی سے یاد دلائیں۔',
+    f1: 'آج ۶ صفحات', f2: 'آج ۱۰ صفحات', f3: 'آج ابھی نہیں', fDone: 'مکمل', fNudge: 'یاد دلائیں',
+    joinTitle: 'گھر والوں کو شامل کرنا ایک منٹ کا کام ہے',
+    s1t: 'کمرہ بنائیں', s1p: 'ماہانہ ختم، ایک بار کا ختم یا عمل چنیں اور اسے نام دیں۔',
+    s2t: 'کوڈ بھیجیں', s2p: 'کمرے کا کوڈ یا اس کا QR واٹس ایپ پر، یا جہاں آپ کے گھر والے بات کرتے ہیں، بھیج دیں۔',
+    s3t: 'سب اپنا پارہ لیں', s3p: 'وہ کوڈ لکھ کر اپنے پارے چن لیتے ہیں۔ نہ سائن اپ، نہ ای میل، نہ پاس ورڈ۔',
+    faqTitle: 'گھر والوں کے سوالات',
+    q1: 'کیا یہ مفت ہے؟', a1: 'جی ہاں، ایپ میں سب کچھ مفت ہے۔ سرور کے خرچ میں مدد کے لیے آن لائن کمرے میں شامل ہونے کے بعد آپ کو ایک مختصر اشتہار دکھانے کی پیشکش ہو سکتی ہے۔ دیکھنا آپ کی مرضی ہے، اور قرآن پڑھتے وقت کبھی اشتہار نہیں آتا۔',
+    q2: 'کیا انٹرنیٹ ضروری ہے؟', a2: 'قرآن ریڈر، آپ کا اسٹریک اور لوکل کمرے بغیر انٹرنیٹ کے چلتے ہیں۔ آن لائن کمرے اور ریڈنگ سرکلز کو ساتھ رہنے کے لیے کنکشن چاہیے، اور انٹرنیٹ واپس آنے پر سب اپ ڈیٹ ہو جاتا ہے۔',
+    q3: 'کیا ہر کسی کو اکاؤنٹ بنانا ہوگا؟', a3: 'نہیں، کوئی سائن اپ نہیں۔ لوگ کوڈ سے کمرے میں شامل ہوتے ہیں اور چاہیں تو اپنا نام لکھ سکتے ہیں۔',
+    q4: 'کیا میں کسی اور کے لیے پارہ لے سکتا ہوں؟', a4: 'جی ہاں۔ آپ کسی مہمان کے لیے، جیسے بغیر اسمارٹ فون کے نانا نانی، پارے لے سکتے ہیں اور ان کے پڑھنے پر نشان لگا سکتے ہیں۔',
+    q5: 'کون سا رسم الخط ہے؟', a5: 'ریڈر میں آپ عثمانی اور انڈو پاک رسم الخط میں سے چن سکتے ہیں اور الفاظ کا سائز بدل سکتے ہیں۔',
+    q6: 'کیا آئی فون کے لیے ہے؟', a6: 'ابھی نہیں۔ فی الحال قرآن بانٹو صرف اینڈرائیڈ پر ہے۔',
+    q7: 'میں نے اس ویب سائٹ سے پرانا ورژن انسٹال کیا تھا، اب کیا کروں؟', a7: 'پہلے پرانا ورژن ان انسٹال کریں، پھر گوگل پلے سے قرآن بانٹو انسٹال کریں۔ نیا ورژن مختلف طریقے سے بنا ہے، اس لیے فون پرانے کو اپ ڈیٹ نہیں کرے گا۔',
+    dlTitle: 'اپنے گھر کا اگلا ختم شروع کریں', dlP: 'اینڈرائیڈ پر مفت۔ ایک منٹ میں کمرہ بنائیں اور کوڈ اپنے پیاروں کو بھیج دیں۔',
+    dlSoon: 'جلد گوگل پلے پر', dlGet: 'گوگل پلے سے حاصل کریں',
+    dlNote: 'اس ویب سائٹ کا پرانا ورژن استعمال کر رہے ہیں؟ گوگل پلے سے انسٹال کرنے سے پہلے اسے ان انسٹال کر دیں۔',
+    prTitle: 'ہم کیا رکھتے ہیں، اور کیا نہیں',
+    p1t: 'آپ کا پڑھنا آپ کے فون پر رہتا ہے', p1p: 'آپ کے بُک مارکس، پڑھنے کی تاریخ، اسٹریک اور لوکل کمرے کبھی اپ لوڈ نہیں ہوتے۔',
+    p2t: 'کوئی اکاؤنٹ نہیں', p2p: 'آن لائن کمرے آپ کے ای میل یا فون نمبر کے بجائے ایک گمنام آئی ڈی استعمال کرتے ہیں، جسے آپ سیٹنگز سے کبھی بھی ڈیلیٹ کر سکتے ہیں۔',
+    p3t: 'کمرہ صرف کوڈ والوں کے لیے', p3p: 'صرف وہی لوگ کمرہ کھول سکتے ہیں جن کے پاس اس کا کوڈ ہو۔ کمروں کو سرچ یا لسٹ نہیں کیا جا سکتا۔',
+    p4t: 'اشتہار صرف آپ کی مرضی سے', p4p: 'اشتہار گوگل ایڈموب سے آتے ہیں اور صرف تب چلتے ہیں جب آپ دیکھنا چاہیں۔ یورپ میں ہم پہلے آپ کی رضامندی لیتے ہیں۔',
+    prLink: 'مکمل پرائیویسی پالیسی پڑھیں',
+    dua: 'صدقۂ جاریہ کے طور پر بنایا گیا۔ اللہ اسے نفع بخش بنائے۔',
+    ftPrivacy: 'پرائیویسی پالیسی', ftContact: 'رابطہ',
+    tickerClaim: '{name} نے پارہ {n} لیا', tickerDone: 'تیسوں پارے مکمل۔ الحمدللہ', tickerYours: 'آپ کا پارہ: {n}',
+    names: ['امی', 'ابو', 'احمد', 'سارہ', 'نانی', 'یوسف', 'مریم', 'خالہ', 'علی', 'زینب', 'دادا', 'عائشہ', 'حمزہ', 'فاطمہ', 'چچا']
+  }
+};
+var EN = {
+  tickerClaim: '<b>{name}</b> took Para {n}', tickerDone: 'All thirty paras done. Alhamdulillah.', tickerYours: 'Your para: {n}',
+  dlGet: 'Get it on Google Play',
+  names: ['Ammi', 'Abbu', 'Ahmad', 'Sara', 'Nani', 'Yusuf', 'Maryam', 'Khala', 'Ali', 'Zainab', 'Dada', 'Ayesha', 'Hamza', 'Fatima', 'Chacha']
+};
+
+/* Capture English copy from the page itself so there's one source for it. */
+document.querySelectorAll('[data-i18n]').forEach(function (el) { T.en[el.dataset.i18n] = el.innerHTML; });
+Object.keys(EN).forEach(function (k) { T.en[k] = EN[k]; });
+
+var lang = 'en';
+try { lang = localStorage.getItem('qb-lang') === 'ur' ? 'ur' : 'en'; } catch (e) {}
+
+function t(key) { return (T[lang] && T[lang][key]) || T.en[key]; }
+function urDigits(n) { return lang === 'ur' ? String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }) : String(n); }
+
+function applyLang() {
+  var html = document.documentElement;
+  html.lang = lang; html.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(function (el) { el.innerHTML = t(el.dataset.i18n); });
+  document.getElementById('lang').textContent = lang === 'ur' ? 'English' : 'اردو';
+  setPlayButton();
+  renderBoardText();
+}
+document.getElementById('lang').addEventListener('click', function () {
+  lang = lang === 'ur' ? 'en' : 'ur';
+  try { localStorage.setItem('qb-lang', lang); } catch (e) {}
+  applyLang();
+});
+
+function setPlayButton() {
+  var b = document.getElementById('play');
+  if (PLAY_URL) {
+    b.href = PLAY_URL; b.removeAttribute('aria-disabled'); b.innerHTML = t('dlGet');
+    b.rel = 'noopener'; b.target = '_blank';
+  } else {
+    b.addEventListener('click', function (e) { if (!PLAY_URL) e.preventDefault(); });
+  }
+}
+
+/* ---------------- Hero: the thirty paras ----------------
+   One orchestrated moment. Family members claim open paras in a random
+   order, then the khatm completes from Para 1 to 30. Reduced motion shows
+   the finished room straight away. */
+var YOURS = 14;
+var grid = document.getElementById('paras');
+var tiles = [];
+for (var i = 1; i <= 30; i++) {
+  var li = document.createElement('li');
+  li.className = 'para';
+  li.setAttribute('aria-hidden', 'true');
+  li.textContent = i;
+  grid.appendChild(li); tiles.push(li);
+}
+var state = { done: 0, ticker: null };
+var timers = [];
+function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+function renderBoardText() {
+  tiles.forEach(function (el, idx) { el.textContent = urDigits(idx + 1); });
+  document.getElementById('count').textContent = urDigits(state.done);
+  var tk = document.getElementById('ticker');
+  if (!state.ticker) { tk.innerHTML = '&nbsp;'; return; }
+  var s = t(state.ticker.key).replace('{name}', state.ticker.name ? t('names')[state.ticker.name] : '').replace('{n}', urDigits(state.ticker.n || ''));
+  tk.innerHTML = s;
+}
+
+function finalState() {
+  tiles.forEach(function (el, idx) { el.className = 'para ' + (idx + 1 === YOURS ? 'yours' : 'done'); });
+  state.done = 30; state.ticker = { key: 'tickerDone' };
+  renderBoardText();
+}
+
+function play() {
+  timers.forEach(clearTimeout); timers = [];
+  tiles.forEach(function (el) { el.className = 'para'; });
+  state.done = 0; state.ticker = null; renderBoardText();
+
+  var order = tiles.map(function (_, i) { return i; });
+  for (var j = order.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var tmp = order[j]; order[j] = order[k]; order[k] = tmp; }
+
+  var t0 = 450, step = 55;
+  order.forEach(function (idx, n) {
+    later(function () {
+      var el = tiles[idx];
+      el.className = 'para ' + (idx + 1 === YOURS ? 'yours' : 'claimed') + ' pop';
+      later(function () { el.classList.remove('pop'); }, 220);
+      if (n % 3 === 0 || idx + 1 === YOURS) {
+        state.ticker = idx + 1 === YOURS ? { key: 'tickerYours', n: YOURS } : { key: 'tickerClaim', name: n % 15, n: idx + 1 };
+        renderBoardText();
+      }
+    }, t0 + n * step);
+  });
+
+  var t1 = t0 + 30 * step + 500;
+  tiles.forEach(function (el, idx) {
+    later(function () {
+      if (idx + 1 !== YOURS) el.className = 'para done';
+      state.done = idx + 1; renderBoardText();
+      if (idx === 29) { state.ticker = { key: 'tickerDone' }; renderBoardText(); }
+    }, t1 + idx * 28);
+  });
+}
+
+var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+document.getElementById('replay').addEventListener('click', function () { reduce.matches ? finalState() : play(); });
+
+applyLang();
+if (reduce.matches) { finalState(); } else { play(); }
+
+/* The only scroll reveal: the three room windows. */
+if ('IntersectionObserver' in window && !reduce.matches) {
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('.way').forEach(function (el) { io.observe(el); });
+} else {
+  document.querySelectorAll('.way').forEach(function (el) { el.classList.add('in'); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Netlify: publish the landing page from the site/ folder (no build step).
+[build]
+  publish = "site"
+  command = ""
+
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
