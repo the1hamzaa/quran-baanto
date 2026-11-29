@@ -92,7 +92,7 @@ When you create the first release in Play Console, accept **Play App Signing** (
 ## Play Console: App content answers
 
 ### Privacy policy
-URL: `https://the1hamzaa.github.io/quran-baanto/privacy-policy.html`. Turn this on in GitHub: repo **Settings → Pages → Source: Deploy from a branch → main / `/docs`**. Replace `YOUR_EMAIL_HERE` in the policy first.
+URL: `https://the1hamzaa.github.io/quran-baanto/privacy-policy.html`. Turn this on in GitHub: repo **Settings → Pages → Source: Deploy from a branch → main / `/docs`**. 
 
 ### Ads
 Contains ads: **Yes**.
