@@ -105,5 +105,7 @@ data class StreakCircleMemberEntity(
     val lastCompletedDate: String = "",
     val lastNudgedTimestamp: Long = 0L,
     val isHost: Boolean = false,
-    val isCurrentUser: Boolean = false
+    val isCurrentUser: Boolean = false,
+    // Cloud entry id (the member's per-circle owner hash). Needed to nudge them.
+    val remoteDocId: String? = null
 )

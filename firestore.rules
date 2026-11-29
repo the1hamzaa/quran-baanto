@@ -175,6 +175,95 @@ service cloud.firestore {
       }
     }
 
+    // ------------------------------------------------------------------
+    // 4. Streak circles: circles/{sha256 of code}/members/{owner hash}
+    //    Each member document's id IS that person's owner hash, so people
+    //    can only ever write their own entry.
+    // ------------------------------------------------------------------
+    function isValidCircle(d) {
+      return d.keys().hasOnly([
+          'name', 'colorIndex', 'hostUidHash', 'collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'
+        ])
+        && isValidString(d.name, 1, 60)
+        && d.colorIndex is int && d.colorIndex >= 0 && d.colorIndex <= 3
+        && isValidString(d.hostUidHash, 64, 64)
+        && d.collectiveStreakDays is int && d.collectiveStreakDays >= 0 && d.collectiveStreakDays <= 100000
+        && isValidString(d.lastEvaluatedDate, 0, 10)
+        && d.updatedAt is int;
+    }
+
+    function isValidCircleMember(d) {
+      return d.keys().hasOnly([
+          'name', 'currentStreakDays', 'pagesReadToday', 'hasCompletedToday', 'lastCompletedDate',
+          'isHost', 'lastNudgedAt', 'lastNudgedBy', 'updatedAt'
+        ])
+        && isValidString(d.name, 1, 60)
+        && d.currentStreakDays is int && d.currentStreakDays >= 0 && d.currentStreakDays <= 100000
+        && d.pagesReadToday is int && d.pagesReadToday >= 0 && d.pagesReadToday <= 100000
+        && d.hasCompletedToday is bool
+        && isValidString(d.lastCompletedDate, 0, 10)
+        && d.isHost is bool
+        && (!('lastNudgedAt' in d) || d.lastNudgedAt is int)
+        && (!('lastNudgedBy' in d) || isValidString(d.lastNudgedBy, 0, 60))
+        && d.updatedAt is int;
+    }
+
+    function circleDoc(circleId) {
+      return get(/databases/$(database)/documents/circles/$(circleId)).data;
+    }
+
+    match /circles/{circleId} {
+      allow list: if false;
+      allow get: if isSignedIn() && circleId.size() == 64;
+
+      allow create: if isSignedIn()
+        && circleId.size() == 64
+        && isValidCircle(request.resource.data)
+        && request.resource.data.hostUidHash == ownerHash(circleId)
+        && request.resource.data.collectiveStreakDays == 0;
+
+      allow update: if isSignedIn()
+        && circleId.size() == 64
+        && isValidCircle(request.resource.data)
+        && request.resource.data.hostUidHash == resource.data.hostUidHash
+        && (
+          isHostOf(resource.data, circleId)
+          // Any member (someone with their own entry) may add a day to the shared streak, once per day.
+          || (exists(/databases/$(database)/documents/circles/$(circleId)/members/$(ownerHash(circleId)))
+              && changedKeys().hasOnly(['collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'])
+              && request.resource.data.collectiveStreakDays == resource.data.collectiveStreakDays + 1
+              && request.resource.data.lastEvaluatedDate != resource.data.lastEvaluatedDate)
+        );
+
+      allow delete: if isSignedIn() && circleId.size() == 64 && isHostOf(resource.data, circleId);
+
+      match /members/{memberId} {
+        allow read: if isSignedIn() && circleId.size() == 64;
+
+        // Your own entry: create/update freely, but only the host may mark themselves host.
+        allow create: if isSignedIn()
+          && memberId == ownerHash(circleId)
+          && exists(/databases/$(database)/documents/circles/$(circleId))
+          && isValidCircleMember(request.resource.data)
+          && (request.resource.data.isHost == false || isHostOf(circleDoc(circleId), circleId));
+
+        allow update: if isSignedIn()
+          && isValidCircleMember(request.resource.data)
+          && (
+            (memberId == ownerHash(circleId)
+              && request.resource.data.isHost == resource.data.isHost)
+            // Nudging someone else: only the nudge fields, at most once an hour per person.
+            || (memberId != ownerHash(circleId)
+              && changedKeys().hasOnly(['lastNudgedAt', 'lastNudgedBy'])
+              && request.resource.data.lastNudgedAt <= request.time.toMillis() + 60000
+              && request.time.toMillis() > resource.data.get('lastNudgedAt', 0) + 3600000)
+          );
+
+        allow delete: if isSignedIn()
+          && (memberId == ownerHash(circleId) || isHostOf(circleDoc(circleId), circleId));
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

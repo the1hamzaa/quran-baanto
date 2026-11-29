@@ -39,9 +39,10 @@
   <tr><td><strong>Optional display name</strong>, if you set one.</td><td>To show your name in rooms and circles.</td><td>Stored on your private profile, which only you can read. It is also visible to other members of rooms you join.</td></tr>
   <tr><td><strong>Room/circle details</strong>: room name, type, target, round, start month, open/closed status, and timestamps.</td><td>To run the shared room.</td><td>Anyone who has the room code or QR code.</td></tr>
   <tr><td><strong>Participant entries</strong>: the name typed for each slot (this may be a name someone else entered for a guest), the assigned Paras or Amal counts, completion status, and timestamps.</td><td>To show who is reading what, and their progress.</td><td>Anyone who has the room code or QR code.</td></tr>
+  <tr><td><strong>Streak circle entries</strong>: your name in the circle, today's page count, whether you've read today, your current streak, and nudges (who nudged you and when).</td><td>To show friends in the circle each other's daily reading.</td><td>Anyone who has the circle's invite code.</td></tr>
   <tr><td><strong>Ownership codes</strong>: one-way hashes created from your anonymous ID and the room code.</td><td>To recognise which room and slots belong to you without storing your ID in the room itself.</td><td>Stored with the room. They cannot be turned back into your ID.</td></tr>
 </table>
-<p>Rooms are stored under a one-way hash of their room code, and rooms cannot be listed or searched. Still, <strong>anyone you share a room code with can open that room</strong>, so share codes only with people you trust.</p>
+<p>Rooms and circles are stored under a one-way hash of their code, and rooms cannot be listed or searched. Still, <strong>anyone you share a room code with can open that room</strong>, so share codes only with people you trust.</p>
 
 <h2>3. Notifications</h2>
 <p>If you allow notifications, the app schedules reading reminders <em>on your device</em>. We do not use a push-notification server and do not collect any notification data. You can turn notifications off at any time in the app's settings or in Android settings.</p>
@@ -66,7 +67,8 @@
 
 <h2>8. Deleting your data</h2>
 <ul>
-  <li><strong>In the app:</strong> open <em>Settings → Delete Cloud Profile &amp; Reset Anonymous ID</em>. This deletes your cloud profile (including your display name), deletes the online rooms you host, removes the entries you added to rooms you joined, and deletes your anonymous Firebase account. Your rooms stay on your phone as private copies. A new, unrelated anonymous ID is created the next time you go online.</li>
+  <li><strong>In the app:</strong> open <em>Settings → Delete Cloud Profile &amp; Reset Anonymous ID</em>. This deletes your cloud profile (including your display name), deletes the online rooms and circles you host, removes your entries from rooms and circles you joined, and deletes your anonymous Firebase account. Your rooms stay on your phone as private copies. A new, unrelated anonymous ID is created the next time you go online.</li>
+  <li><strong>Circles:</strong> deleting a circle you host deletes it for everyone. Leaving a circle you joined removes your entry from it.</li>
   <li><strong>Rooms:</strong> deleting an online room you host deletes it for everyone. Deleting a room you joined removes it from your phone along with the entries you added. A host can also remove any participant slot.</li>
   <li><strong>By email:</strong> to have a room, or your name in a room, removed, email <a href="mailto:hamzaabbashabib@gmail.com">hamzaabbashabib@gmail.com</a> with the room code. We will delete it within 30 days.</li>
   <li><strong>On-device data:</strong> uninstall the app or clear its storage.</li>

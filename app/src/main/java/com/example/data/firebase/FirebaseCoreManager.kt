@@ -258,10 +258,13 @@ object FirebaseCoreManager {
      * The server recomputes it, so nobody can claim to be the host or a slot owner, and because
      * it includes the room id, the same person can't be linked across rooms.
      */
-    @androidx.annotation.VisibleForTesting
     internal fun ownerHashForRoom(uid: String, capabilityDocId: String): String {
         return sha256Hex("qb_owner_v4:$capabilityDocId:$uid")
     }
+
+    internal fun currentUid(): String? = firebaseAuth?.currentUser?.uid
+
+    internal fun firestoreOrNull(): FirebaseFirestore? = if (isCloudReady) firebaseFirestore else null
 
     private fun adminHashesOf(snap: com.google.firebase.firestore.DocumentSnapshot): List<String> =
         (snap.get("adminHashes") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
@@ -331,12 +334,16 @@ object FirebaseCoreManager {
      * Right to erasure. In this order:
      *  1. For every online room code in [onlineRoomPasscodes]: deletes the whole room if this user
      *     hosts it (after the anonymous ID is reset nobody could manage it any more), otherwise
-     *     deletes only the slots this user created in it.
+     *     deletes only the slots this user created in it. Streak circles in [circleCodes] are
+     *     handled the same way (host deletes the circle, member removes their own entry).
      *  2. Deletes the private `users/{uid}` profile document.
      *  3. Deletes the anonymous Firebase Auth account and signs in with a fresh, unrelated one.
      * Returns false if anything failed (e.g. offline), so the UI can tell the user to retry.
      */
-    suspend fun deleteCloudProfileAndResetAuth(onlineRoomPasscodes: List<String> = emptyList()): Boolean {
+    suspend fun deleteCloudProfileAndResetAuth(
+        onlineRoomPasscodes: List<String> = emptyList(),
+        circleCodes: List<String> = emptyList()
+    ): Boolean {
         if (!isCloudReady) return false
         return try {
             val authInstance = firebaseAuth ?: return false
@@ -352,6 +359,9 @@ object FirebaseCoreManager {
                     RoomRole.UNKNOWN -> false
                 }
                 if (!ok) allRoomsCleaned = false
+            }
+            for (code in circleCodes.distinct()) {
+                if (!CircleCloudSync.deleteOrLeave(code)) allRoomsCleaned = false
             }
             if (!allRoomsCleaned) return false
 
@@ -815,13 +825,13 @@ object FirebaseCoreManager {
 
         val capabilityId = roomCapabilityDocId(cleanCode)
         val roomRef = db.collection(COLLECTION_ROOMS).document(capabilityId)
-        val mine = firebaseAuth?.currentUser?.uid?.let { ownerHashForRoom(it, capabilityId) }
-
         var latestRoom: com.google.firebase.firestore.DocumentSnapshot? = null
         var latestParticipants: List<FirestoreRoomParticipantDto>? = null
         fun emitIfReady() {
             val room = latestRoom ?: return
             val parts = latestParticipants ?: return
+            // Computed per emission: anonymous sign-in may finish after the listener started.
+            val mine = firebaseAuth?.currentUser?.uid?.let { ownerHashForRoom(it, capabilityId) }
             trySend(roomSnapshotFrom(cleanCode, room, parts, mine))
         }
 

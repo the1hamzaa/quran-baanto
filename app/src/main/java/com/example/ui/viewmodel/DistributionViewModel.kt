@@ -203,6 +203,11 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                     if (dist != null && dist.isOnline && !code.isNullOrBlank()) dist.id to code else null
                 }
                 .distinctUntilChanged()
+                // Also wait for Firebase: a listener started before it's ready would never fire.
+                .combine(firebaseConnectionStatus) { key, status ->
+                    if (status == FirebaseConnectionStatus.READY) key else null
+                }
+                .distinctUntilChanged()
                 .flatMapLatest { key ->
                     if (key != null) {
                         FirebaseCoreManager.observeOnlineRoom(key.second).map { snapshot -> key.first to snapshot }
@@ -274,12 +279,19 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     fun deleteCloudProfileAndResetId(onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             val roomCodes = repository.onlineRoomPasscodes()
-            val deleted = FirebaseCoreManager.deleteCloudProfileAndResetAuth(roomCodes)
+            val circleRepository = com.example.data.StreakRepository(
+                com.example.data.db.AppDatabase.getDatabase(appContext).streakDao()
+            )
+            val deleted = FirebaseCoreManager.deleteCloudProfileAndResetAuth(
+                roomCodes,
+                circleRepository.cloudCircleCodes()
+            )
             if (deleted) {
                 // Only clear local identity once the cloud erase really succeeded, so a failed
                 // attempt (e.g. offline) can simply be retried.
                 preferencesDataStore.setUserProfileName("")
                 repository.detachAllOnlineRoomsToLocal()
+                circleRepository.detachAllCirclesToLocal()
             }
             onComplete(deleted)
         }

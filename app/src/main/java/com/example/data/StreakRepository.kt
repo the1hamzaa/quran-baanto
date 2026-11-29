@@ -7,13 +7,14 @@ import com.example.data.db.StreakCircleEntity
 import com.example.data.db.StreakCircleMemberEntity
 import com.example.data.db.StreakDao
 import com.example.data.db.StreakEntity
+import com.example.data.firebase.CircleCloudSync
+import com.example.data.firebase.CircleSnapshot
 import com.example.data.quran.QuranPageMapper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
-import kotlin.random.Random
 
 sealed interface FreezeShieldAdResult {
     data class Progress(val adsWatched: Int, val adsNeeded: Int = 3) : FreezeShieldAdResult
@@ -344,6 +345,7 @@ class StreakRepository(private val dao: StreakDao) {
 
         // Sync live pagesReadToday & completion across ALL Streak Circles for the current user
         val allCircles = dao.getAllCircles().firstOrNull().orEmpty()
+        val circlesToPush = mutableListOf<StreakCircleEntity>()
         for (circle in allCircles) {
             val members = dao.getMembersForCircleDirect(circle.id)
             val currentUserMember = members.firstOrNull { it.isCurrentUser } ?: members.firstOrNull { it.isHost }
@@ -354,6 +356,7 @@ class StreakRepository(private val dao: StreakDao) {
                     currentUserMember.currentStreakDays != effectiveStreakDays
 
                 if (didUpdate) {
+                    circlesToPush.add(circle)
                     dao.updateMember(
                         currentUserMember.copy(
                             hasCompletedToday = newPagesCount > 0 || isNowMet,
@@ -372,8 +375,11 @@ class StreakRepository(private val dao: StreakDao) {
                         lastEvaluatedDate = today
                     )
                 )
+                if (circle.isOnline) CircleCloudSync.bumpCollectiveStreak(circle.roomPasscode, today)
             }
         }
+        // Only pushes when today's pages/streak actually changed, not on every ayah.
+        circlesToPush.distinctBy { it.id }.forEach { pushMyCircleEntry(it) }
 
         return justAchievedGoal
     }
@@ -509,6 +515,9 @@ class StreakRepository(private val dao: StreakDao) {
     }
 
     // --- Streak Circles (Group Streak Rooms) ---
+    // Circles live in the cloud (see CircleCloudSync + firestore.rules) so friends on different
+    // phones see each other's daily reading. This device keeps a local copy for offline use.
+
     suspend fun createStreakCircle(
         name: String,
         hostName: String,
@@ -516,8 +525,10 @@ class StreakRepository(private val dao: StreakDao) {
         customPasscode: String? = null
     ): Long {
         val cleanName = name.trim().ifBlank { "Reading Circle" }
-        val passcode = customPasscode?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
-            ?: generateCirclePasscode(cleanName)
+        // Only accept a pre-generated secure code (shown on the create screen); never a typed one,
+        // because anyone who guesses a circle's code can join it.
+        val passcode = customPasscode?.trim()?.uppercase()?.takeIf { CircleCloudSync.isSecureCode(it) }
+            ?: CircleCloudSync.generateCode()
         val today = getTodayKey()
         val todayLog = dao.getDailyLogDirect(today)
         val todayPages = todayLog?.pagesReadCount ?: 0
@@ -547,16 +558,20 @@ class StreakRepository(private val dao: StreakDao) {
                 isCurrentUser = true
             )
         )
+        if (CircleCloudSync.publishCircleIfMissing(passcode, cleanName, colorIndex)) {
+            dao.getCircleByIdDirect(circleId)?.let { pushMyCircleEntry(it) }
+            if (hasReadToday) CircleCloudSync.bumpCollectiveStreak(passcode, today)
+        }
         return circleId
     }
 
-    fun generateCirclePasscode(name: String): String {
-        val letters = name.uppercase().filter { it in 'A'..'Z' }.take(3).padEnd(3, 'C')
-        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val suffix = (1..4).map { chars[Random.nextInt(chars.length)] }.joinToString("")
-        return "$letters-$suffix"
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun generateCirclePasscode(name: String): String = CircleCloudSync.generateCode()
 
+    /**
+     * Joins a circle by its code. Looks it up in the cloud first; returns null if no such circle
+     * exists (or the phone is offline), instead of inventing an empty local circle.
+     */
     suspend fun joinStreakCircle(passcode: String, memberName: String): Long? {
         val cleanCode = passcode.trim().uppercase()
         if (cleanCode.isBlank()) return null
@@ -565,26 +580,31 @@ class StreakRepository(private val dao: StreakDao) {
         val todayPages = todayLog?.pagesReadCount ?: 0
         val hasReadToday = todayPages > 0 || (todayLog?.hasMetGoal == true)
         val streak = getOrCreateStreak()
+        val cleanMemberName = memberName.trim().ifBlank { "You" }
 
         val existing = dao.getCircleByPasscode(cleanCode)
-        val circleId = existing?.id ?: run {
-            val newCircle = StreakCircleEntity(
-                name = "Circle $cleanCode",
-                roomPasscode = cleanCode,
-                colorIndex = 0,
-                hostName = memberName.trim().ifBlank { "Companion" },
-                isOnline = true,
-                collectiveStreakDays = if (hasReadToday) 1 else 0
+        val circleId = if (existing != null) {
+            existing.id
+        } else {
+            val remote = CircleCloudSync.fetch(cleanCode) ?: return null
+            val newId = dao.insertCircle(
+                StreakCircleEntity(
+                    name = remote.name,
+                    roomPasscode = cleanCode,
+                    colorIndex = remote.colorIndex,
+                    hostName = remote.members.firstOrNull { it.isHost }?.name ?: "",
+                    isOnline = true,
+                    collectiveStreakDays = remote.collectiveStreakDays,
+                    lastEvaluatedDate = remote.lastEvaluatedDate
+                )
             )
-            dao.insertCircle(newCircle)
+            applyCircleSnapshot(newId, remote)
+            newId
         }
 
-        val cleanMemberName = memberName.trim().ifBlank { "You" }
         val members = dao.getMembersForCircleDirect(circleId)
-        val existingUser = members.firstOrNull {
-            it.isCurrentUser || it.memberName.equals(cleanMemberName, ignoreCase = true)
-        }
-        if (existingUser == null) {
+        val me = members.firstOrNull { it.isCurrentUser }
+        if (me == null) {
             dao.insertMember(
                 StreakCircleMemberEntity(
                     circleId = circleId,
@@ -593,30 +613,150 @@ class StreakRepository(private val dao: StreakDao) {
                     pagesReadToday = todayPages,
                     hasCompletedToday = hasReadToday,
                     lastCompletedDate = if (hasReadToday) today else "",
-                    isHost = existing == null,
+                    isHost = false,
                     isCurrentUser = true
                 )
             )
         } else {
             dao.updateMember(
-                existingUser.copy(
+                me.copy(
                     pagesReadToday = todayPages,
                     hasCompletedToday = hasReadToday,
-                    lastCompletedDate = if (hasReadToday) today else existingUser.lastCompletedDate,
-                    isCurrentUser = true
+                    lastCompletedDate = if (hasReadToday) today else me.lastCompletedDate
                 )
             )
         }
+        dao.getCircleByIdDirect(circleId)?.let { pushMyCircleEntry(it) }
         return circleId
     }
 
-    suspend fun nudgeCircleMember(memberId: Long) {
-        val member = dao.getMemberByIdDirect(memberId) ?: return
-        dao.updateMember(member.copy(lastNudgedTimestamp = System.currentTimeMillis()))
+    /** Writes this user's own entry for [circle] to the cloud (no-op for offline/old-code circles). */
+    suspend fun pushMyCircleEntry(circle: StreakCircleEntity): Boolean {
+        if (!circle.isOnline || !CircleCloudSync.isSecureCode(circle.roomPasscode)) return false
+        val me = dao.getMembersForCircleDirect(circle.id).firstOrNull { it.isCurrentUser } ?: return false
+        val today = getTodayKey()
+        val doneToday = me.lastCompletedDate == today && me.hasCompletedToday
+        return CircleCloudSync.upsertMyMember(
+            code = circle.roomPasscode,
+            name = me.memberName,
+            currentStreakDays = me.currentStreakDays,
+            pagesReadToday = if (me.lastCompletedDate == today) me.pagesReadToday else 0,
+            hasCompletedToday = doneToday,
+            lastCompletedDate = me.lastCompletedDate,
+            isHost = me.isHost
+        )
     }
 
-    suspend fun deleteCircle(circleId: Long) {
+    /** Catch-up after being offline: makes sure every circle and this user's entries are in the cloud. */
+    suspend fun syncAllCirclesToCloud() {
+        dao.getAllCircles().firstOrNull().orEmpty()
+            .filter { it.isOnline && CircleCloudSync.isSecureCode(it.roomPasscode) }
+            .forEach { circle ->
+                val me = dao.getMembersForCircleDirect(circle.id).firstOrNull { it.isCurrentUser }
+                if (me?.isHost == true) {
+                    CircleCloudSync.publishCircleIfMissing(circle.roomPasscode, circle.name, circle.colorIndex)
+                }
+                pushMyCircleEntry(circle)
+            }
+    }
+
+    /** Codes of circles that exist in the cloud (used when erasing the cloud profile). */
+    suspend fun cloudCircleCodes(): List<String> =
+        dao.getAllCircles().firstOrNull().orEmpty()
+            .filter { it.isOnline && CircleCloudSync.isSecureCode(it.roomPasscode) }
+            .map { it.roomPasscode }
+
+    /** After the cloud profile is erased, keeps circles as private local copies. */
+    suspend fun detachAllCirclesToLocal() {
+        dao.getAllCircles().firstOrNull().orEmpty().filter { it.isOnline }.forEach {
+            dao.updateCircle(it.copy(isOnline = false))
+        }
+    }
+
+    /**
+     * Merges a cloud snapshot into the local copy of a circle. Other members are added, updated
+     * or removed to match the cloud; this user's own entry stays as it is locally (it's the
+     * source of truth), apart from picking up its cloud id and host flag.
+     * Returns the name of whoever nudged this user, if there's a new nudge to show.
+     */
+    suspend fun applyCircleSnapshot(circleId: Long, snapshot: CircleSnapshot): String? {
+        val circle = dao.getCircleByIdDirect(circleId) ?: return null
+        val today = getTodayKey()
+        dao.updateCircle(
+            circle.copy(
+                name = snapshot.name,
+                colorIndex = snapshot.colorIndex,
+                hostName = snapshot.members.firstOrNull { it.isHost }?.name ?: circle.hostName,
+                collectiveStreakDays = maxOf(snapshot.collectiveStreakDays, if (circle.lastEvaluatedDate == snapshot.lastEvaluatedDate) circle.collectiveStreakDays else 0),
+                lastEvaluatedDate = snapshot.lastEvaluatedDate.ifBlank { circle.lastEvaluatedDate }
+            )
+        )
+
+        val local = dao.getMembersForCircleDirect(circleId)
+        var nudgedBy: String? = null
+
+        val remoteMe = snapshot.members.firstOrNull { it.isMe }
+        val localMe = local.firstOrNull { it.isCurrentUser }
+        if (remoteMe != null && localMe != null) {
+            val newNudge = remoteMe.lastNudgedAt > localMe.lastNudgedTimestamp &&
+                remoteMe.lastNudgedBy.isNotBlank() &&
+                remoteMe.lastNudgedAt > System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+            if (newNudge) nudgedBy = remoteMe.lastNudgedBy
+            dao.updateMember(
+                localMe.copy(
+                    remoteDocId = remoteMe.docId,
+                    isHost = remoteMe.isHost,
+                    lastNudgedTimestamp = maxOf(localMe.lastNudgedTimestamp, remoteMe.lastNudgedAt)
+                )
+            )
+        }
+
+        val others = snapshot.members.filter { !it.isMe }
+        val localOthers = local.filter { !it.isCurrentUser }
+        val remoteIds = others.map { it.docId }.toSet()
+        localOthers.filter { it.remoteDocId == null || it.remoteDocId !in remoteIds }
+            .forEach { dao.deleteMemberById(it.id) }
+        others.forEach { r ->
+            // "Today" values from yesterday don't count any more.
+            val isToday = r.lastCompletedDate == today
+            val entity = StreakCircleMemberEntity(
+                id = localOthers.firstOrNull { it.remoteDocId == r.docId }?.id ?: 0,
+                circleId = circleId,
+                memberName = r.name,
+                currentStreakDays = r.currentStreakDays,
+                pagesReadToday = if (isToday) r.pagesReadToday else 0,
+                hasCompletedToday = isToday && r.hasCompletedToday,
+                lastCompletedDate = r.lastCompletedDate,
+                lastNudgedTimestamp = r.lastNudgedAt,
+                isHost = r.isHost,
+                isCurrentUser = false,
+                remoteDocId = r.docId
+            )
+            if (entity.id == 0L) dao.insertMember(entity) else dao.updateMember(entity)
+        }
+        return nudgedBy
+    }
+
+    /**
+     * Nudges another member. Sent through the cloud so it shows up as a notification on their
+     * phone; the server allows one nudge per person per hour. Returns false if it couldn't be sent.
+     */
+    suspend fun nudgeCircleMember(memberId: Long): Boolean {
+        val member = dao.getMemberByIdDirect(memberId) ?: return false
+        val circle = dao.getCircleByIdDirect(member.circleId) ?: return false
+        val myName = dao.getMembersForCircleDirect(circle.id).firstOrNull { it.isCurrentUser }?.memberName ?: "A friend"
+        val docId = member.remoteDocId
+        val sent = circle.isOnline && docId != null && CircleCloudSync.nudge(circle.roomPasscode, docId, myName)
+        if (sent) dao.updateMember(member.copy(lastNudgedTimestamp = System.currentTimeMillis()))
+        return sent
+    }
+
+    /** Host deletes the circle for everyone; a member just leaves it. Local copy is removed either way. */
+    suspend fun deleteCircle(circleId: Long): Boolean {
+        val circle = dao.getCircleByIdDirect(circleId)
+        val cloudOk = if (circle != null && circle.isOnline) CircleCloudSync.deleteOrLeave(circle.roomPasscode) else true
         dao.deleteCircleById(circleId)
+        return cloudOk
     }
 
     fun getMembersForCircle(circleId: Long): Flow<List<StreakCircleMemberEntity>> =

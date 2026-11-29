@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StreakCircleEntity::class,
         StreakCircleMemberEntity::class
     ],
-    version = 11,
+    version = 12,
     // Schemas are written to app/schemas/ on every build. Commit them: future migrations are
     // checked against them.
     exportSchema = true
@@ -41,7 +41,14 @@ abstract class AppDatabase : RoomDatabase() {
          * There is deliberately no destructive fallback for v10+: wiping users' rooms, streaks and
          * bookmarks on an app update is far worse than a crash caught in testing.
          */
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11)
+        /** v11 -> v12: cloud id for Streak Circle members (circles are now online). */
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE streak_circle_members ADD COLUMN remoteDocId TEXT")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11, MIGRATION_11_12)
 
         @Volatile
         private var INSTANCE: AppDatabase? = null

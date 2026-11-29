@@ -137,3 +137,63 @@ test('profiles are private to their owner', async () => {
   await assertFails(getDoc(doc(db(OTHER), 'users', MEMBER)));
   await assertSucceeds(deleteDoc(doc(db(MEMBER), 'users', MEMBER)));
 });
+
+// ---------- streak circles ----------
+const CIRCLE = sha256('qb_circle_v1:QBC-ABCD2345');
+const circle = (over = {}) => ({
+  name: 'Fajr Circle', colorIndex: 0, hostUidHash: ownerHash(CIRCLE, HOST),
+  collectiveStreakDays: 0, lastEvaluatedDate: '', updatedAt: now(), ...over,
+});
+const cmember = (over = {}) => ({
+  name: 'Ali', currentStreakDays: 3, pagesReadToday: 2, hasCompletedToday: true,
+  lastCompletedDate: '2026-11-29', isHost: false, updatedAt: now(), ...over,
+});
+const circleRef = (uid) => doc(db(uid), 'circles', CIRCLE);
+const memberRef = (uid, id) => doc(db(uid), 'circles', CIRCLE, 'members', id);
+
+async function seedCircle() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const f = ctx.firestore();
+    await setDoc(doc(f, 'circles', CIRCLE), circle());
+    await setDoc(doc(f, 'circles', CIRCLE, 'members', ownerHash(CIRCLE, HOST)), cmember({ name: 'Host', isHost: true }));
+    await setDoc(doc(f, 'circles', CIRCLE, 'members', ownerHash(CIRCLE, MEMBER)), cmember({ name: 'Member' }));
+  });
+}
+
+test('circle: only creatable with yourself as host; cannot be listed', async () => {
+  const id = sha256('qb_circle_v1:QBC-NEWCIRC2');
+  await assertSucceeds(setDoc(doc(db(OTHER), 'circles', id), circle({ hostUidHash: ownerHash(id, OTHER) })));
+  const id2 = sha256('qb_circle_v1:QBC-NEWCIRC3');
+  await assertFails(setDoc(doc(db(OTHER), 'circles', id2), circle({ hostUidHash: ownerHash(id2, HOST) })));
+  await assertFails(getDocs(collection(db(OTHER), 'circles')));
+});
+
+test('circle: members can write only their own entry, and cannot self-promote to host', async () => {
+  await seedCircle();
+  await assertSucceeds(setDoc(memberRef(OTHER, ownerHash(CIRCLE, OTHER)), cmember({ name: 'Other' })));
+  await assertFails(setDoc(memberRef(OTHER, ownerHash(CIRCLE, MEMBER)), cmember({ name: 'Hijack' })));
+  await assertFails(updateDoc(memberRef(MEMBER, ownerHash(CIRCLE, MEMBER)), { isHost: true, updatedAt: now() }));
+  await assertSucceeds(updateDoc(memberRef(MEMBER, ownerHash(CIRCLE, MEMBER)), { pagesReadToday: 9, updatedAt: now() }));
+  await assertFails(updateDoc(memberRef(OTHER, ownerHash(CIRCLE, MEMBER)), { pagesReadToday: 0, updatedAt: now() }));
+});
+
+test('circle: nudges are limited to once an hour and only touch nudge fields', async () => {
+  await seedCircle();
+  const target = memberRef(MEMBER, ownerHash(CIRCLE, HOST));
+  await assertSucceeds(updateDoc(target, { lastNudgedAt: now(), lastNudgedBy: 'Member' }));
+  await assertFails(updateDoc(target, { lastNudgedAt: now(), lastNudgedBy: 'Again' }));
+  await assertFails(updateDoc(memberRef(OTHER, ownerHash(CIRCLE, MEMBER)), { lastNudgedAt: now(), name: 'x' }));
+});
+
+test('circle: members bump the shared streak by exactly one per day; only host renames or deletes', async () => {
+  await seedCircle();
+  await assertFails(updateDoc(circleRef(OTHER), { collectiveStreakDays: 1, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
+  await assertFails(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 5, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
+  await assertSucceeds(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 1, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
+  await assertFails(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 2, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
+  await assertFails(updateDoc(circleRef(MEMBER), { name: 'Renamed', updatedAt: now() }));
+  await assertSucceeds(updateDoc(circleRef(HOST), { name: 'Renamed', updatedAt: now() }));
+  await assertFails(deleteDoc(circleRef(MEMBER)));
+  await assertSucceeds(deleteDoc(memberRef(MEMBER, ownerHash(CIRCLE, MEMBER))));
+  await assertSucceeds(deleteDoc(circleRef(HOST)));
+});
