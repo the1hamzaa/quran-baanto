@@ -1,4 +1,4 @@
-name: Release (signed AAB)
+name: Release (signed AAB + APK)
 
 # Builds the signed Play Store bundle in the cloud, so no Android Studio is needed.
 # Run it from: GitHub repo -> Actions -> "Release (signed AAB)" -> Run workflow.
@@ -92,7 +92,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:bundleRelease --stacktrace
+          ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
 
       - name: Verify the bundle is signed with the upload key (not debug)
         run: |
@@ -107,11 +107,31 @@ jobs:
           echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
           echo "Signed OK. versionName=$VERSION versionCode=$CODE"
 
-      - name: Upload the AAB
+      - name: Verify the APK signature
+        run: |
+          ls -la app/build/outputs/apk/release/
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          echo "APK: $APK"; echo "apksigner: $APKSIGNER"
+          OUT=$("$APKSIGNER" verify --print-certs "$APK" 2>&1) || { echo "$OUT"; echo "::error::APK signature check failed."; exit 1; }
+          echo "$OUT" | grep -i "signer" || true
+          if echo "$OUT" | grep -q "CN=Android Debug"; then
+            echo "::error::APK is debug-signed."; exit 1
+          fi
+          cp "$APK" "quran-baanto-${VERSION_NAME}.apk"
+
+      - name: Upload the AAB (for Google Play)
         uses: actions/upload-artifact@v4
         with:
           name: quran-baanto-${{ env.VERSION_NAME }}-code${{ env.VERSION_CODE }}-aab
           path: app/build/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+      - name: Upload the APK (to install directly on a phone)
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-baanto-${{ env.VERSION_NAME }}-code${{ env.VERSION_CODE }}-apk
+          path: quran-baanto-${{ env.VERSION_NAME }}.apk
           retention-days: 14
 
       - name: Remove keystore from runner
