@@ -1,5 +1,42 @@
 # Releasing Quran Baanto to Google Play
 
+## Easiest: build on GitHub (no Android Studio needed)
+
+### A. Add your secrets (one time)
+
+1. On your laptop, open **PowerShell**, then run this (change the path to wherever your `.jks` is). It copies the key file to your clipboard as text:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\Users\YOURNAME\keys\quran-baanto-upload.jks")) | Set-Clipboard
+   ```
+2. On GitHub, open the repo → **Settings → Secrets and variables → Actions → New repository secret**, and add each of these:
+
+   | Name | Value |
+   |---|---|
+   | `UPLOAD_KEYSTORE_BASE64` | paste the clipboard from step 1 |
+   | `STORE_PASSWORD` | your keystore password |
+   | `KEY_PASSWORD` | the same password (for this key type) |
+   | `KEY_ALIAS` | `upload` |
+   | `ADMOB_APP_ID` | from AdMob → Apps → App settings (`ca-app-pub-…~…`) |
+   | `ADMOB_ROOM_REWARDED_AD_UNIT_ID` | your rewarded ad unit (`ca-app-pub-…/…`) |
+   | `ADMOB_FREEZE_REWARDED_AD_UNIT_ID` | your second rewarded ad unit (or the same one) |
+
+   Secrets are encrypted. GitHub hides them in logs, and nobody (including you) can read them back after saving.
+
+### B. Build
+
+Repo → **Actions → Release (signed AAB) → Run workflow**. After about 10 minutes, open the run and download the `.aab` from **Artifacts** (unzip it first). That's the file you upload to Play.
+
+The run checks things in order and stops with a plain message if something is wrong, for example "Wrong STORE_PASSWORD" or "Missing repository secret". It also prints your upload key's SHA-1 fingerprint, in case Firebase asks for it.
+
+Before every new release, raise `versionCode` (and `versionName`) in `app/build.gradle.kts`.
+
+### Need a new key and don't have Android Studio?
+Install Java with `winget install EclipseAdoptium.Temurin.21.JDK` in PowerShell, open a **new** PowerShell window, then run `keytool -genkey -v -keystore $HOME\keys\quran-baanto-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload` (make the `keys` folder first with `mkdir $HOME\keys`).
+
+---
+
+## Alternative: build on your own computer (needs Android Studio or the Android SDK)
+
 ## 1. Create the upload key (one time only)
 
 The upload key proves to Google that a new version really came from you. **If you lose it or its password you can't publish updates** until Google resets it, which takes days. Keep the `.jks` file and the passwords in two safe places, for example a password manager plus a USB drive or private cloud folder. Never put it in the project folder or on GitHub.
