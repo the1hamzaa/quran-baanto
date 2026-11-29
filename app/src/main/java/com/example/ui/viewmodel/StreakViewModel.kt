@@ -15,7 +15,18 @@ import com.example.data.db.StreakCircleMemberEntity
 import com.example.data.db.StreakEntity
 import com.example.data.preferences.UserPreferencesDataStore
 import com.example.util.ServerSupportAdManager
+import android.widget.Toast
+import com.example.data.firebase.CircleCloudSync
+import com.example.data.firebase.FirebaseConnectionStatus
+import com.example.data.firebase.FirebaseCoreManager
+import com.example.util.KhatmNotificationHelper
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StreakViewModel(application: Application) : AndroidViewModel(application) {
 
     private val preferencesDataStore = UserPreferencesDataStore.getInstance(application.applicationContext)
@@ -62,6 +74,40 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             streakRepository.evaluateStreakRollover()
+        }
+        FirebaseCoreManager.initialize(application)
+
+        // Whenever the cloud becomes reachable: push anything that changed while offline.
+        viewModelScope.launch {
+            FirebaseCoreManager.connectionStatus.collect { status ->
+                if (status == FirebaseConnectionStatus.READY) streakRepository.syncAllCirclesToCloud()
+            }
+        }
+
+        // Live updates for every online circle on this device (one listener per circle).
+        viewModelScope.launch {
+            combine(
+                streakRepository.streakCirclesFlow.map { circles ->
+                    circles.filter { it.isOnline && CircleCloudSync.isSecureCode(it.roomPasscode) }
+                        .map { it.id to it.roomPasscode }
+                        .toSet()
+                },
+                FirebaseCoreManager.connectionStatus.map { it == FirebaseConnectionStatus.READY }
+            ) { keys, ready -> if (ready) keys else emptySet() }
+                .distinctUntilChanged()
+                .flatMapLatest { keys ->
+                    if (keys.isEmpty()) emptyFlow() else merge(
+                        *keys.map { (id, code) -> CircleCloudSync.observe(code).map { id to it } }.toTypedArray()
+                    )
+                }
+                .collect { (circleId, snapshot) ->
+                    val nudgedBy = streakRepository.applyCircleSnapshot(circleId, snapshot)
+                    if (nudgedBy != null) {
+                        KhatmNotificationHelper.sendCircleNudgeNotification(
+                            getApplication(), circleId, snapshot.name, nudgedBy
+                        )
+                    }
+                }
         }
     }
 
@@ -253,14 +299,19 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                 val circle = streakDao.getCircleByIdDirect(circleId)
                 onResult(true, circleId, "Successfully joined '${circle?.name ?: "Circle"}'!")
             } else {
-                onResult(false, null, "Circle with code '$passcode' was not found.")
+                onResult(false, null, "Couldn't find circle '$passcode'. Check the code and your internet connection.")
             }
         }
     }
 
     fun nudgeCircleMember(memberId: Long) {
         viewModelScope.launch {
-            streakRepository.nudgeCircleMember(memberId)
+            val sent = streakRepository.nudgeCircleMember(memberId)
+            Toast.makeText(
+                getApplication(),
+                if (sent) "Nudge sent" else "Couldn't send the nudge. They may have been nudged in the last hour, or you're offline.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 

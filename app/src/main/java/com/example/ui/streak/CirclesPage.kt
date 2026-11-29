@@ -1282,7 +1282,6 @@ fun CreateCircleScreen(
     var circleName by remember { mutableStateOf("") }
     var selectedColorIndex by remember { mutableIntStateOf(0) }
     var inviteCode by remember { mutableStateOf(generatePasscode("Circle")) }
-    var hasManuallyEditedCode by remember { mutableStateOf(false) }
 
     val swatchColors = listOf(
         colors.pine,
@@ -1361,11 +1360,6 @@ fun CreateCircleScreen(
                         value = circleName,
                         onValueChange = { updated ->
                             circleName = updated
-                            if (!hasManuallyEditedCode && updated.isNotBlank()) {
-                                val suffix = inviteCode.substringAfter("-", "")
-                                val letters = updated.uppercase().filter { it in 'A'..'Z' }.take(3).padEnd(3, 'C')
-                                inviteCode = if (suffix.isNotBlank()) "$letters-$suffix" else generatePasscode(updated)
-                            }
                         },
                         textStyle = TextStyle(
                             fontFamily = InterFontFamily,
@@ -1445,12 +1439,11 @@ fun CreateCircleScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
+                // Generated, not typed: a guessable code would let strangers join the circle.
                 BasicTextField(
                     value = inviteCode,
-                    onValueChange = {
-                        hasManuallyEditedCode = true
-                        inviteCode = it.uppercase().take(12)
-                    },
+                    onValueChange = { },
+                    readOnly = true,
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.Medium,
