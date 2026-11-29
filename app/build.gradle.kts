@@ -108,6 +108,10 @@ android {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+// Room writes its database schema here on every build; commit app/schemas/ so future
+// migrations can be checked against the real previous schema.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
 // Fail release builds early instead of silently producing a bundle Play will reject
 // (debug-signed) or one that only ever shows Google's test ads (earns nothing).
 val releaseProblems: List<String> = buildList {

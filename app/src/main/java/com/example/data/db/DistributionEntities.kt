@@ -1,5 +1,6 @@
 package com.example.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -34,7 +35,9 @@ data class DistributionEntity(
     val hasPendingSync: Boolean = false, // True when offline changes need to be flushed to Firestore
     val lastModifiedTimestamp: Long = System.currentTimeMillis(),
     val lastSyncedTimestamp: Long = 0L,
-    val isHost: Boolean = true // True if created by current user on this device, false if joined via code
+    val isHost: Boolean = true, // True if created by current user on this device, false if joined via code
+    // True when the room's host has granted this user admin rights (verified by the server).
+    @ColumnInfo(defaultValue = "0") val isCoAdmin: Boolean = false
 ) {
     val isOnline: Boolean
         get() = roomMode == RoomMode.ONLINE
@@ -68,7 +71,10 @@ data class ParticipantEntity(
     val isAdmin: Boolean = false, // Admin powers assigned by host
     val hasPendingSync: Boolean = false, // True when local offline updates are waiting to sync to Firestore
     val lastModifiedTimestamp: Long = System.currentTimeMillis(),
-    val updatedAtTimestamp: Long = System.currentTimeMillis()
+    val updatedAtTimestamp: Long = System.currentTimeMillis(),
+    // Firestore document id of this slot. Kept so renaming a member updates the same cloud entry
+    // instead of creating a duplicate.
+    val remoteDocId: String? = null
 ) {
     val isGuest: Boolean
         get() = isGuestEntry

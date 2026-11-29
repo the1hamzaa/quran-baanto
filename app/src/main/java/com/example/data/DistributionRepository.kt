@@ -176,7 +176,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                 hasPendingSync = existing?.hasPendingSync ?: false,
                 lastModifiedTimestamp = System.currentTimeMillis(),
                 lastSyncedTimestamp = existing?.lastSyncedTimestamp ?: 0L,
-                isHost = existing?.isHost ?: true
+                isHost = existing?.isHost ?: true,
+                isCoAdmin = existing?.isCoAdmin ?: false
             )
 
             if (type == DistributionType.ONE_TIME_KHATM && allocations.isEmpty()) {
@@ -202,7 +203,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                                     displayOrder = nextPara,
                                     specificParaNumber = nextPara,
                                     isCompleted = prev?.isCompleted ?: false,
-                                    isPinned = prev?.isPinned ?: false
+                                    isPinned = prev?.isPinned ?: false,
+                                    remoteDocId = prev?.remoteDocId
                                 )
                             )
                             nextPara++
@@ -226,7 +228,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                         isGuestEntry = prev?.isGuestEntry ?: false,
                         addedByProfileName = prev?.addedByProfileName ?: "",
                         isPinned = prev?.isPinned ?: false,
-                        isAdmin = prev?.isAdmin ?: false
+                        isAdmin = prev?.isAdmin ?: false,
+                        remoteDocId = prev?.remoteDocId
                     )
                 }
             }
@@ -321,6 +324,7 @@ class DistributionRepository(private val dao: DistributionDao) {
             closedSummaryText = snapshot.closedSummaryText ?: existing.closedSummaryText,
             // The server decides who the host is; this keeps the HOST badge and Admin Powers honest.
             isHost = snapshot.callerIsHost,
+            isCoAdmin = snapshot.callerIsAdmin,
             hasPendingSync = false,
             lastSyncedTimestamp = now
         )
@@ -349,6 +353,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                     addedByProfileName = localMatch?.addedByProfileName ?: "",
                     isPinned = localMatch?.isPinned ?: false,
                     isAdmin = dto.isAdmin,
+                    remoteDocId = dto.docId,
                     hasPendingSync = false,
                     lastModifiedTimestamp = now
                 )
@@ -854,7 +859,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                 roundNumber = cloudRoom.roundNumber,
                 isClosedForever = cloudRoom.isClosedForever,
                 closedSummaryText = cloudRoom.closedSummaryText,
-                isHost = cloudRoom.callerIsHost
+                isHost = cloudRoom.callerIsHost,
+                isCoAdmin = cloudRoom.callerIsAdmin
             )
             val cloudParticipants = cloudRoom.participants
                 .sortedBy { it.displayOrder }
@@ -869,7 +875,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                         isCompleted = dto.isCompleted,
                         completedCycleMonthsCsv = dto.completedMonthsCsv,
                         isGuestEntry = dto.isGuestEntry,
-                        isAdmin = dto.isAdmin
+                        isAdmin = dto.isAdmin,
+                        remoteDocId = dto.docId
                     )
                 }
             return dao.insertFullDistribution(cloudEntity, cloudParticipants)
@@ -950,6 +957,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                     roomMode = RoomMode.LOCAL,
                     roomPasscode = null,
                     isHost = true,
+                    isCoAdmin = false,
                     hasPendingSync = false
                 )
             )

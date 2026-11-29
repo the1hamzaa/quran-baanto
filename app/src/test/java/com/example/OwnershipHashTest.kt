@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.data.db.DistributionType
+import com.example.data.db.ParticipantEntity
 import com.example.data.firebase.FirebaseCoreManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -34,5 +36,15 @@ class OwnershipHashTest {
             FirebaseCoreManager.ownerHashForRoom("host-uid", roomId),
             FirebaseCoreManager.ownerHashForRoom("host-uid", otherRoom)
         )
+    }
+
+    @Test
+    fun renamedMemberKeepsTheSameCloudSlot() {
+        val synced = ParticipantEntity(distributionId = 1, name = "Ali", allocatedCount = 2, displayOrder = 3, remoteDocId = "slot_3_ali")
+        val renamed = synced.copy(name = "Ali Raza")
+        assertEquals("slot_3_ali", FirebaseCoreManager.participantDocId(DistributionType.KHATM, renamed))
+        // A slot that was never synced still gets the generated id.
+        val fresh = renamed.copy(remoteDocId = null)
+        assertEquals("slot_3_ali_raza", FirebaseCoreManager.participantDocId(DistributionType.KHATM, fresh))
     }
 }

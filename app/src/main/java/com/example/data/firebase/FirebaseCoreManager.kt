@@ -844,6 +844,7 @@ object FirebaseCoreManager {
     }
 
     fun participantDocId(type: DistributionType, p: ParticipantEntity): String {
+        p.remoteDocId?.takeIf { it.isNotBlank() && it.length <= 48 }?.let { return it }
         return if (type == DistributionType.ONE_TIME_KHATM && p.specificParaNumber != null) {
             "para_${p.specificParaNumber}"
         } else {

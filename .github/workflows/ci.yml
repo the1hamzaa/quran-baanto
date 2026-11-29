@@ -22,6 +22,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug testDebugUnitTest --stacktrace
+      - name: Check Room schemas are committed
+        run: |
+          if [ -n "$(git status --porcelain app/schemas)" ]; then
+            echo "::warning::New Room schema files were generated. Download the 'room-schemas' artifact and commit app/schemas/."
+          fi
+      - name: Upload Room schemas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

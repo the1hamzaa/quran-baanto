@@ -363,9 +363,8 @@ private fun DistributionRowItem(
     }
 
     // Admin powers ONLY show in an online room created by user OR where user was assigned Co-Admin
-    val isAssignedCoAdmin = cleanProfile.isNotBlank() && participants.any {
-        it.isAdmin && it.name.trim().equals(cleanProfile, ignoreCase = true) && !it.isGuestEntry
-    }
+    // Server-verified (rooms/{id}.adminHashes), so typing an admin's name doesn't grant admin powers.
+    val isAssignedCoAdmin = distribution.isCoAdmin
     val canShowAdminPowers = distribution.isOnline && (distribution.isHost || isAssignedCoAdmin)
 
     Row(
