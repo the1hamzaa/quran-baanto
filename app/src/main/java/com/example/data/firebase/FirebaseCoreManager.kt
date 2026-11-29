@@ -13,7 +13,6 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.PersistentCacheSettings
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +71,11 @@ data class FirestoreRoomSnapshot(
     val startMonth: Int,
     val isClosedForever: Boolean,
     val closedSummaryText: String?,
-    val participants: List<FirestoreRoomParticipantDto>
+    val participants: List<FirestoreRoomParticipantDto>,
+    /** True when the signed-in user created this room (server-verified owner hash match). */
+    val callerIsHost: Boolean = false,
+    /** True when the host has made the signed-in user an admin (owner hash in adminHashes). */
+    val callerIsAdmin: Boolean = false
 )
 
 /**
@@ -81,8 +84,8 @@ data class FirestoreRoomSnapshot(
  *   tracked `google-services.json` in version control.
  * - Uses salted SHA-256 capability hashes (`roomCapabilityDocId`) as Firestore document keys so
  *   nobody can enumerate or brute-force rooms without the exact passcode.
- * - Preserves immutable `hostUidHash` and per-slot `ownerTokenHash` so participants cannot hijack
- *   ownership of the room or other members' slots.
+ * - Room roles (host / admin / member) are enforced by firestore.rules using a per-room owner hash
+ *   the server can recompute (`ownerHashForRoom`), so they can't be spoofed by changing a display name.
  * - Enforces client-side write throttling and targeted single-slot updates to prevent Firestore
  *   write amplification / billing DoS.
  * - Supports full GDPR/CCPA cloud profile & auth erasure (`deleteCloudProfileAndResetAuth`).
@@ -250,12 +253,18 @@ object FirebaseCoreManager {
     }
 
     /**
-     * Derives a privacy-preserving salted SHA-256 ownership hash for a participant or host
-     * so raw Firebase UIDs are never exposed inside shared room documents.
+     * Owner hash of [uid] inside one room. MUST stay byte-for-byte identical to `ownerHash()` in
+     * firestore.rules: sha256("qb_owner_v4:" + roomDocId + ":" + uid) as lower-case hex.
+     * The server recomputes it, so nobody can claim to be the host or a slot owner, and because
+     * it includes the room id, the same person can't be linked across rooms.
      */
-    private fun memberOwnershipHash(uid: String, passcode: String): String {
-        return sha256Hex("qb_member_v3_owner:$uid:${passcode.trim().uppercase()}")
+    @androidx.annotation.VisibleForTesting
+    internal fun ownerHashForRoom(uid: String, capabilityDocId: String): String {
+        return sha256Hex("qb_owner_v4:$capabilityDocId:$uid")
     }
+
+    private fun adminHashesOf(snap: com.google.firebase.firestore.DocumentSnapshot): List<String> =
+        (snap.get("adminHashes") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
 
     private fun sha256Hex(input: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -319,21 +328,34 @@ object FirebaseCoreManager {
     }
 
     /**
-     * GDPR / CCPA Right to Erasure: Deletes the user's `users/{uid}` cloud document and
-     * deletes/rotates their anonymous Firebase Auth account.
+     * Right to erasure. In this order:
+     *  1. For every online room code in [onlineRoomPasscodes]: deletes the whole room if this user
+     *     hosts it (after the anonymous ID is reset nobody could manage it any more), otherwise
+     *     deletes only the slots this user created in it.
+     *  2. Deletes the private `users/{uid}` profile document.
+     *  3. Deletes the anonymous Firebase Auth account and signs in with a fresh, unrelated one.
+     * Returns false if anything failed (e.g. offline), so the UI can tell the user to retry.
      */
-    suspend fun deleteCloudProfileAndResetAuth(): Boolean {
+    suspend fun deleteCloudProfileAndResetAuth(onlineRoomPasscodes: List<String> = emptyList()): Boolean {
         if (!isCloudReady) return false
         return try {
             val authInstance = firebaseAuth ?: return false
             val user = authInstance.currentUser ?: return false
-            val db = firebaseFirestore
-            if (db != null) {
-                try {
-                    db.collection(COLLECTION_USERS).document(user.uid).delete().awaitResult()
-                } catch (_: Exception) {
+            val db = firebaseFirestore ?: return false
+
+            var allRoomsCleaned = true
+            for (code in onlineRoomPasscodes.map { it.trim().uppercase() }.filter { it.isNotBlank() }.distinct()) {
+                val ok = when (roleInRoom(code)) {
+                    RoomRole.HOST -> deleteOnlineRoom(code)
+                    RoomRole.ADMIN, RoomRole.MEMBER -> deleteMySlotsInRoom(code)
+                    RoomRole.NOT_FOUND -> true
+                    RoomRole.UNKNOWN -> false
                 }
+                if (!ok) allRoomsCleaned = false
             }
+            if (!allRoomsCleaned) return false
+
+            db.collection(COLLECTION_USERS).document(user.uid).delete().awaitResult()
             user.delete().awaitResult()
             _currentUserProfile.value = null
             ensureSignedIn()
@@ -343,10 +365,151 @@ object FirebaseCoreManager {
         }
     }
 
+    enum class RoomRole { HOST, ADMIN, MEMBER, NOT_FOUND, UNKNOWN }
+
+    /** Reads the room once and tells the caller what they are allowed to do in it. */
+    suspend fun roleInRoom(passcode: String): RoomRole {
+        val code = passcode.trim().uppercase()
+        if (!isCloudReady || code.isBlank()) return RoomRole.UNKNOWN
+        return try {
+            val user = ensureSignedIn() ?: return RoomRole.UNKNOWN
+            val db = firebaseFirestore ?: return RoomRole.UNKNOWN
+            val roomId = roomCapabilityDocId(code)
+            val snap = db.collection(COLLECTION_ROOMS).document(roomId).get().awaitResult()
+            if (!snap.exists()) return RoomRole.NOT_FOUND
+            val mine = ownerHashForRoom(user.uid, roomId)
+            when {
+                snap.getString("hostUidHash") == mine -> RoomRole.HOST
+                mine in adminHashesOf(snap) -> RoomRole.ADMIN
+                else -> RoomRole.MEMBER
+            }
+        } catch (_: Exception) {
+            RoomRole.UNKNOWN
+        }
+    }
+
     /**
-     * Publishes or updates an Online Room under its SHA-256 capability key (`rooms/{capabilityHash}`)
-     * while preserving existing `hostUidHash` and per-slot `ownerTokenHash` values so participants
-     * never overwrite room or slot ownership.
+     * Host only: deletes every participant slot and then the room itself, for everyone.
+     * Returns true if the room is gone (or never existed).
+     */
+    suspend fun deleteOnlineRoom(passcode: String): Boolean {
+        val code = passcode.trim().uppercase()
+        if (!isCloudReady || code.isBlank()) return false
+        return try {
+            ensureSignedIn() ?: return false
+            val db = firebaseFirestore ?: return false
+            val roomRef = db.collection(COLLECTION_ROOMS).document(roomCapabilityDocId(code))
+            if (!roomRef.get().awaitResult().exists()) return true
+            val slots = roomRef.collection(SUBCOLLECTION_PARTICIPANTS).get().awaitResult()
+            slots.documents.chunked(400).forEach { chunk ->
+                val batch = db.batch()
+                chunk.forEach { batch.delete(it.reference) }
+                batch.commit().awaitResult()
+            }
+            roomRef.delete().awaitResult()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Removes only the slots this user created in a room (leaving a room / erasing own data).
+     * Guest slots this user added (e.g. "Grandma") are removed too, since this user owns them.
+     */
+    suspend fun deleteMySlotsInRoom(passcode: String): Boolean {
+        val code = passcode.trim().uppercase()
+        if (!isCloudReady || code.isBlank()) return false
+        return try {
+            val user = ensureSignedIn() ?: return false
+            val db = firebaseFirestore ?: return false
+            val roomId = roomCapabilityDocId(code)
+            val mine = ownerHashForRoom(user.uid, roomId)
+            val slots = db.collection(COLLECTION_ROOMS).document(roomId)
+                .collection(SUBCOLLECTION_PARTICIPANTS)
+                .whereEqualTo("ownerTokenHash", mine)
+                .get().awaitResult()
+            if (slots.isEmpty) return true
+            val batch = db.batch()
+            slots.documents.forEach { batch.delete(it.reference) }
+            batch.commit().awaitResult()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * Host only: grants or removes server-side admin rights for a member. Firestore can only
+     * recognise people by the slots they created themselves, so this looks up the owner hashes
+     * of [memberName]'s own (non-guest) slots and adds/removes them in `adminHashes`.
+     * Returns false if the caller isn't the host, or if that member has no slot of their own yet.
+     */
+    suspend fun setAdminForMember(passcode: String, memberName: String, isAdmin: Boolean): Boolean {
+        val code = passcode.trim().uppercase()
+        val name = sanitizeInput(memberName, MAX_NAME_LENGTH)
+        if (!isCloudReady || code.isBlank() || name.isBlank()) return false
+        return try {
+            val user = ensureSignedIn() ?: return false
+            val db = firebaseFirestore ?: return false
+            val roomId = roomCapabilityDocId(code)
+            val roomRef = db.collection(COLLECTION_ROOMS).document(roomId)
+            val roomSnap = roomRef.get().awaitResult()
+            val hostHash = roomSnap.getString("hostUidHash")
+            if (!roomSnap.exists() || hostHash != ownerHashForRoom(user.uid, roomId)) return false
+
+            val memberHashes = roomRef.collection(SUBCOLLECTION_PARTICIPANTS).get().awaitResult()
+                .documents
+                .filter { doc ->
+                    doc.getBoolean("isGuestEntry") != true &&
+                        (doc.getString("name") ?: "").trim().equals(name, ignoreCase = true)
+                }
+                .mapNotNull { it.getString("ownerTokenHash")?.takeIf { h -> h.length == 64 } }
+                .filter { it != hostHash }
+                .distinct()
+            if (memberHashes.isEmpty()) return !isAdmin
+
+            val current = adminHashesOf(roomSnap).toMutableSet()
+            if (isAdmin) current.addAll(memberHashes) else current.removeAll(memberHashes.toSet())
+            roomRef.update(
+                mapOf(
+                    "adminHashes" to current.toList().take(20),
+                    "updatedAt" to System.currentTimeMillis()
+                )
+            ).awaitResult()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun fullSlotData(docId: String, ownerHash: String, p: ParticipantEntity): Map<String, Any?> = mapOf(
+        "docId" to docId,
+        "ownerTokenHash" to ownerHash,
+        "name" to sanitizeInput(p.name, MAX_NAME_LENGTH).ifBlank { "Member" },
+        "allocatedCount" to p.allocatedCount.coerceIn(1, 100000),
+        "completedCount" to p.completedCount.coerceIn(0, 100000),
+        "displayOrder" to p.displayOrder.coerceIn(1, 200),
+        "specificParaNumber" to p.specificParaNumber,
+        "isGuestEntry" to p.isGuestEntry,
+        "isCompleted" to p.isCompleted,
+        "completedMonthsCsv" to sanitizeInput(p.completedCycleMonthsCsv, 400),
+        "updatedAt" to System.currentTimeMillis()
+    )
+
+    /** The only fields a member may change on someone else's slot (see firestore.rules). */
+    private fun progressOnlyData(p: ParticipantEntity): Map<String, Any> = mapOf(
+        "isCompleted" to p.isCompleted,
+        "completedCount" to p.completedCount.coerceIn(0, 100000),
+        "completedMonthsCsv" to sanitizeInput(p.completedCycleMonthsCsv, 400),
+        "updatedAt" to System.currentTimeMillis()
+    )
+
+    /**
+     * Pushes local room state to Firestore, writing only what the caller's role allows:
+     * - host/admin (or a brand-new room): room settings + every slot, including admin badges
+     * - member: only slots with unsynced local changes; on slots owned by someone else, only the
+     *   progress ticks. The one extra thing a member may do is close a finished One-Time Khatm.
      */
     suspend fun syncOnlineRoomToFirestore(
         distribution: DistributionEntity,
@@ -359,61 +522,67 @@ object FirebaseCoreManager {
         return try {
             val user = ensureSignedIn() ?: return false
             val db = firebaseFirestore ?: return false
-            val capabilityId = roomCapabilityDocId(passcode)
-            val roomRef = db.collection(COLLECTION_ROOMS).document(capabilityId)
-            val callerOwnerHash = memberOwnershipHash(user.uid, passcode)
+            val roomId = roomCapabilityDocId(passcode)
+            val roomRef = db.collection(COLLECTION_ROOMS).document(roomId)
+            val mine = ownerHashForRoom(user.uid, roomId)
 
             val existingSnap = roomRef.get().awaitResult()
-            val preservedHostHash = if (existingSnap.exists()) {
-                existingSnap.getString("hostUidHash")?.takeIf { it.length == 64 } ?: callerOwnerHash
-            } else {
-                callerOwnerHash
-            }
+            val isNewRoom = !existingSnap.exists()
+            val isHost = isNewRoom || existingSnap.getString("hostUidHash") == mine
+            val isManager = isHost || mine in adminHashesOf(existingSnap)
 
-            val roomData = mapOf(
+            val settings = mapOf(
                 "name" to sanitizeInput(distribution.name, MAX_ROOM_TITLE_LENGTH).ifBlank { "Online Room" },
-                "type" to distribution.type.name,
-                "roomMode" to distribution.roomMode.name,
                 "totalTarget" to distribution.totalTarget.coerceIn(1, 100000),
                 "roundNumber" to distribution.roundNumber.coerceAtLeast(1),
                 "startYear" to distribution.startYear,
                 "startMonth" to distribution.startMonth,
                 "isClosedForever" to distribution.isClosedForever,
                 "closedSummaryText" to sanitizeInput(distribution.closedSummaryText ?: "", 120),
-                "hostUidHash" to preservedHostHash,
                 "updatedAt" to System.currentTimeMillis()
             )
-            roomRef.set(roomData, SetOptions.merge()).awaitResult()
-
-            if (participants.isEmpty()) return true
-
-            val existingParticipantsSnap = roomRef.collection(SUBCOLLECTION_PARTICIPANTS).get().awaitResult()
-            val existingOwnersByDocId = existingParticipantsSnap.documents.associate { doc ->
-                doc.id to (doc.getString("ownerTokenHash")?.takeIf { it.length == 64 } ?: callerOwnerHash)
+            when {
+                isNewRoom -> roomRef.set(
+                    settings + mapOf(
+                        "type" to distribution.type.name,
+                        "roomMode" to distribution.roomMode.name,
+                        "hostUidHash" to mine,
+                        "adminHashes" to emptyList<String>()
+                    )
+                ).awaitResult()
+                isManager -> roomRef.update(settings).awaitResult()
+                distribution.type == DistributionType.ONE_TIME_KHATM &&
+                    distribution.isClosedForever &&
+                    existingSnap.getBoolean("isClosedForever") != true -> roomRef.update(
+                    mapOf(
+                        "isClosedForever" to true,
+                        "closedSummaryText" to sanitizeInput(distribution.closedSummaryText ?: "", 120),
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                ).awaitResult()
             }
 
-            val batch = db.batch()
-            val participantsCollection = roomRef.collection(SUBCOLLECTION_PARTICIPANTS)
+            val toWrite = (if (isManager) participants else participants.filter { it.hasPendingSync }).take(100)
+            if (toWrite.isEmpty()) return true
 
-            participants.take(100).forEach { p ->
+            val slotsRef = roomRef.collection(SUBCOLLECTION_PARTICIPANTS)
+            val existingOwners = if (isNewRoom) emptyMap() else slotsRef.get().awaitResult().documents
+                .associate { it.id to it.getString("ownerTokenHash") }
+
+            val batch = db.batch()
+            toWrite.forEach { p ->
                 val docId = participantDocId(distribution.type, p)
-                val docRef = participantsCollection.document(docId)
-                val slotOwnerHash = existingOwnersByDocId[docId] ?: callerOwnerHash
-                val pData = mapOf(
-                    "docId" to docId,
-                    "ownerTokenHash" to slotOwnerHash,
-                    "name" to sanitizeInput(p.name, MAX_NAME_LENGTH).ifBlank { "Member" },
-                    "allocatedCount" to p.allocatedCount.coerceIn(1, 100000),
-                    "completedCount" to p.completedCount.coerceIn(0, 100000),
-                    "displayOrder" to p.displayOrder.coerceIn(1, 200),
-                    "specificParaNumber" to p.specificParaNumber,
-                    "isGuestEntry" to p.isGuestEntry,
-                    "isCompleted" to p.isCompleted,
-                    "completedMonthsCsv" to sanitizeInput(p.completedCycleMonthsCsv, 400),
-                    "isAdmin" to p.isAdmin,
-                    "updatedAt" to System.currentTimeMillis()
-                )
-                batch.set(docRef, pData, SetOptions.merge())
+                val docRef = slotsRef.document(docId)
+                val owner = existingOwners[docId]
+                when {
+                    owner == null -> {
+                        // New slot: always owned by the creator. Only managers may hand out admin badges.
+                        batch.set(docRef, fullSlotData(docId, mine, p) + ("isAdmin" to (isManager && p.isAdmin)))
+                    }
+                    isManager -> batch.set(docRef, fullSlotData(docId, owner, p) + ("isAdmin" to p.isAdmin), SetOptions.merge())
+                    owner == mine -> batch.set(docRef, fullSlotData(docId, owner, p), SetOptions.merge())
+                    else -> batch.update(docRef, progressOnlyData(p))
+                }
             }
             batch.commit().awaitResult()
             true
@@ -423,8 +592,9 @@ object FirebaseCoreManager {
     }
 
     /**
-     * Targeted single-document update when a participant claims or toggles completion,
-     * avoiding 30-document batch write amplification.
+     * Writes one slot (joining, or ticking progress). New slots belong to the caller; on an
+     * existing slot owned by someone else only the progress fields are sent, which the rules allow
+     * for every member (e.g. marking Grandma's Para as done).
      */
     suspend fun upsertSingleParticipantInFirestore(
         distribution: DistributionEntity,
@@ -438,35 +608,20 @@ object FirebaseCoreManager {
         return try {
             val user = ensureSignedIn() ?: return false
             val db = firebaseFirestore ?: return false
-            val capabilityId = roomCapabilityDocId(passcode)
-            val callerOwnerHash = memberOwnershipHash(user.uid, passcode)
+            val roomId = roomCapabilityDocId(passcode)
+            val mine = ownerHashForRoom(user.uid, roomId)
             val docRef = db.collection(COLLECTION_ROOMS)
-                .document(capabilityId)
+                .document(roomId)
                 .collection(SUBCOLLECTION_PARTICIPANTS)
                 .document(docId)
 
             val existing = docRef.get().awaitResult()
-            val slotOwnerHash = if (existing.exists()) {
-                existing.getString("ownerTokenHash")?.takeIf { it.length == 64 } ?: callerOwnerHash
-            } else {
-                callerOwnerHash
-            }
-
-            val pData = mapOf(
-                "docId" to docId,
-                "ownerTokenHash" to slotOwnerHash,
-                "name" to sanitizeInput(participant.name, MAX_NAME_LENGTH).ifBlank { "Member" },
-                "allocatedCount" to participant.allocatedCount.coerceIn(1, 100000),
-                "completedCount" to participant.completedCount.coerceIn(0, 100000),
-                "displayOrder" to participant.displayOrder.coerceIn(1, 200),
-                "specificParaNumber" to participant.specificParaNumber,
-                "isGuestEntry" to participant.isGuestEntry,
-                "isCompleted" to participant.isCompleted,
-                "completedMonthsCsv" to sanitizeInput(participant.completedCycleMonthsCsv, 400),
-                "isAdmin" to participant.isAdmin,
-                "updatedAt" to System.currentTimeMillis()
-            )
-            docRef.set(pData, SetOptions.merge()).awaitResult()
+            val owner = if (existing.exists()) existing.getString("ownerTokenHash") else null
+            when {
+                owner == null -> docRef.set(fullSlotData(docId, mine, participant) + ("isAdmin" to false))
+                owner == mine -> docRef.set(fullSlotData(docId, owner, participant), SetOptions.merge())
+                else -> docRef.update(progressOnlyData(participant))
+            }.awaitResult()
             true
         } catch (_: Exception) {
             false
@@ -541,7 +696,7 @@ object FirebaseCoreManager {
             val user = ensureSignedIn() ?: return true
             val db = firebaseFirestore ?: return true
             val capabilityId = roomCapabilityDocId(cleanCode)
-            val ownerHash = memberOwnershipHash(user.uid, cleanCode)
+            val ownerHash = ownerHashForRoom(user.uid, capabilityId)
             val slotDocRef = db.collection(COLLECTION_ROOMS)
                 .document(capabilityId)
                 .collection(SUBCOLLECTION_PARTICIPANTS)
@@ -585,60 +740,70 @@ object FirebaseCoreManager {
         if (!isCloudReady || cleanCode.isBlank()) return null
 
         return try {
-            ensureSignedIn()
+            val myUid = ensureSignedIn()?.uid
             val db = firebaseFirestore ?: return null
             val capabilityId = roomCapabilityDocId(cleanCode)
             val roomRef = db.collection(COLLECTION_ROOMS).document(capabilityId)
             val roomSnap = roomRef.get().awaitResult()
             if (!roomSnap.exists()) return null
-
-            val partsSnap = roomRef.collection(SUBCOLLECTION_PARTICIPANTS).get().awaitResult()
-            val participants = partsSnap.documents.mapNotNull { doc ->
-                val rawName = doc.getString("name") ?: return@mapNotNull null
-                val cleanName = sanitizeInput(rawName, MAX_NAME_LENGTH)
-                if (cleanName.isBlank()) return@mapNotNull null
-                FirestoreRoomParticipantDto(
-                    docId = doc.id,
-                    ownerTokenHash = doc.getString("ownerTokenHash") ?: "",
-                    name = cleanName,
-                    allocatedCount = (doc.getLong("allocatedCount") ?: 1L).toInt().coerceIn(1, 100000),
-                    completedCount = (doc.getLong("completedCount") ?: 0L).toInt().coerceIn(0, 100000),
-                    displayOrder = (doc.getLong("displayOrder") ?: 1L).toInt().coerceIn(1, 200),
-                    specificParaNumber = doc.getLong("specificParaNumber")?.toInt(),
-                    isGuestEntry = doc.getBoolean("isGuestEntry") ?: false,
-                    isCompleted = doc.getBoolean("isCompleted") ?: false,
-                    completedMonthsCsv = sanitizeInput(doc.getString("completedMonthsCsv") ?: "", 400),
-                    isAdmin = doc.getBoolean("isAdmin") ?: false,
-                    updatedAt = doc.getLong("updatedAt") ?: 0L
-                )
-            }
-
-            val typeStr = roomSnap.getString("type") ?: DistributionType.ONE_TIME_KHATM.name
-            val distType = try {
-                DistributionType.valueOf(typeStr)
-            } catch (_: Exception) {
-                DistributionType.ONE_TIME_KHATM
-            }
-
-            FirestoreRoomSnapshot(
-                passcode = cleanCode,
-                name = sanitizeInput(roomSnap.getString("name") ?: "Online Room", MAX_ROOM_TITLE_LENGTH),
-                type = distType,
-                totalTarget = (roomSnap.getLong("totalTarget") ?: 30L).toInt().coerceIn(1, 100000),
-                roundNumber = (roomSnap.getLong("roundNumber") ?: 1L).toInt().coerceAtLeast(1),
-                startYear = (roomSnap.getLong("startYear") ?: 2026L).toInt(),
-                startMonth = (roomSnap.getLong("startMonth") ?: 1L).toInt(),
-                isClosedForever = roomSnap.getBoolean("isClosedForever") ?: false,
-                closedSummaryText = roomSnap.getString("closedSummaryText")?.takeIf { it.isNotBlank() },
-                participants = participants
-            )
+            val participants = roomRef.collection(SUBCOLLECTION_PARTICIPANTS).get().awaitResult()
+                .documents.mapNotNull { slotDtoFrom(it) }
+            roomSnapshotFrom(cleanCode, roomSnap, participants, myUid?.let { ownerHashForRoom(it, capabilityId) })
         } catch (_: Exception) {
             null
         }
     }
 
+    private fun slotDtoFrom(doc: com.google.firebase.firestore.DocumentSnapshot): FirestoreRoomParticipantDto? {
+        val rawName = doc.getString("name") ?: return null
+        val cleanName = sanitizeInput(rawName, MAX_NAME_LENGTH)
+        if (cleanName.isBlank()) return null
+        return FirestoreRoomParticipantDto(
+            docId = doc.id,
+            ownerTokenHash = doc.getString("ownerTokenHash") ?: "",
+            name = cleanName,
+            allocatedCount = (doc.getLong("allocatedCount") ?: 1L).toInt().coerceIn(1, 100000),
+            completedCount = (doc.getLong("completedCount") ?: 0L).toInt().coerceIn(0, 100000),
+            displayOrder = (doc.getLong("displayOrder") ?: 1L).toInt().coerceIn(1, 200),
+            specificParaNumber = doc.getLong("specificParaNumber")?.toInt(),
+            isGuestEntry = doc.getBoolean("isGuestEntry") ?: false,
+            isCompleted = doc.getBoolean("isCompleted") ?: false,
+            completedMonthsCsv = sanitizeInput(doc.getString("completedMonthsCsv") ?: "", 400),
+            isAdmin = doc.getBoolean("isAdmin") ?: false,
+            updatedAt = doc.getLong("updatedAt") ?: 0L
+        )
+    }
+
+    private fun roomSnapshotFrom(
+        passcode: String,
+        roomSnap: com.google.firebase.firestore.DocumentSnapshot,
+        participants: List<FirestoreRoomParticipantDto>,
+        myOwnerHash: String?
+    ): FirestoreRoomSnapshot {
+        val distType = try {
+            DistributionType.valueOf(roomSnap.getString("type") ?: DistributionType.ONE_TIME_KHATM.name)
+        } catch (_: Exception) {
+            DistributionType.ONE_TIME_KHATM
+        }
+        return FirestoreRoomSnapshot(
+            passcode = passcode,
+            name = sanitizeInput(roomSnap.getString("name") ?: "Online Room", MAX_ROOM_TITLE_LENGTH),
+            type = distType,
+            totalTarget = (roomSnap.getLong("totalTarget") ?: 30L).toInt().coerceIn(1, 100000),
+            roundNumber = (roomSnap.getLong("roundNumber") ?: 1L).toInt().coerceAtLeast(1),
+            startYear = (roomSnap.getLong("startYear") ?: 2026L).toInt(),
+            startMonth = (roomSnap.getLong("startMonth") ?: 1L).toInt(),
+            isClosedForever = roomSnap.getBoolean("isClosedForever") ?: false,
+            closedSummaryText = roomSnap.getString("closedSummaryText")?.takeIf { it.isNotBlank() },
+            participants = participants,
+            callerIsHost = myOwnerHash != null && roomSnap.getString("hostUidHash") == myOwnerHash,
+            callerIsAdmin = myOwnerHash != null && myOwnerHash in adminHashesOf(roomSnap)
+        )
+    }
+
     /**
-     * Observes real-time changes to an Online Room in Firestore via its SHA-256 capability ID.
+     * Observes real-time changes to an Online Room. Emits whenever EITHER the room document
+     * (name, target, closed, admins...) OR any participant slot changes.
      */
     fun observeOnlineRoom(passcode: String): Flow<FirestoreRoomSnapshot> = callbackFlow {
         val cleanCode = passcode.trim().uppercase()
@@ -650,67 +815,36 @@ object FirebaseCoreManager {
 
         val capabilityId = roomCapabilityDocId(cleanCode)
         val roomRef = db.collection(COLLECTION_ROOMS).document(capabilityId)
-        var participantsRegistration: ListenerRegistration? = null
+        val mine = firebaseAuth?.currentUser?.uid?.let { ownerHashForRoom(it, capabilityId) }
+
+        var latestRoom: com.google.firebase.firestore.DocumentSnapshot? = null
+        var latestParticipants: List<FirestoreRoomParticipantDto>? = null
+        fun emitIfReady() {
+            val room = latestRoom ?: return
+            val parts = latestParticipants ?: return
+            trySend(roomSnapshotFrom(cleanCode, room, parts, mine))
+        }
 
         val roomRegistration = roomRef.addSnapshotListener { roomSnap, roomErr ->
             if (roomErr != null || roomSnap == null || !roomSnap.exists()) return@addSnapshotListener
-
-            if (participantsRegistration == null) {
-                participantsRegistration = roomRef.collection(SUBCOLLECTION_PARTICIPANTS)
-                    .addSnapshotListener { partsSnap, partsErr ->
-                        if (partsErr != null || partsSnap == null) return@addSnapshotListener
-                        val participants = partsSnap.documents.mapNotNull { doc ->
-                            val rawName = doc.getString("name") ?: return@mapNotNull null
-                            val cleanName = sanitizeInput(rawName, MAX_NAME_LENGTH)
-                            if (cleanName.isBlank()) return@mapNotNull null
-                            FirestoreRoomParticipantDto(
-                                docId = doc.id,
-                                ownerTokenHash = doc.getString("ownerTokenHash") ?: "",
-                                name = cleanName,
-                                allocatedCount = (doc.getLong("allocatedCount") ?: 1L).toInt().coerceIn(1, 100000),
-                                completedCount = (doc.getLong("completedCount") ?: 0L).toInt().coerceIn(0, 100000),
-                                displayOrder = (doc.getLong("displayOrder") ?: 1L).toInt().coerceIn(1, 200),
-                                specificParaNumber = doc.getLong("specificParaNumber")?.toInt(),
-                                isGuestEntry = doc.getBoolean("isGuestEntry") ?: false,
-                                isCompleted = doc.getBoolean("isCompleted") ?: false,
-                                completedMonthsCsv = sanitizeInput(doc.getString("completedMonthsCsv") ?: "", 400),
-                                isAdmin = doc.getBoolean("isAdmin") ?: false,
-                                updatedAt = doc.getLong("updatedAt") ?: 0L
-                            )
-                        }
-
-                        val typeStr = roomSnap.getString("type") ?: DistributionType.ONE_TIME_KHATM.name
-                        val distType = try {
-                            DistributionType.valueOf(typeStr)
-                        } catch (_: Exception) {
-                            DistributionType.ONE_TIME_KHATM
-                        }
-
-                        trySend(
-                            FirestoreRoomSnapshot(
-                                passcode = cleanCode,
-                                name = sanitizeInput(roomSnap.getString("name") ?: "Online Room", MAX_ROOM_TITLE_LENGTH),
-                                type = distType,
-                                totalTarget = (roomSnap.getLong("totalTarget") ?: 30L).toInt().coerceIn(1, 100000),
-                                roundNumber = (roomSnap.getLong("roundNumber") ?: 1L).toInt().coerceAtLeast(1),
-                                startYear = (roomSnap.getLong("startYear") ?: 2026L).toInt(),
-                                startMonth = (roomSnap.getLong("startMonth") ?: 1L).toInt(),
-                                isClosedForever = roomSnap.getBoolean("isClosedForever") ?: false,
-                                closedSummaryText = roomSnap.getString("closedSummaryText")?.takeIf { it.isNotBlank() },
-                                participants = participants
-                            )
-                        )
-                    }
-            }
+            latestRoom = roomSnap
+            emitIfReady()
         }
+        val participantsRegistration = roomRef.collection(SUBCOLLECTION_PARTICIPANTS)
+            .addSnapshotListener { partsSnap, partsErr ->
+                if (partsErr != null || partsSnap == null) return@addSnapshotListener
+                latestParticipants = partsSnap.documents.mapNotNull { slotDtoFrom(it) }
+                emitIfReady()
+            }
 
         awaitClose {
             roomRegistration.remove()
-            participantsRegistration?.remove()
+            participantsRegistration.remove()
         }
     }
 
     fun participantDocId(type: DistributionType, p: ParticipantEntity): String {
+        p.remoteDocId?.takeIf { it.isNotBlank() && it.length <= 48 }?.let { return it }
         return if (type == DistributionType.ONE_TIME_KHATM && p.specificParaNumber != null) {
             "para_${p.specificParaNumber}"
         } else {

@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -194,10 +195,17 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                 .flatMapLatest { id ->
                     if (id == null) flowOf(null) else repository.getDistribution(id)
                 }
-                .flatMapLatest { dist ->
+                // Only (re)subscribe when the room or its code actually changes. Without this, every
+                // applied snapshot updated the local row, restarted the listener and re-read the
+                // whole room from Firestore in an endless loop.
+                .map { dist ->
                     val code = dist?.roomPasscode
-                    if (dist != null && dist.isOnline && !code.isNullOrBlank()) {
-                        FirebaseCoreManager.observeOnlineRoom(code).map { snapshot -> dist.id to snapshot }
+                    if (dist != null && dist.isOnline && !code.isNullOrBlank()) dist.id to code else null
+                }
+                .distinctUntilChanged()
+                .flatMapLatest { key ->
+                    if (key != null) {
+                        FirebaseCoreManager.observeOnlineRoom(key.second).map { snapshot -> key.first to snapshot }
                     } else {
                         flowOf(null)
                     }
@@ -265,8 +273,14 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
 
     fun deleteCloudProfileAndResetId(onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
-            preferencesDataStore.setUserProfileName("")
-            val deleted = FirebaseCoreManager.deleteCloudProfileAndResetAuth()
+            val roomCodes = repository.onlineRoomPasscodes()
+            val deleted = FirebaseCoreManager.deleteCloudProfileAndResetAuth(roomCodes)
+            if (deleted) {
+                // Only clear local identity once the cloud erase really succeeded, so a failed
+                // attempt (e.g. offline) can simply be retried.
+                preferencesDataStore.setUserProfileName("")
+                repository.detachAllOnlineRoomsToLocal()
+            }
             onComplete(deleted)
         }
     }

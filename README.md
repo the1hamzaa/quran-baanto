@@ -6,15 +6,15 @@ Quran Baanto is a calm, offline-first Android application for organizing Qur'an 
 
 ## Core Features
 
-- **Offline-First Architecture**: All Qur'an text, distribution plans, participant details, and reading bookmarks are stored and processed locally on device in an encrypted-at-rest SQLite database.
+- **Offline-First Architecture**: All Qur'an text, distribution plans, participant details, and reading bookmarks are stored and processed locally on device in the app's private storage (sandboxed from other apps and protected by Android's device encryption). Local data is excluded from cloud backups.
 - **Fair Rotation Engine**: Automatically shifts monthly Khatm assignments so every participant cycles through different Paras without overlapping or circular splitting.
-- **Online Rooms (Cloud Sync)**: Create or join live shared rooms with a 6-character passcode or QR code, syncing claims across devices in real time with Google Cloud Firestore.
+- **Online Rooms (Cloud Sync)**: Create or join live shared rooms with a room code (e.g. `QBM-7K2P9XQA`) or QR code, syncing claims across devices in real time with Google Cloud Firestore. Host and admin powers are enforced server-side by Firestore security rules.
 - **Permissionary Server-Support Ads**:
   - Zero Ads on Qur'an Reader
   - Zero Ads on Home Screen
   - Zero Banner Ads on Distribution Screens
   - A voluntary 30-second sponsored message is suggested only when creating or joining an online room to help cover server bandwidth. Users can decline with zero penalty.
-- **Play Store & Security Hardened**: Full TLS 1.3 network security config, cleartext HTTP blocked, Android extraction rules, and ProGuard/R8 optimization.
+- **Security**: All network traffic over HTTPS/TLS with cleartext HTTP blocked, data excluded from backups/device transfer, rooms unlistable and keyed by a hash of their code, and role checks (host / admin / member) enforced in `firestore.rules`.
 - **Instant Sharing**: Generate clean, formatted summaries organized by assigned Paras with Gregorian and Islamic (Hijri) dates for WhatsApp, Telegram, and SMS.
 - **Adaptive Visuals**: Modern Material 3 interface with Dark/Light theme support, edge-to-edge layout, and responsive typography.
 
@@ -37,3 +37,22 @@ Quran Baanto is a calm, offline-first Android application for organizing Qur'an 
 # 3. Run Unit Tests
 ./gradlew testDebugUnitTest
 ```
+
+### Firestore rules
+
+The security rules live in `firestore.rules` and are tested in `firestore-tests/` (runs in CI).
+
+```bash
+# Run the rules tests locally (needs Node 20+ and Java 17+)
+cd firestore-tests && npm install && npm test
+
+# Deploy the rules to the live project (after `npm i -g firebase-tools` and `firebase login`)
+firebase deploy --only firestore:rules
+```
+
+**Important:** rule changes only take effect after you deploy them. Editing the file alone changes nothing on the live database.
+
+### Releasing
+
+See [RELEASE.md](RELEASE.md) for the upload key, the signed bundle, and the Play Console answers.
+

@@ -123,6 +123,8 @@ fun SettingsSheet(
 
     var localNameDraft by remember(savedProfileName) { mutableStateOf(savedProfileName) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showDeleteProfileConfirm by remember { mutableStateOf(false) }
+    var deleteProfileStatus by remember { mutableStateOf<String?>(null) }
     var sliderFontSize by remember(fontSizeSp) { mutableFloatStateOf(fontSizeSp.toFloat()) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -287,8 +289,7 @@ fun SettingsSheet(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                localNameDraft = ""
-                                distributionViewModel?.deleteCloudProfileAndResetId()
+                                showDeleteProfileConfirm = true
                             }
                             .testTag("delete_cloud_profile_button"),
                         contentAlignment = Alignment.Center
@@ -641,6 +642,66 @@ fun SettingsSheet(
                 }
             }
         }
+    }
+
+    if (showDeleteProfileConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteProfileConfirm = false },
+            title = {
+                Text(
+                    text = "Delete your cloud profile?",
+                    fontFamily = FrauncesFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 20.sp,
+                    color = colors.text
+                )
+            },
+            text = {
+                Text(
+                    text = "This erases your display name and anonymous ID from our servers, deletes the online rooms you host (for everyone in them), and removes your entries from rooms you joined.\n\nYour rooms stay on this phone as private local copies. This can't be undone.",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    color = colors.text
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteProfileConfirm = false
+                    deleteProfileStatus = "Deleting…"
+                    distributionViewModel?.deleteCloudProfileAndResetId { ok ->
+                        if (ok) localNameDraft = ""
+                        deleteProfileStatus = if (ok) {
+                            "Cloud profile deleted."
+                        } else {
+                            "Couldn't reach the server. Nothing was deleted from your phone. Check your connection and try again."
+                        }
+                    }
+                }) {
+                    Text("Delete", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = colors.wineText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteProfileConfirm = false }) {
+                    Text("Cancel", fontFamily = InterFontFamily, color = colors.text)
+                }
+            },
+            containerColor = colors.background
+        )
+    }
+
+    deleteProfileStatus?.let { status ->
+        AlertDialog(
+            onDismissRequest = { if (status != "Deleting…") deleteProfileStatus = null },
+            text = { Text(status, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.text) },
+            confirmButton = {
+                if (status != "Deleting…") {
+                    TextButton(onClick = { deleteProfileStatus = null }) {
+                        Text("OK", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, color = colors.pine)
+                    }
+                }
+            },
+            containerColor = colors.background
+        )
     }
 
     if (showPrivacyDialog) {

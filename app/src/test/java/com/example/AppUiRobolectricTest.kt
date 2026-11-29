@@ -142,7 +142,9 @@ class AppUiRobolectricTest {
                 startMonth = 1,
                 isHost = false
             ),
-            listOf(ParticipantEntity(distributionId = 0, name = "Hamza", allocatedCount = 20, displayOrder = 1, isAdmin = false))
+            // A slot named like the user with an admin badge must NOT unlock Admin Powers on its own:
+            // only the server-verified isCoAdmin flag does.
+            listOf(ParticipantEntity(distributionId = 0, name = "Hamza", allocatedCount = 20, displayOrder = 1, isAdmin = true))
         )
 
         val hostedOnlineId = dao.insertFullDistribution(
@@ -168,7 +170,8 @@ class AppUiRobolectricTest {
                 totalTarget = 30,
                 startYear = 2026,
                 startMonth = 1,
-                isHost = false
+                isHost = false,
+                isCoAdmin = true
             ),
             listOf(
                 ParticipantEntity(

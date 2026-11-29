@@ -67,3 +67,8 @@ debug.keystore
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
 
+
+# Release signing - NEVER commit these
+keystore.properties
+*.jks
+*.keystore

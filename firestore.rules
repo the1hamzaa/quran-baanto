@@ -1,21 +1,53 @@
 rules_version = '2';
 
+// Quran Baanto Firestore rules (v4 ownership model)
+//
+// Identity: every device signs in with Firebase Anonymous Auth.
+// Ownership: inside room R, a user's "owner hash" is
+//     sha256("qb_owner_v4:" + R + ":" + uid)   (lower-case hex)
+// The rules compute it themselves, so it can't be faked, and because it includes the
+// room id, the same person can't be linked across different rooms.
+//
+// Roles inside a room:
+//   host    - rooms/{R}.hostUidHash == my owner hash (whoever created the room)
+//   admin   - my owner hash is listed in rooms/{R}.adminHashes (set by the host)
+//   member  - anyone signed in who knows the room code (the code is the capability)
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: Ensure caller is authenticated via Firebase Auth
     function isSignedIn() {
       return request.auth != null && request.auth.uid != null;
     }
 
-    // Helper: Validate bounded string field
     function isValidString(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    // 1. User Profiles: Strict Owner-Only Access (GDPR / Privacy Hardened)
-    // - Collection enumeration is strictly forbidden (allow list: if false)
-    // - Only the authenticated owner of that exact UID can get, create, update, or delete their profile
+    function ownerHash(roomId) {
+      return hashing.sha256('qb_owner_v4:' + roomId + ':' + request.auth.uid).toHexString().lower();
+    }
+
+    function roomDoc(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+
+    function isHostOf(room, roomId) {
+      return room.hostUidHash == ownerHash(roomId);
+    }
+
+    function isManagerOf(room, roomId) {
+      return isHostOf(room, roomId)
+        || (('adminHashes' in room) && ownerHash(roomId) in room.adminHashes);
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ------------------------------------------------------------------
+    // 1. Private user profiles: owner only
+    // ------------------------------------------------------------------
     match /users/{uid} {
       allow list: if false;
       allow get: if isSignedIn() && request.auth.uid == uid;
@@ -29,109 +61,120 @@ service cloud.firestore {
       allow delete: if isSignedIn() && request.auth.uid == uid;
     }
 
-    // 2. Online Rooms: Keyed by Salted SHA-256 Capability Hash of the Room Passcode
-    // - Collection listing/enumeration is strictly forbidden (allow list: if false)
-    // - Strict schema allowlist prevents payload stuffing / storage abuse
-    // - Immutable hostUidHash & type prevent room ownership hijacking on update
-    match /rooms/{roomCapabilityHash} {
-      allow list: if false;
-      allow get: if isSignedIn() && roomCapabilityHash.size() == 64;
-
-      allow create: if isSignedIn()
-        && roomCapabilityHash.size() == 64
-        && request.resource.data.keys().hasOnly([
+    // ------------------------------------------------------------------
+    // 2. Online rooms, keyed by a SHA-256 hash of the room code
+    // ------------------------------------------------------------------
+    function isValidRoom(d) {
+      return d.keys().hasOnly([
           'name', 'type', 'roomMode', 'totalTarget', 'roundNumber',
           'startYear', 'startMonth', 'isClosedForever', 'closedSummaryText',
-          'hostUidHash', 'updatedAt'
+          'hostUidHash', 'adminHashes', 'updatedAt'
         ])
-        && isValidString(request.resource.data.name, 1, 80)
-        && request.resource.data.type in ['KHATM', 'ONE_TIME_KHATM', 'AMAL']
-        && request.resource.data.roomMode == 'ONLINE'
-        && request.resource.data.totalTarget is int
-        && request.resource.data.totalTarget >= 1
-        && request.resource.data.totalTarget <= 100000
-        && request.resource.data.roundNumber is int
-        && request.resource.data.roundNumber >= 1
-        && request.resource.data.isClosedForever is bool
-        && isValidString(request.resource.data.hostUidHash, 64, 64)
-        && request.resource.data.updatedAt is int;
+        && isValidString(d.name, 1, 80)
+        && d.type in ['KHATM', 'ONE_TIME_KHATM', 'AMAL']
+        && d.roomMode == 'ONLINE'
+        && d.totalTarget is int && d.totalTarget >= 1 && d.totalTarget <= 100000
+        && d.roundNumber is int && d.roundNumber >= 1
+        && d.isClosedForever is bool
+        && (!('closedSummaryText' in d) || isValidString(d.closedSummaryText, 0, 120))
+        && isValidString(d.hostUidHash, 64, 64)
+        && (!('adminHashes' in d) || (d.adminHashes is list && d.adminHashes.size() <= 20))
+        && d.updatedAt is int;
+    }
+
+    match /rooms/{roomId} {
+      allow list: if false;
+      allow get: if isSignedIn() && roomId.size() == 64;
+
+      // Anyone may create a room, but only with themselves as host and no admins yet.
+      allow create: if isSignedIn()
+        && roomId.size() == 64
+        && isValidRoom(request.resource.data)
+        && request.resource.data.hostUidHash == ownerHash(roomId)
+        && (!('adminHashes' in request.resource.data) || request.resource.data.adminHashes.size() == 0);
 
       allow update: if isSignedIn()
-        && roomCapabilityHash.size() == 64
-        && request.resource.data.keys().hasOnly([
-          'name', 'type', 'roomMode', 'totalTarget', 'roundNumber',
-          'startYear', 'startMonth', 'isClosedForever', 'closedSummaryText',
-          'hostUidHash', 'updatedAt'
-        ])
-        // Prevent room host hijacking and immutable room type tampering
+        && roomId.size() == 64
+        && isValidRoom(request.resource.data)
         && request.resource.data.hostUidHash == resource.data.hostUidHash
         && request.resource.data.type == resource.data.type
-        && isValidString(request.resource.data.name, 1, 80)
-        && request.resource.data.totalTarget is int
-        && request.resource.data.totalTarget >= 1
-        && request.resource.data.totalTarget <= 100000
-        && request.resource.data.roundNumber is int
-        && request.resource.data.roundNumber >= 1
-        && request.resource.data.isClosedForever is bool
-        && request.resource.data.updatedAt is int;
+        && (
+          // Host: may change any setting, including who the admins are.
+          isHostOf(resource.data, roomId)
+          // Admin: may change room settings, but not the host or the admin list.
+          || (isManagerOf(resource.data, roomId)
+              && changedKeys().hasOnly([
+                'name', 'totalTarget', 'roundNumber', 'startYear', 'startMonth',
+                'isClosedForever', 'closedSummaryText', 'updatedAt'
+              ]))
+          // Any member: may close a One-Time Khatm once (the device that ticks the 30th Para does this).
+          || (resource.data.type == 'ONE_TIME_KHATM'
+              && resource.data.isClosedForever == false
+              && request.resource.data.isClosedForever == true
+              && changedKeys().hasOnly(['isClosedForever', 'closedSummaryText', 'updatedAt']))
+        );
 
-      allow delete: if false;
+      // Only the host can delete a room. The app deletes its participant slots first.
+      allow delete: if isSignedIn() && roomId.size() == 64 && isHostOf(resource.data, roomId);
 
-      // 3. Room Participants / Para & Amal Claims Subcollection
-      // - Enforces strict field allowlist & max 100 slots displayOrder bound
-      // - Preserves slot ownerTokenHash on updates to prevent slot ownership hijacking
-      match /participants/{slotId} {
-        allow read: if isSignedIn() && roomCapabilityHash.size() == 64;
-
-        allow create: if isSignedIn()
-          && roomCapabilityHash.size() == 64
-          && slotId.size() <= 48
-          && request.resource.data.keys().hasOnly([
+      // ----------------------------------------------------------------
+      // 3. Participant slots (Para / Amal claims)
+      // ----------------------------------------------------------------
+      function isValidSlot(d) {
+        return d.keys().hasOnly([
             'docId', 'ownerTokenHash', 'name', 'allocatedCount', 'completedCount',
             'displayOrder', 'specificParaNumber', 'isGuestEntry',
-            'isCompleted', 'completedMonthsCsv', 'updatedAt'
+            'isCompleted', 'completedMonthsCsv', 'isAdmin', 'updatedAt'
           ])
-          && isValidString(request.resource.data.name, 1, 60)
-          && isValidString(request.resource.data.ownerTokenHash, 64, 64)
-          && request.resource.data.allocatedCount is int
-          && request.resource.data.allocatedCount >= 1
-          && request.resource.data.allocatedCount <= 100000
-          && (!('completedCount' in request.resource.data) || (request.resource.data.completedCount is int && request.resource.data.completedCount >= 0 && request.resource.data.completedCount <= 100000))
-          && request.resource.data.displayOrder is int
-          && request.resource.data.displayOrder >= 1
-          && request.resource.data.displayOrder <= 200
-          && request.resource.data.isCompleted is bool
-          && request.resource.data.isGuestEntry is bool
-          && isValidString(request.resource.data.completedMonthsCsv, 0, 400)
-          && request.resource.data.updatedAt is int;
+          && isValidString(d.name, 1, 60)
+          && isValidString(d.ownerTokenHash, 64, 64)
+          && d.allocatedCount is int && d.allocatedCount >= 1 && d.allocatedCount <= 100000
+          && (!('completedCount' in d) || (d.completedCount is int && d.completedCount >= 0 && d.completedCount <= 100000))
+          && d.displayOrder is int && d.displayOrder >= 1 && d.displayOrder <= 200
+          && d.isCompleted is bool
+          && d.isGuestEntry is bool
+          && (!('isAdmin' in d) || d.isAdmin is bool)
+          && isValidString(d.completedMonthsCsv, 0, 400)
+          && d.updatedAt is int;
+      }
+
+      match /participants/{slotId} {
+        allow read: if isSignedIn() && roomId.size() == 64;
+
+        // A new slot always belongs to whoever creates it (this includes guest slots like "Grandma").
+        allow create: if isSignedIn()
+          && roomId.size() == 64
+          && slotId.size() <= 48
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && isValidSlot(request.resource.data)
+          && request.resource.data.ownerTokenHash == ownerHash(roomId)
+          && (request.resource.data.get('isAdmin', false) == false || isManagerOf(roomDoc(roomId), roomId));
 
         allow update: if isSignedIn()
-          && roomCapabilityHash.size() == 64
+          && roomId.size() == 64
           && slotId.size() <= 48
-          && request.resource.data.keys().hasOnly([
-            'docId', 'ownerTokenHash', 'name', 'allocatedCount', 'completedCount',
-            'displayOrder', 'specificParaNumber', 'isGuestEntry',
-            'isCompleted', 'completedMonthsCsv', 'updatedAt'
-          ])
+          && isValidSlot(request.resource.data)
           && request.resource.data.ownerTokenHash == resource.data.ownerTokenHash
-          && isValidString(request.resource.data.name, 1, 60)
-          && request.resource.data.allocatedCount is int
-          && request.resource.data.allocatedCount >= 1
-          && request.resource.data.allocatedCount <= 100000
-          && (!('completedCount' in request.resource.data) || (request.resource.data.completedCount is int && request.resource.data.completedCount >= 0 && request.resource.data.completedCount <= 100000))
-          && request.resource.data.displayOrder is int
-          && request.resource.data.displayOrder >= 1
-          && request.resource.data.displayOrder <= 200
-          && request.resource.data.isCompleted is bool
-          && request.resource.data.isGuestEntry is bool
-          && isValidString(request.resource.data.completedMonthsCsv, 0, 400)
-          && request.resource.data.updatedAt is int;
+          && (
+            // Host/admin: may edit any slot (names, allocations, admin badge).
+            isManagerOf(roomDoc(roomId), roomId)
+            // Owner: may edit their own slot, except for granting themselves the admin badge.
+            || (resource.data.ownerTokenHash == ownerHash(roomId) && !changedKeys().hasAny(['isAdmin']))
+            // Any member: may only tick progress (so family can mark a Para done for Grandma).
+            || changedKeys().hasOnly(['isCompleted', 'completedCount', 'completedMonthsCsv', 'updatedAt'])
+          );
 
-        allow delete: if isSignedIn() && roomCapabilityHash.size() == 64;
+        allow delete: if isSignedIn()
+          && roomId.size() == 64
+          && (
+            resource.data.ownerTokenHash == ownerHash(roomId)
+            || isManagerOf(roomDoc(roomId), roomId)
+            // Cleanup after a One-Time Khatm finishes and the room is closed.
+            || roomDoc(roomId).isClosedForever == true
+          );
       }
     }
 
-    // Deny all other paths by default
     match /{document=**} {
       allow read, write: if false;
     }

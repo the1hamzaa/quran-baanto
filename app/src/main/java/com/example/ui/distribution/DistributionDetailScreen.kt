@@ -180,12 +180,8 @@ fun DistributionDetailScreen(
         activeDueScheduleLabel = distributionViewModel.getScheduledDueReminderLabel(dist.id)
     }
 
-    val isCoAdmin = remember(activeState.participants, savedProfileName) {
-        val trimmed = savedProfileName.trim()
-        trimmed.isNotBlank() && activeState.participants.any {
-            it.isAdmin && !it.isGuestEntry && it.name.trim().equals(trimmed, ignoreCase = true)
-        }
-    }
+    // Server-verified (rooms/{id}.adminHashes), so typing an admin's name doesn't grant admin powers.
+    val isCoAdmin = dist.isCoAdmin
     val canOpenAdminPowers = dist.isOnline && (dist.isHost || isCoAdmin)
 
     val detailSubView = when {
@@ -221,6 +217,7 @@ fun DistributionDetailScreen(
             "delete" -> {
                 DeleteRoomScreen(
                     roomName = dist.name,
+                    isJoinedOnlineRoom = dist.isOnline && !dist.isHost,
                     memberCount = activeState.participants.size,
                     onConfirmDelete = {
                         distributionViewModel.deleteDistribution(dist.id)
