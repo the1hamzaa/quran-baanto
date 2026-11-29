@@ -11,8 +11,12 @@ jobs:
     name: Build & unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write   # lets CI commit newly generated Room schema files back to the branch
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,18 +26,16 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug testDebugUnitTest --stacktrace
-      - name: Check Room schemas are committed
+      - name: Commit new Room schema files
+        if: success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         run: |
           if [ -n "$(git status --porcelain app/schemas)" ]; then
-            echo "::warning::New Room schema files were generated. Download the 'room-schemas' artifact and commit app/schemas/."
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app/schemas
+            git commit -m "chore: update Room schema files"
+            git push
           fi
-      - name: Upload Room schemas
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: room-schemas
-          path: app/schemas/
-          if-no-files-found: ignore
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
