@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Quran Baanto for Android</title>
+<meta name="description" content="Download Quran Baanto for Android. Share out a Quran khatm with your family and finish it together. Free, no sign-up.">
+<meta property="og:title" content="Download Quran Baanto for Android">
+<meta property="og:description" content="Share out a khatm with your family and finish it together. Free, no sign-up.">
+<meta property="og:image" content="https://quran-baanto.netlify.app/img/og.jpg">
+<meta property="og:url" content="https://quran-baanto.netlify.app/download/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1F3D36">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+  VOICE   Calm and trustworthy: this page asks people to install a file, so it explains everything.
+  IDEA    An app-store listing, rebuilt in Quran Baanto's own materials (parchment, pine, gold, arches).
+  PICTURE The real store screenshots in a scrolling strip, right under the download button.
+  COLOUR  Parchment ground, pine for the action, gold for rules and accents, ink text.
+  LAYOUT  Listing header, screenshot strip, then a reading column with an info sidebar.
+*/
+:root {
+  --parchment: #F6F0E4; --sand: #E9E1D1; --ink: #1B1B19; --muted: #625D51;
+  --pine: #1F3D36; --pine-dark: #18322c; --gold: #C5A77D; --wine: #642B3A; --cream: #F1EBDD;
+  --serif: "Fraunces", Georgia, serif; --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --wrap: 1120px; --gutter: clamp(20px, 5vw, 48px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 84px; }
+body { margin: 0; background: var(--parchment); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--wine); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.wrap { max-width: var(--wrap); margin-inline: auto; padding-inline: var(--gutter); }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--parchment) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 500 1.15rem var(--serif); white-space: nowrap; }
+.brand img { width: 32px; }
+.back { font-size: 0.95rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+
+/* Listing header */
+.listing { padding-block: clamp(32px, 6vw, 64px) 28px; }
+.listing .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 4vw, 40px); align-items: start; }
+.icon { width: clamp(88px, 12vw, 128px); border-radius: 26%; box-shadow: 0 10px 30px rgba(31, 61, 54, 0.25); }
+.listing h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.04; font-variation-settings: "opsz" 144; }
+.dev { margin-top: 6px; color: var(--pine); font-weight: 500; }
+.facts { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; }
+.facts li { padding: 2px 22px; border-inline-start: 1px solid var(--sand); }
+.facts li:first-child { padding-inline-start: 0; border: 0; }
+.facts b { display: block; font: 500 1.15rem var(--serif); }
+.facts span { font-size: 0.85rem; color: var(--muted); }
+.cta { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 52px;
+  font: 600 1.05rem/1 var(--sans); padding: 16px 30px; border-radius: 999px; text-decoration: none;
+  background: var(--pine); color: var(--cream);
+  transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+}
+.btn:hover { background: var(--pine-dark); }
+.btn:active { transform: scaleY(0.95) scaleX(1.02); }
+.btn svg { width: 20px; height: 20px; }
+.cta small { color: var(--muted); font-size: 0.92rem; }
+.cta a.link { color: var(--ink); font-weight: 500; text-underline-offset: 4px; text-decoration-color: var(--gold); text-decoration-thickness: 2px; }
+.notice { margin-top: 18px; font-size: 0.92rem; color: var(--muted); max-width: 40em; }
+@media (max-width: 560px) {
+  .listing .wrap { grid-template-columns: 1fr; } .btn { width: 100%; justify-content: center; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+  .facts li, .facts li:first-child { padding: 0 0 0 14px; border: 0; border-inline-start: 2px solid var(--sand); }
+}
+
+/* Screenshot strip */
+.shots { padding-block: 12px 8px; }
+.shots-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.shots-head h2 { font-size: 1.4rem; }
+.arrows { display: flex; gap: 10px; }
+.arrows button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gold); background: transparent; color: var(--ink); cursor: pointer; display: grid; place-items: center; transition: background-color 150ms var(--ease); }
+.arrows button:hover { background: var(--sand); }
+.arrows svg { width: 18px; height: 18px; }
+.strip { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; scrollbar-width: thin; scrollbar-color: var(--gold) transparent; }
+.strip figure { margin: 0; flex: none; width: clamp(200px, 24vw, 252px); scroll-snap-align: start; }
+.strip img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 18px; box-shadow: 0 6px 20px rgba(27, 27, 25, 0.12); }
+
+/* Body */
+.body { padding-block: clamp(32px, 5vw, 56px) clamp(48px, 7vw, 88px); }
+.body .wrap { display: flex; flex-wrap: wrap; gap: clamp(32px, 5vw, 72px); align-items: flex-start; }
+.main { flex: 999 1 520px; max-width: 46em; }
+.side { flex: 1 1 300px; }
+.main section + section { margin-top: 48px; padding-top: 40px; border-top: 1px solid var(--sand); }
+.main h2 { font-size: clamp(1.6rem, 3vw, 2rem); margin-bottom: 16px; }
+.main p + p { margin-top: 14px; }
+.main .lede { font-size: 1.12rem; }
+.features { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 14px; }
+.features li { padding-inline-start: 18px; border-inline-start: 2px solid var(--gold); }
+.features b { font-weight: 600; }
+.new { padding-inline-start: 1.2em; margin: 0; display: grid; gap: 8px; }
+.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; gap: 22px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+.steps li::before { content: counter(s); font: 500 2rem/1 var(--serif); color: var(--gold); }
+.steps b { display: block; font-weight: 600; }
+.steps p { color: var(--muted); }
+.warn { margin-top: 26px; background: #EFE5E4; border-radius: 16px; padding: 18px 22px; }
+.warn b { color: var(--wine); }
+.safety { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.safety b { display: block; font-weight: 600; }
+.safety p { color: var(--muted); }
+
+.card { background: #FBF8F1; border: 1px solid var(--sand); border-radius: 20px; padding: 24px; }
+.card + .card { margin-top: 20px; }
+.card h3 { font-size: 1.25rem; margin-bottom: 14px; }
+dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 18px; font-size: 0.95rem; }
+dt { color: var(--muted); }
+dd { margin: 0; text-align: end; font-weight: 500; overflow-wrap: anywhere; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; line-height: 1.5; overflow-wrap: anywhere; color: var(--ink); background: var(--sand); padding: 10px 12px; border-radius: 10px; margin-top: 10px; }
+.card p { font-size: 0.92rem; color: var(--muted); }
+.copy { margin-top: 10px; font: 500 0.9rem var(--sans); background: none; border: 1px solid var(--gold); border-radius: 999px; padding: 8px 16px; min-height: 40px; cursor: pointer; color: var(--ink); }
+.copy:hover { background: var(--sand); }
+
+footer { border-top: 1px solid var(--sand); padding-block: 32px 40px; color: var(--muted); font-size: 0.92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .strip { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/emblem.png" alt="" width="32" height="33">Quran Baanto</a>
+    <a class="back" href="/">About the app</a>
+  </div>
+</header>
+
+<main>
+<section class="listing" aria-labelledby="app-name">
+  <div class="wrap">
+    <img class="icon" src="/img/app-icon.png" alt="Quran Baanto app icon" width="128" height="128">
+    <div>
+      <h1 id="app-name">Quran Baanto</h1>
+      <p class="dev">Hambasy Studios</p>
+      <ul class="facts">
+        <li><b>Free</b><span>No sign-up</span></li>
+        <li><b id="f-size">21 MB</b><span>Download size</span></li>
+        <li><b>7.0+</b><span>Android version</span></li>
+        <li><b id="f-version">4.0</b><span>Version</span></li>
+      </ul>
+      <div class="cta">
+        <a class="btn" id="dl" href="https://github.com/the1hamzaa/quran-baanto/releases/latest/download/quran-baanto.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          Download APK
+        </a>
+        <a class="link" href="#install">How to install</a>
+      </div>
+      <p class="notice">Coming to Google Play soon. This download is the same app, signed by its developer. If you installed the old version from this website, uninstall it before installing this one.</p>
+    </div>
+  </div>
+</section>
+
+<section class="shots" aria-labelledby="shots-title">
+  <div class="wrap">
+    <div class="shots-head">
+      <h2 id="shots-title">Screenshots</h2>
+      <div class="arrows">
+        <button type="button" id="prev" aria-label="Previous screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" id="next" aria-label="Next screenshots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+    </div>
+    <div class="strip" id="strip" tabindex="0" aria-label="App screenshots, scroll sideways">
+      <figure><img src="/img/store/01-intro.webp" alt="One Quran. Thirty paras. Everyone you love: a grid of thirty paras being claimed" width="540" height="960"></figure>
+      <figure><img src="/img/store/02-monthly.webp" alt="Share a monthly khatm with your family" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/03-one-time.webp" alt="Finish a khatm for someone you love" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/04-amal.webp" alt="Split a big amal between everyone" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/05-join.webp" alt="Join with a code, no sign-up" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/06-circles.webp" alt="Read a little every day, together, in reading circles" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/07-streak.webp" alt="Keep your reading streak alive" width="540" height="960" loading="lazy"></figure>
+      <figure><img src="/img/store/08-reader.webp" alt="A calm, clear Quran reader" width="540" height="960" loading="lazy"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="body">
+  <div class="wrap">
+    <div class="main">
+      <section aria-labelledby="about">
+        <h2 id="about">About this app</h2>
+        <p class="lede">Quran Baanto shares out a khatm across your family. Everyone claims their paras, ticks them off as they read, and you all finish together.</p>
+        <ul class="features">
+          <li><b>Monthly khatm.</b> Everyone keeps a share of paras, and it moves on by itself each month.</li>
+          <li><b>One-time khatm.</b> For a loved one who has passed away, a wedding or a new baby. The room closes when all thirty are read.</li>
+          <li><b>Amal.</b> Split a big count, like 100,000 Durood, and watch the total climb.</li>
+          <li><b>Reading circles.</b> See who has read today, keep a shared streak, and nudge a friend.</li>
+          <li><b>Quran reader.</b> Uthmani or Indo-Pak script, adjustable text size, bookmarks, and it works offline.</li>
+          <li><b>Join with a code.</b> No account, no email, no password.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="whatsnew">
+        <h2 id="whatsnew">What's new in <span id="w-version">4.0</span></h2>
+        <ul class="new">
+          <li>A completely new design.</li>
+          <li>Online rooms that stay in sync on everyone's phone.</li>
+          <li>Reading circles with streaks and nudges.</li>
+          <li>Real Indo-Pak script in the reader.</li>
+          <li>Reminders that keep working after your phone restarts.</li>
+          <li>Delete your cloud data at any time from Settings.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="install">
+        <h2 id="install">How to install</h2>
+        <ol class="steps">
+          <li><div><b>Tap Download APK</b><p>Your browser may say the file could be harmful, because it isn't from Google Play. Tap Download anyway.</p></div></li>
+          <li><div><b>Open the file</b><p>Tap the download notification, or open Files and go to Downloads, then tap quran-baanto.apk.</p></div></li>
+          <li><div><b>Allow the install</b><p>If your phone asks, turn on "Allow from this source" for your browser or Files app, then go back.</p></div></li>
+          <li><div><b>Tap Install, then Open</b><p>If Play Protect asks to scan the app, let it. Then you're in.</p></div></li>
+        </ol>
+        <div class="warn">
+          <p><b>Seeing "App not installed"?</b> You probably have the old version from this website. Uninstall it, then try again. Your new version will start fresh.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="safety">
+        <h2 id="safety">Data safety</h2>
+        <ul class="safety">
+          <li><b>Your reading stays on your phone</b><p>Bookmarks, reading history, streaks and local rooms are never uploaded.</p></li>
+          <li><b>No accounts</b><p>Online rooms and circles use an anonymous ID. You can delete it, and your cloud data, in Settings.</p></li>
+          <li><b>Ads only when you choose</b><p>Google AdMob provides optional ads, which collect device identifiers. Ads never appear while you read the Quran.</p></li>
+          <li><b>Encrypted in transit</b><p>Everything sent to the cloud travels over HTTPS.</p></li>
+        </ul>
+        <p style="margin-top:18px"><a class="link" href="https://the1hamzaa.github.io/quran-baanto/privacy-policy.html" style="text-underline-offset:4px;text-decoration-color:var(--gold);text-decoration-thickness:2px;font-weight:500">Read the full privacy policy</a></p>
+      </section>
+    </div>
+
+    <aside class="side" aria-label="App information">
+      <div class="card">
+        <h3>App info</h3>
+        <dl>
+          <dt>Version</dt><dd id="i-version">4.0</dd>
+          <dt>Updated</dt><dd id="i-date">November 2026</dd>
+          <dt>Size</dt><dd id="i-size">21 MB</dd>
+          <dt>Requires</dt><dd>Android 7.0 or newer</dd>
+          <dt>Package</dt><dd>quran.baanto</dd>
+          <dt>Developer</dt><dd>Hambasy Studios</dd>
+          <dt>Contact</dt><dd><a href="mailto:hamzaabbashabib@gmail.com">Email the developer</a></dd>
+        </dl>
+      </div>
+      <div class="card">
+        <h3>Check the download</h3>
+        <p>Every release is signed with the same key. Advanced users can compare this certificate fingerprint with the one their phone shows.</p>
+        <div class="mono" id="cert">43:6F:44:C8:9A:F5:DC:D8:65:92:AE:A5:02:99:D2:3B:86:97:D3:93:6D:16:BB:B7:06:F5:49:B9:B8:FA:C6:EE</div>
+        <button class="copy" type="button" id="copy-cert">Copy fingerprint</button>
+        <p style="margin-top:14px">The file's own SHA-256 checksum is listed with each <a href="https://github.com/the1hamzaa/quran-baanto/releases/latest">release</a>.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Made as Sadaqah Jariyah. May it be of benefit.</p>
+    <nav aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://the1hamzaa.github.io/quran-baanto/privacy-policy.html">Privacy policy</a>
+      <a href="mailto:hamzaabbashabib@gmail.com">Contact</a>
+    </nav>
+    <p>© 2026 Hambasy Studios</p>
+  </div>
+</footer>
+
+<script>
+{
+  // Screenshot strip: buttons and arrow keys move one screen's width.
+  const strip = document.getElementById('strip');
+  const step = () => strip.clientWidth * 0.8;
+  document.getElementById('prev').addEventListener('click', () => strip.scrollBy({ left: -step(), behavior: 'smooth' }));
+  document.getElementById('next').addEventListener('click', () => strip.scrollBy({ left: step(), behavior: 'smooth' }));
+  strip.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { strip.scrollBy({ left: step(), behavior: 'smooth' }); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { strip.scrollBy({ left: -step(), behavior: 'smooth' }); e.preventDefault(); }
+  });
+
+  // Copy the signing fingerprint.
+  const copyBtn = document.getElementById('copy-cert');
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('cert').textContent.trim());
+      copyBtn.textContent = 'Copied';
+    } catch (e) {
+      copyBtn.textContent = 'Select and copy it above';
+    }
+    setTimeout(() => { copyBtn.textContent = 'Copy fingerprint'; }, 2400);
+  });
+
+  // Fill in version, size and date from the latest GitHub release. The page already shows
+  // sensible values, so a failed request changes nothing.
+  fetch('https://api.github.com/repos/the1hamzaa/quran-baanto/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((rel) => {
+      if (!rel) return;
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+      const version = String(rel.tag_name || '').replace(/^v/, '');
+      const apk = (rel.assets || []).find((a) => a.name === 'quran-baanto.apk');
+      const mb = apk ? Math.round(apk.size / 1048576) + ' MB' : '';
+      const date = rel.published_at ? new Date(rel.published_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      set('f-version', version); set('i-version', version); set('w-version', version);
+      set('f-size', mb); set('i-size', mb); set('i-date', date);
+    })
+    .catch(() => {});
+}
+</script>
+</body>
+</html>
