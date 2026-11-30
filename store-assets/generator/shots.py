@@ -7,7 +7,9 @@ F = ROOT / "node_modules/@fontsource"
 BLOBS = {  # canvas asset id -> local source image
  "1c8b2f2c66acd4bc65083cd94c87e800": "reader-real.png",
  "c26f573b19eb810f470cd71bd85ff6e2": "distributions.png",
- "a21169f6e21ee0918464874a37652d5c": "styles.png",
+ "6966cb0ef6e03964e6e92f2b22303fe4": "monthly.png",
+ "85ccd8fb8811c4245faae48a6d4cfe61": "onetime.png",
+ "292f6c586f532e68aff617ed283e24f9": "amal.png",
  "7442c78566ff15e26cee3035e9325b9a": "circles.png",
  "9952804c8119b667620bf4618ff1f0b7": "streak.png",
 }
