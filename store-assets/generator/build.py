@@ -1,9 +1,10 @@
 """Renders Quran Baanto store assets with headless Chrome.
 
-  python3 build.py            -> out/screenshots/*.png, out/graphics/*.png
+  python3 build.py   -> out/screenshots/01-intro.png, out/graphics/*.png
+  python3 shots.py   -> out/screenshots/02-06 from the canvas boards in boards/
 
-To use real phone screenshots later: drop them into shots-src/ with the same
-names (monthly.png, onetime.png, ...) and run this again.
+To swap in real phone screenshots: replace the matching file in shots-src/
+(circles.png, streak.png, ...) and run shots.py again.
 """
 import asyncio, pathlib
 from playwright.async_api import async_playwright
@@ -42,23 +43,8 @@ def arches(states, font_px, pad_px):
 MID = list("dddcdddcdddoddydcdcdoddcdocddd")
 
 # ---------------------------------------------------------------- screenshots (1080 x 1920)
-SHOTS = [
-    # (file, background, text colour, sub colour, title, subtitle, screen)
-    ("02-monthly", C["pine"], C["cream"], "#BFD3CB", "Share a monthly khatm with your family",
-     "Everyone gets their paras, and they move on by themselves each month.", "monthly"),
-    ("03-one-time", C["parchment"], C["ink"], C["muted"], "Finish a khatm for someone you love",
-     "Claim the open paras. The room closes when all thirty are read.", "onetime"),
-    ("04-amal", C["wine"], C["cream"], "#E2C7CD", "Split a big amal between everyone",
-     "100,000 Durood or Yaseen 41 times. Pledge a number and count as you go.", "amal"),
-    ("05-join", C["parchment"], C["ink"], C["muted"], "Join with a code. No sign-up.",
-     "Type the room code or scan its QR. No email, no password.", "join"),
-    ("06-circles", C["night"], C["cream"], "#A29F94", "Read a little every day, together",
-     "See who has read today in each of your circles.", "circles"),
-    ("07-streak", C["night"], C["cream"], "#A29F94", "Keep your reading streak alive",
-     "A daily goal, gentle reminders and a nudge from friends.", "streak"),
-    ("08-reader", C["sand"], C["ink"], C["muted"], "A calm, clear Quran reader",
-     "Bookmarks that remember your place, adjustable text size, and it works offline.", "quran"),
-]
+# Screenshots 02-06 are rendered from the canvas boards in boards/ by shots.py.
+SHOTS = []
 
 def shot_html(bg, fg, sub, title, subtitle, screen):
     bezel = "#2A2F36" if bg in (C["night"],) else "#1B1B19"
