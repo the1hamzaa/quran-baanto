@@ -51,7 +51,7 @@ object QuranRepository {
     private val indoPakSurahCache = ConcurrentHashMap<Int, SurahDetail>()
     @Volatile
     private var indoPakLoaded = false
-    const val INDO_PAK_BISMILLAH = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ"
+    const val INDO_PAK_BISMILLAH = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ"
 
     @Volatile
     private var parasLoaded = false
