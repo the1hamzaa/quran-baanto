@@ -1,0 +1,14 @@
+Quran text credits
+==================
+
+Uthmani script (quran/surahs.json, quran/paras.json)
+  Bundled with the original Quran Baanto app.
+
+Indo-Pak script (quran/indopak.json)
+  Digital Khatt Indopak Script (ayah by ayah) — QUL resource 566
+  https://qul.tarteel.ai/resources/quran-script/566
+  QUL — Quranic Universal Library, by Tarteel Inc.
+  Taken from the copy bundled by the JustQuran project
+  (https://github.com/awaism257/justquran), which removed the ayah-end
+  ornaments; the text is otherwise unmodified, including the Indo-Pak
+  waqf (pause) marks. Quran Baanto adds its own ayah markers.

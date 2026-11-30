@@ -94,6 +94,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.font.FontFamily
+import com.example.ui.theme.IndoPakFontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -978,8 +979,10 @@ private fun AyahReaderItem(
     onToggleControls: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lineHeightVal = if (fontStyle == ArabicFontStyle.INDO_PAK) (fontSizeSp * 2.05).sp else (fontSizeSp * 1.9).sp
-    val letterSpacingVal = if (fontStyle == ArabicFontStyle.INDO_PAK) 0.4.sp else 0.sp
+    // Indo-Pak marks stack high above and below the line, so it gets a little more room.
+    val lineHeightVal = if (fontStyle == ArabicFontStyle.INDO_PAK) (fontSizeSp * 2.2).sp else (fontSizeSp * 1.9).sp
+    // Never letter-space Arabic: it breaks the joins between letters.
+    val letterSpacingVal = 0.sp
 
     val annotatedText: AnnotatedString = remember(arabicText, arabicDigits) {
         buildAnnotatedString {
@@ -1084,8 +1087,8 @@ private fun AyahReaderItem(
                 fontSize = fontSizeSp.sp,
                 lineHeight = lineHeightVal,
                 letterSpacing = letterSpacingVal,
-                fontFamily = if (fontStyle == ArabicFontStyle.UTHMANI) FontFamily.Serif else FontFamily.Default,
-                fontWeight = if (fontStyle == ArabicFontStyle.INDO_PAK) FontWeight.Medium else FontWeight.Normal,
+                fontFamily = if (fontStyle == ArabicFontStyle.INDO_PAK) IndoPakFontFamily else FontFamily.Serif,
+                fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Right,
                 textDirection = TextDirection.Rtl
             ),
@@ -1191,8 +1194,8 @@ private fun ChapterHeaderBanner(
                     text = bismillah,
                     style = TextStyle(
                         fontSize = (fontSizeSp + 2).sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = if (arabicFontStyle == ArabicFontStyle.UTHMANI) FontFamily.Serif else FontFamily.Default,
+                        fontWeight = if (arabicFontStyle == ArabicFontStyle.INDO_PAK) FontWeight.Normal else FontWeight.Bold,
+                        fontFamily = if (arabicFontStyle == ArabicFontStyle.INDO_PAK) IndoPakFontFamily else FontFamily.Serif,
                         textAlign = TextAlign.Center,
                         textDirection = TextDirection.Rtl
                     ),

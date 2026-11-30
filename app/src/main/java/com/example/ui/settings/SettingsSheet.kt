@@ -529,8 +529,8 @@ fun SettingsSheet(
                             AyahWineMarker(ayahNumber = "١")
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
-                                fontFamily = AmiriFontFamily,
+                                text = if (fontStyle == ArabicFontStyle.INDO_PAK) com.example.data.quran.QuranRepository.INDO_PAK_BISMILLAH else "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+                                fontFamily = if (fontStyle == ArabicFontStyle.INDO_PAK) com.example.ui.theme.IndoPakFontFamily else AmiriFontFamily,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = currentDisplaySp.sp,
                                 color = colors.text,
@@ -653,6 +653,15 @@ fun SettingsSheet(
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = if (colors.isDark) colors.pineText else colors.pine
+                    )
+                    Text(
+                        text = "Indo-Pak text: QUL by Tarteel Inc. Indo-Pak font: DigitalKhatt IndoPak by Amine Anane and Tarteel Inc (SIL Open Font License).",
+                        fontFamily = InterFontFamily,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        color = colors.mutedText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 6.dp, start = 12.dp, end = 12.dp)
                     )
                 }
             }

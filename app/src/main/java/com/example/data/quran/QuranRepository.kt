@@ -44,6 +44,15 @@ object QuranRepository {
     private val parasCache = ConcurrentHashMap<Int, ParaDetail>()
     private val surahsCache = ConcurrentHashMap<Int, SurahDetail>()
 
+    // Indo-Pak script: verse texts per surah (index = ayah - 1), loaded lazily from
+    // assets/quran/indopak.json. Credits: assets/licenses/QURAN-TEXT-CREDITS.txt
+    private val indoPakVerses = ConcurrentHashMap<Int, List<String>>()
+    private val indoPakParaCache = ConcurrentHashMap<Int, ParaDetail>()
+    private val indoPakSurahCache = ConcurrentHashMap<Int, SurahDetail>()
+    @Volatile
+    private var indoPakLoaded = false
+    const val INDO_PAK_BISMILLAH = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ"
+
     @Volatile
     private var parasLoaded = false
     @Volatile
@@ -92,6 +101,82 @@ object QuranRepository {
     fun getSurahDetail(context: Context, number: Int): SurahDetail {
         ensureSurahsLoaded(context)
         return surahsCache[number] ?: fallbackSurahDetail(number)
+    }
+
+    /** The same para in the chosen script. Ayah numbers, sections and order never change. */
+    fun getParaDetail(context: Context, number: Int, style: ArabicFontStyle): ParaDetail {
+        val uthmani = getParaDetail(context, number)
+        if (style != ArabicFontStyle.INDO_PAK || !ensureIndoPakLoaded(context)) return uthmani
+        return indoPakParaCache.getOrPut(number) {
+            uthmani.copy(
+                surahSections = uthmani.surahSections.map { section ->
+                    section.copy(
+                        bismillah = section.bismillah?.let { INDO_PAK_BISMILLAH },
+                        verses = section.verses.mapIndexed { i, original ->
+                            toIndoPak(section.surahNumber, ayahNumberOf(original, section.fromAyah + i), original)
+                        }
+                    )
+                }
+            )
+        }
+    }
+
+    /** The same surah in the chosen script. */
+    fun getSurahDetail(context: Context, number: Int, style: ArabicFontStyle): SurahDetail {
+        val uthmani = getSurahDetail(context, number)
+        if (style != ArabicFontStyle.INDO_PAK || !ensureIndoPakLoaded(context)) return uthmani
+        return indoPakSurahCache.getOrPut(number) {
+            uthmani.copy(
+                bismillah = uthmani.bismillah?.let { INDO_PAK_BISMILLAH },
+                verses = uthmani.verses.mapIndexed { i, original ->
+                    toIndoPak(number, ayahNumberOf(original, i + 1), original)
+                }
+            )
+        }
+    }
+
+    /** Indo-Pak text of one ayah, or null if unavailable. */
+    fun indoPakAyah(context: Context, surah: Int, ayah: Int): String? {
+        if (!ensureIndoPakLoaded(context)) return null
+        return indoPakVerses[surah]?.getOrNull(ayah - 1)
+    }
+
+    /** Total ayahs loaded for the Indo-Pak script (6236 when complete). */
+    fun indoPakAyahCount(context: Context): Int {
+        if (!ensureIndoPakLoaded(context)) return 0
+        return indoPakVerses.values.sumOf { it.size }
+    }
+
+    private fun ayahNumberOf(verse: String, fallback: Int): Int {
+        val marker = verse.lastIndexOf('\u06DD')
+        if (marker < 0) return fallback
+        return verse.substring(marker + 1).trim().toIntOrNull() ?: fallback
+    }
+
+    // Keeps the app's own "text ۝N" verse format so the reader parses both scripts the same way.
+    // Falls back to the Uthmani verse if an ayah is ever missing, rather than showing nothing.
+    private fun toIndoPak(surah: Int, ayah: Int, original: String): String {
+        val text = indoPakVerses[surah]?.getOrNull(ayah - 1) ?: return original
+        return "$text \u06DD$ayah"
+    }
+
+    private fun ensureIndoPakLoaded(context: Context): Boolean {
+        if (indoPakLoaded) return true
+        synchronized(indoPakVerses) {
+            if (indoPakLoaded) return true
+            try {
+                val json = context.assets.open("quran/indopak.json").bufferedReader().use { it.readText() }
+                val surahs = JSONArray(json)
+                for (i in 0 until surahs.length()) {
+                    val verses = surahs.getJSONArray(i)
+                    indoPakVerses[i + 1] = List(verses.length()) { k -> verses.getString(k) }
+                }
+                indoPakLoaded = indoPakVerses.size == 114
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            return indoPakLoaded
+        }
     }
 
     private fun loadParasFromAssets(context: Context) {

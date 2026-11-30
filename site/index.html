@@ -7,9 +7,17 @@
 <meta name="description" content="Share out a Quran khatm with family and friends. Claim a para, see who has read, and finish together. Free for Android.">
 <meta property="og:title" content="Quran Baanto · Read the Quran together">
 <meta property="og:description" content="One Quran. Thirty paras. Everyone you love. Share out a khatm with family and finish it together.">
-<meta property="og:image" content="img/logo.png">
+<meta property="og:image" content="https://quran-baanto.netlify.app/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://quran-baanto.netlify.app/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1F3D36">
-<link rel="icon" href="img/favicon.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
@@ -95,7 +103,7 @@ html[lang="ur"] .btn { font-family: var(--urdu); line-height: 1.6; padding-block
 .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--parchment) 88%, transparent); backdrop-filter: blur(8px); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; text-decoration: none; font-family: var(--serif); font-size: 1.2rem; font-weight: 500; }
-.brand img { width: 34px; height: 34px; border-radius: 50%; }
+.brand img { width: 34px; height: auto; }
 .brand .ar { font-family: var(--urdu); font-size: 0.95rem; color: var(--muted); }
 .top nav { display: flex; align-items: center; gap: 22px; }
 .top nav a.navlink { text-decoration: none; font-size: 0.95rem; color: var(--muted); }
@@ -270,7 +278,7 @@ footer nav { display: flex; gap: 22px; }
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Quran Baanto home">
-      <img src="img/logo.png" alt="" width="34" height="34">
+      <img src="img/emblem.png" alt="" width="34" height="35">
       <span>Quran Baanto</span>
       <span class="ar" lang="ur">قرآن بانٹو</span>
     </a>
@@ -278,7 +286,7 @@ footer nav { display: flex; gap: 22px; }
       <a class="navlink" href="#ways" data-i18n="navWays">How it works</a>
       <a class="navlink" href="#faq" data-i18n="navFaq">Questions</a>
       <button class="lang" id="lang" type="button" aria-label="Switch language">اردو</button>
-      <a class="btn btn-pine" href="#download" style="padding:11px 20px;font-size:.92rem" data-i18n="navGet">Get the app</a>
+      <a class="btn btn-pine" href="/download/" style="padding:11px 20px;font-size:.92rem" data-i18n="navGet">Get the app</a>
     </nav>
   </div>
 </header>
@@ -293,7 +301,7 @@ footer nav { display: flex; gap: 22px; }
       <h1 data-i18n="heroTitle">One Quran. Thirty paras. Everyone you love.</h1>
       <p class="lede" data-i18n="heroLede">Quran Baanto shares out a khatm across your family. Everyone claims their paras, ticks them off as they read, and you all finish together.</p>
       <div class="actions">
-        <a class="btn btn-pine" href="#download" data-i18n="heroCta">Get it for Android</a>
+        <a class="btn btn-pine" href="/download/" data-i18n="heroCta">Get it for Android</a>
         <a class="link" href="#ways" data-i18n="heroSecondary">See how it works</a>
       </div>
     </div>
@@ -421,7 +429,7 @@ footer nav { display: flex; gap: 22px; }
       <details><summary data-i18n="q4">Can I claim a para for someone else?</summary><p data-i18n="a4">Yes. You can claim paras on behalf of a guest, such as a grandparent without a smartphone, and tick them off when they've read.</p></details>
       <details><summary data-i18n="q5">Which Quran script does it use?</summary><p data-i18n="a5">You can switch between the Uthmani and Indo-Pak scripts, and adjust the text size, in the reader.</p></details>
       <details><summary data-i18n="q6">Is there an iPhone version?</summary><p data-i18n="a6">Not yet. Quran Baanto is on Android for now.</p></details>
-      <details><summary data-i18n="q7">I installed the old version from this website. What should I do?</summary><p data-i18n="a7">Uninstall the old version first, then install Quran Baanto from Google Play. The new version is built differently, so your phone won't update the old one over the top.</p></details>
+      <details><summary data-i18n="q7">I installed the old version from this website. What should I do?</summary><p data-i18n="a7">Uninstall the old version first, then install the new one from the download page. The new version is built differently, so your phone won't update the old one over the top.</p></details>
     </div>
   </div>
 </section>
@@ -432,9 +440,9 @@ footer nav { display: flex; gap: 22px; }
     <div class="panel">
       <div class="copy">
         <h2 id="dl-title" data-i18n="dlTitle">Start your family's next khatm</h2>
-        <p data-i18n="dlP">Free on Android. Create a room in a minute and share the code with the people you love.</p>
-        <a class="btn btn-gold" id="play" href="#" aria-disabled="true" data-i18n="dlSoon">Coming soon to Google Play</a>
-        <p class="note" data-i18n="dlNote">Using the old version from this website? Uninstall it before installing from Google Play.</p>
+        <p data-i18n="dlP">Create a room in a minute and share the code with the people you love.</p>
+        <a class="btn btn-gold" id="play" href="/download/" data-i18n="dlApk">Download for Android</a>
+        <p class="note" data-i18n="dlNote">Free, about 20 MB, for Android 7.0 and newer. Coming to Google Play soon. If you have the old version from this website, uninstall it first.</p>
       </div>
       <div class="shot"><img src="img/home.webp" alt="The Quran Baanto home screen: continue reading at page 38, pages read today and your circles" loading="lazy" width="390" height="844"></div>
     </div>
@@ -471,8 +479,6 @@ footer nav { display: flex; gap: 22px; }
 <script>
 document.documentElement.classList.add('js');
 
-/* ---- Set this to the live Play Store link once the app is published. ---- */
-var PLAY_URL = ''; // e.g. 'https://play.google.com/store/apps/details?id=quran.baanto'
 
 var T = {
   en: {},
@@ -511,10 +517,10 @@ var T = {
     q4: 'کیا میں کسی اور کے لیے پارہ لے سکتا ہوں؟', a4: 'جی ہاں۔ آپ کسی مہمان کے لیے، جیسے بغیر اسمارٹ فون کے نانا نانی، پارے لے سکتے ہیں اور ان کے پڑھنے پر نشان لگا سکتے ہیں۔',
     q5: 'کون سا رسم الخط ہے؟', a5: 'ریڈر میں آپ عثمانی اور انڈو پاک رسم الخط میں سے چن سکتے ہیں اور الفاظ کا سائز بدل سکتے ہیں۔',
     q6: 'کیا آئی فون کے لیے ہے؟', a6: 'ابھی نہیں۔ فی الحال قرآن بانٹو صرف اینڈرائیڈ پر ہے۔',
-    q7: 'میں نے اس ویب سائٹ سے پرانا ورژن انسٹال کیا تھا، اب کیا کروں؟', a7: 'پہلے پرانا ورژن ان انسٹال کریں، پھر گوگل پلے سے قرآن بانٹو انسٹال کریں۔ نیا ورژن مختلف طریقے سے بنا ہے، اس لیے فون پرانے کو اپ ڈیٹ نہیں کرے گا۔',
-    dlTitle: 'اپنے گھر کا اگلا ختم شروع کریں', dlP: 'اینڈرائیڈ پر مفت۔ ایک منٹ میں کمرہ بنائیں اور کوڈ اپنے پیاروں کو بھیج دیں۔',
-    dlSoon: 'جلد گوگل پلے پر', dlGet: 'گوگل پلے سے حاصل کریں',
-    dlNote: 'اس ویب سائٹ کا پرانا ورژن استعمال کر رہے ہیں؟ گوگل پلے سے انسٹال کرنے سے پہلے اسے ان انسٹال کر دیں۔',
+    q7: 'میں نے اس ویب سائٹ سے پرانا ورژن انسٹال کیا تھا، اب کیا کروں؟', a7: 'پہلے پرانا ورژن ان انسٹال کریں، پھر ڈاؤن لوڈ پیج سے نیا ورژن انسٹال کریں۔ نیا ورژن مختلف طریقے سے بنا ہے، اس لیے فون پرانے کو اپ ڈیٹ نہیں کرے گا۔',
+    dlTitle: 'اپنے گھر کا اگلا ختم شروع کریں', dlP: 'ایک منٹ میں کمرہ بنائیں اور کوڈ اپنے پیاروں کو بھیج دیں۔',
+    dlApk: 'اینڈرائیڈ کے لیے ڈاؤن لوڈ کریں',
+    dlNote: 'مفت، تقریباً ۲۰ ایم بی، اینڈرائیڈ ۷ اور اس سے نئے فونز کے لیے۔ جلد گوگل پلے پر بھی۔ اگر آپ کے پاس اس ویب سائٹ کا پرانا ورژن ہے تو پہلے اسے ان انسٹال کریں۔',
     prTitle: 'ہم کیا رکھتے ہیں، اور کیا نہیں',
     p1t: 'آپ کا پڑھنا آپ کے فون پر رہتا ہے', p1p: 'آپ کے بُک مارکس، پڑھنے کی تاریخ، اسٹریک اور لوکل کمرے کبھی اپ لوڈ نہیں ہوتے۔',
     p2t: 'کوئی اکاؤنٹ نہیں', p2p: 'آن لائن کمرے آپ کے ای میل یا فون نمبر کے بجائے ایک گمنام آئی ڈی استعمال کرتے ہیں، جسے آپ سیٹنگز سے کبھی بھی ڈیلیٹ کر سکتے ہیں۔',
@@ -529,7 +535,6 @@ var T = {
 };
 var EN = {
   tickerClaim: '<b>{name}</b> took Para {n}', tickerDone: 'All thirty paras done. Alhamdulillah.', tickerYours: 'Your para: {n}',
-  dlGet: 'Get it on Google Play',
   names: ['Ammi', 'Abbu', 'Ahmad', 'Sara', 'Nani', 'Yusuf', 'Maryam', 'Khala', 'Ali', 'Zainab', 'Dada', 'Ayesha', 'Hamza', 'Fatima', 'Chacha']
 };
 
@@ -548,7 +553,6 @@ function applyLang() {
   html.lang = lang; html.dir = lang === 'ur' ? 'rtl' : 'ltr';
   document.querySelectorAll('[data-i18n]').forEach(function (el) { el.innerHTML = t(el.dataset.i18n); });
   document.getElementById('lang').textContent = lang === 'ur' ? 'English' : 'اردو';
-  setPlayButton();
   renderBoardText();
 }
 document.getElementById('lang').addEventListener('click', function () {
@@ -557,15 +561,6 @@ document.getElementById('lang').addEventListener('click', function () {
   applyLang();
 });
 
-function setPlayButton() {
-  var b = document.getElementById('play');
-  if (PLAY_URL) {
-    b.href = PLAY_URL; b.removeAttribute('aria-disabled'); b.innerHTML = t('dlGet');
-    b.rel = 'noopener'; b.target = '_blank';
-  } else {
-    b.addEventListener('click', function (e) { if (!PLAY_URL) e.preventDefault(); });
-  }
-}
 
 /* ---------------- Hero: the thirty paras ----------------
    One orchestrated moment. Family members claim open paras in a random

@@ -91,7 +91,10 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferencesDataStore.userSettingsFlow.collectLatest { settings ->
                 _isDarkTheme.value = settings.isDarkTheme
-                _arabicFontStyle.value = settings.arabicFontStyle
+                if (_arabicFontStyle.value != settings.arabicFontStyle) {
+                    _arabicFontStyle.value = settings.arabicFontStyle
+                    reloadOpenTextForScript()
+                }
                 _fontSizeSp.value = settings.fontSizeSp
                 _keepScreenOn.value = settings.keepScreenOn
                 _readingTheme.value = settings.readingTheme
@@ -145,7 +148,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         if (paraNumber != null) {
             _isLoading.value = true
             viewModelScope.launch(Dispatchers.IO) {
-                val detail = QuranRepository.getParaDetail(context, paraNumber)
+                val detail = QuranRepository.getParaDetail(context, paraNumber, _arabicFontStyle.value)
                 withContext(Dispatchers.Main) {
                     _paraDetail.value = detail
                     _isLoading.value = false
@@ -171,7 +174,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         if (surahNumber != null) {
             _isLoading.value = true
             viewModelScope.launch(Dispatchers.IO) {
-                val detail = QuranRepository.getSurahDetail(context, surahNumber)
+                val detail = QuranRepository.getSurahDetail(context, surahNumber, _arabicFontStyle.value)
                 withContext(Dispatchers.Main) {
                     _surahDetail.value = detail
                     _isLoading.value = false
@@ -267,10 +270,30 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setArabicFontStyle(style: ArabicFontStyle) {
+        val changed = _arabicFontStyle.value != style
         _arabicFontStyle.value = style
         bookmarkManager.saveFontStyle(style)
         viewModelScope.launch {
             preferencesDataStore.setArabicFontStyle(style)
+        }
+        if (changed) reloadOpenTextForScript()
+    }
+
+    /**
+     * Swaps the open para/surah to the newly chosen script in place. The reader keeps its
+     * scroll position because ayah numbers and item keys are identical in both scripts.
+     */
+    private fun reloadOpenTextForScript() {
+        val style = _arabicFontStyle.value
+        val para = _selectedParaNumber.value
+        val surah = _selectedSurahNumber.value
+        viewModelScope.launch(Dispatchers.IO) {
+            val paraDetail = if (para != null && _paraDetail.value != null) QuranRepository.getParaDetail(context, para, style) else null
+            val surahDetail = if (surah != null && _surahDetail.value != null) QuranRepository.getSurahDetail(context, surah, style) else null
+            withContext(Dispatchers.Main) {
+                if (paraDetail != null && _selectedParaNumber.value == para) _paraDetail.value = paraDetail
+                if (surahDetail != null && _selectedSurahNumber.value == surah) _surahDetail.value = surahDetail
+            }
         }
     }
 
