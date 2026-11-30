@@ -21,6 +21,12 @@ val AmiriFontFamily = FontFamily(
     Font(R.font.amiri, FontWeight.Normal)
 )
 
+// DigitalKhatt IndoPak (SIL OFL 1.1, Amine Anane / Tarteel Inc). Only renders the Indo-Pak
+// text in assets/quran/indopak.json correctly: never use it for the Uthmani text.
+val IndoPakFontFamily = FontFamily(
+    Font(R.font.indopak_digitalkhatt, FontWeight.Normal)
+)
+
 val Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = FrauncesFontFamily,
