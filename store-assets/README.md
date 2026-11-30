@@ -2,7 +2,7 @@
 
 | Folder | What | Where it's used |
 |---|---|---|
-| `screenshots/` | 8 phone screenshots, 1080×1920 | Google Play, Uptodown |
+| `screenshots/` | 6 phone screenshots, 1080×1920 (intro, Quran, distributions, reading styles, circles, streak) | Google Play, Uptodown |
 | `graphics/play-feature-graphic-1024x500.png` | Feature graphic | Google Play listing |
 | `graphics/website-share-image-1200x630.png` | Link preview image | Website (WhatsApp / social previews) |
 | `icons/play-store-icon-512.png` | App icon, square | Google Play (it rounds the corners itself), Uptodown |
@@ -12,12 +12,14 @@
 
 ## Regenerating
 
-Screens inside the screenshots come from `generator/shots-src/`. To use real phone
+Screenshots 02–06 are copies of the boards on the Design canvas (`generator/boards/`);
+the phone screens inside them come from `generator/shots-src/`. To use real phone
 screenshots, replace those files (same names) and run:
 
 ```bash
 cd store-assets/generator
 npm install
 pip install playwright && python -m playwright install chromium
-python build.py      # writes to generator/out/
+python build.py      # intro + graphics, writes to generator/out/
+python shots.py      # screenshots 02-06 from boards/
 ```
