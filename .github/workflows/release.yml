@@ -169,6 +169,23 @@ jobs:
               --title "Quran Baanto ${VERSION_NAME}" --notes "$NOTES" --target "$GITHUB_SHA" --latest
           fi
 
+      - name: Tell older installs about this version (app-version.json on main)
+        # The app reads app-version.json from main to offer updates. A full release bumps the
+        # "latest" fields; minSupportedVersionCode is only ever changed by hand.
+        if: ${{ !inputs.test_build }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILE=app-version.json
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/${FILE}?ref=main" --jq .sha)
+          gh api "repos/${GITHUB_REPOSITORY}/contents/${FILE}?ref=main" --jq .content | base64 -d > current.json
+          jq --argjson code "$VERSION_CODE" --arg name "$VERSION_NAME" \
+            '.latestVersionCode = $code | .latestVersionName = $name' current.json > next.json
+          if cmp -s current.json next.json; then echo "Already up to date"; exit 0; fi
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/${FILE}" \
+            -f message="Release ${VERSION_NAME}: update app-version.json" \
+            -f content="$(base64 -w0 next.json)" -f sha="$SHA" -f branch=main
+
       - name: Remove keystore from runner
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" .env

@@ -144,3 +144,12 @@ New personal developer accounts must run a **closed test with at least 12 tester
 ## Note for v1 users
 
 v1 was sideloaded from the landing page and signed with a different key. If v1 used the same package name (`quran.baanto`), those users must **uninstall v1 before installing from Play**, or Android will refuse with "App not installed". Say this on the landing page.
+
+## Telling people to update
+
+The app reads `app-version.json` from `main` (on launch and whenever it comes back to the front, at most every 6 hours):
+
+- `latestVersionCode` / `latestVersionName`: a full release updates these automatically. Anyone on an older version gets a "Quran Baanto X is out" prompt. They can tap Later, and it won't ask again until the next version.
+- `minSupportedVersionCode`: change this by hand. Anyone below it gets a full screen they can't get past until they update. Only raise it when old versions would break something for everyone, e.g. after changing the Firestore rules or data format.
+
+Test builds (`test_build` ticked) never touch this file.

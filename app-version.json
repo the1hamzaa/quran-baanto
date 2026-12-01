@@ -1,0 +1,8 @@
+{
+  "latestVersionCode": 7,
+  "latestVersionName": "4.1",
+  "minSupportedVersionCode": 5,
+  "downloadUrl": "https://quran-baanto.netlify.app/download/",
+  "apkUrl": "https://github.com/the1hamzaa/quran-baanto/releases/latest/download/quran-baanto.apk",
+  "whatsNew": "Fixes from testing: bookmarks, online rooms, nudges, QR codes and layout."
+}
