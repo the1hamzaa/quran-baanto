@@ -112,6 +112,16 @@ fun MainScreen() {
             }
         }
 
+        // A tapped invite link: go to the tab whose join screen will open with the code filled in.
+        val pendingInvite by com.example.util.InviteLinks.pending.collectAsState()
+        LaunchedEffect(pendingInvite) {
+            val code = pendingInvite ?: return@LaunchedEffect
+            navigateTopLevelTab(
+                if (com.example.util.InviteLinks.isCircleCode(code)) BottomNavItem.Streaks.route
+                else BottomNavItem.Distributions.route
+            )
+        }
+
         Scaffold(
             bottomBar = {
                 AnimatedVisibility(

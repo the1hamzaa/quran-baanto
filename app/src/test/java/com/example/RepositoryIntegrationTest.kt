@@ -211,10 +211,10 @@ class RepositoryIntegrationTest {
         assertNotEquals(initialDist.roomPasscode, newPasscode)
 
         val reopenedDist = db.distributionDao().getDistributionById(roomId)!!
-        val resetParticipant = db.distributionDao().getParticipantsForDistributionList(roomId).first()
         assertEquals(2, reopenedDist.roundNumber)
-        assertFalse(resetParticipant.isCompleted)
-        assertEquals(0, resetParticipant.completedCount)
+        // Online rounds always start fresh: members join the new code and pledge for themselves,
+        // so every slot is owned by the person who reads it.
+        assertTrue(db.distributionDao().getParticipantsForDistributionList(roomId).isEmpty())
     }
 
     @Test

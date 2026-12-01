@@ -65,15 +65,16 @@ fun JoinDistributionScreen(
     distributionViewModel: DistributionViewModel,
     onJoined: (Long) -> Unit,
     onBack: () -> Unit,
-    onScanQrCode: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialCode: String? = null
 ) {
     androidx.activity.compose.BackHandler(enabled = true) { onBack() }
     val colors = QuranBaantoDesignSystem.colors
     val distributions by distributionViewModel.distributions.collectAsState()
     val userProfileName by distributionViewModel.userProfileName.collectAsState()
 
-    var codeInput by remember { mutableStateOf("") }
+    var codeInput by remember(initialCode) { mutableStateOf(initialCode ?: "") }
+    val scanContext = androidx.compose.ui.platform.LocalContext.current
     val normalizedCode = codeInput.trim().uppercase()
 
     // Find if the room is locally known or has matching passcode format
@@ -190,7 +191,19 @@ fun JoinDistributionScreen(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { onScanQrCode() }
+                        ) {
+                            com.example.util.InviteLinks.scan(scanContext) { code ->
+                                if (com.example.util.InviteLinks.isCircleCode(code)) {
+                                    android.widget.Toast.makeText(
+                                        scanContext,
+                                        "That's a reading circle code. Join it from Progress, then Circles.",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    codeInput = code
+                                }
+                            }
+                        }
                 ) {
                     Box(
                         modifier = Modifier

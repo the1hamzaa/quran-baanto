@@ -1254,7 +1254,7 @@ fun OnlineRoomNameDialog(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Everyone in this room sees it next to your paras, so they know who is reading what.",
+                    text = "Everyone you read with sees it next to your progress, so they know who is reading what.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

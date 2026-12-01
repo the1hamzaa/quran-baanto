@@ -60,9 +60,38 @@ fun JourneyScreen(
     val allCircleMembers by streakViewModel.allCircleMembersState.collectAsStateWithLifecycle()
     val userProfileName by streakViewModel.userProfileName.collectAsStateWithLifecycle()
 
+    // Circles show everyone's name, so creating or joining one needs a name first.
+    var pendingNameAction by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    val withName: ((String) -> Unit) -> Unit = { action ->
+        val current = userProfileName.trim()
+        if (current.isNotBlank()) action(current) else pendingNameAction = action
+    }
+    pendingNameAction?.let { action ->
+        com.example.ui.distribution.OnlineRoomNameDialog(
+            onSave = { name ->
+                streakViewModel.setUserProfileName(name)
+                pendingNameAction = null
+                action(name)
+            },
+            onLeave = { pendingNameAction = null }
+        )
+    }
+
     val todayPagesRead = todayLog?.pagesReadCount ?: 0
 
     var subScreen by remember { mutableStateOf<ProgressSubScreen>(ProgressSubScreen.None) }
+
+    // A tapped circle invite link opens the join screen with the code filled in.
+    val pendingInvite by com.example.util.InviteLinks.pending.collectAsStateWithLifecycle()
+    var joinCirclePrefill by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pendingInvite) {
+        val code = pendingInvite
+        if (code != null && com.example.util.InviteLinks.isCircleCode(code)) {
+            joinCirclePrefill = code
+            subScreen = ProgressSubScreen.JoinCircle
+            com.example.util.InviteLinks.consumePending()
+        }
+    }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
 
     val openReaderAtLastPosition: () -> Unit = {
@@ -168,8 +197,7 @@ fun JourneyScreen(
             ProgressSubScreen.CreateCircle -> {
                 CreateCircleScreen(
                     generatePasscode = { name -> streakViewModel.generateCirclePasscode(name) },
-                    onCreateCircle = { name, colorIndex, passcode ->
-                        val creatorName = userProfileName.trim().ifBlank { "You" }
+                    onCreateCircle = { name, colorIndex, passcode -> withName { creatorName ->
                         streakViewModel.createStreakCircle(
                             name = name,
                             creatorName = creatorName,
@@ -178,6 +206,7 @@ fun JourneyScreen(
                         ) { created ->
                             subScreen = ProgressSubScreen.CircleDetail(created.id)
                         }
+                    }
                     },
                     onBack = { subScreen = ProgressSubScreen.None }
                 )
@@ -188,8 +217,7 @@ fun JourneyScreen(
                     existingCircles = circles,
                     allMembers = allCircleMembers,
                     todayPagesRead = todayPagesRead,
-                    onJoinCircle = { passcode ->
-                        val memberName = userProfileName.trim().ifBlank { "You" }
+                    onJoinCircle = { passcode -> withName { memberName ->
                         streakViewModel.joinStreakCircle(
                             passcode = passcode,
                             memberName = memberName
@@ -199,8 +227,9 @@ fun JourneyScreen(
                                 subScreen = ProgressSubScreen.CircleDetail(circleId)
                             }
                         }
-                    },
-                    onBack = { subScreen = ProgressSubScreen.None }
+                    } },
+                    onBack = { subScreen = ProgressSubScreen.None; joinCirclePrefill = null },
+                    initialCode = joinCirclePrefill
                 )
             }
 

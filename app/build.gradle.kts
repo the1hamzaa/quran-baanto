@@ -186,6 +186,7 @@ dependencies {
   implementation(libs.zxing.core)
   implementation(libs.google.ump)
   implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.play.services.code.scanner)
   implementation(libs.play.services.ads) {
     exclude(group = "androidx.privacysandbox.ads", module = "ads-adservices")
     exclude(group = "androidx.privacysandbox.ads", module = "ads-adservices-java")

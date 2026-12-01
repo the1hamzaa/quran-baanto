@@ -304,6 +304,10 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun setUserProfileName(name: String) {
+        viewModelScope.launch { preferencesDataStore.setUserProfileName(name.trim()) }
+    }
+
     fun nudgeCircleMember(memberId: Long) {
         viewModelScope.launch {
             val sent = streakRepository.nudgeCircleMember(memberId)

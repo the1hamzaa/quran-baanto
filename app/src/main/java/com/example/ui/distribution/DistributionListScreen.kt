@@ -90,6 +90,19 @@ fun DistributionListScreen(
     var showJoinScreen by remember { mutableStateOf(false) }
     var adminDistributionId by remember { mutableStateOf<Long?>(null) }
 
+    // An invite link was tapped: open the join screen with its code filled in.
+    val pendingInvite by com.example.util.InviteLinks.pending.collectAsState()
+    var joinPrefill by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pendingInvite) {
+        val code = pendingInvite
+        if (code != null && !com.example.util.InviteLinks.isCircleCode(code)) {
+            joinPrefill = code
+            adminDistributionId = null
+            showJoinScreen = true
+            com.example.util.InviteLinks.consumePending()
+        }
+    }
+
     val isOverlayOpen = showJoinScreen || adminDistributionId != null
     LaunchedEffect(isOverlayOpen) {
         onFullscreenOverlayChanged(isOverlayOpen)
@@ -124,9 +137,11 @@ fun DistributionListScreen(
                     distributionViewModel = distributionViewModel,
                     onJoined = { joinedId ->
                         showJoinScreen = false
+                        joinPrefill = null
                         onOpenDistributionDetail(joinedId)
                     },
-                    onBack = { showJoinScreen = false }
+                    onBack = { showJoinScreen = false; joinPrefill = null },
+                    initialCode = joinPrefill
                 )
             }
 
