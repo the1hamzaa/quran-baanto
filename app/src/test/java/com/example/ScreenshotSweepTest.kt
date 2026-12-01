@@ -1,0 +1,281 @@
+package com.example
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.StreakRepository
+import com.example.data.db.AppDatabase
+import com.example.data.db.DistributionEntity
+import com.example.data.db.DistributionType
+import com.example.data.db.ParticipantEntity
+import com.example.data.db.RoomMode
+import com.example.data.db.StreakCircleEntity
+import com.example.data.db.StreakCircleMemberEntity
+import com.example.data.firebase.FirebaseCoreManager
+import com.example.data.preferences.UserPreferencesDataStore
+import com.example.ui.distribution.CreateEditDistributionScreen
+import com.example.ui.distribution.DistributionDetailScreen
+import com.example.ui.distribution.DistributionListScreen
+import com.example.ui.distribution.JoinDistributionScreen
+import com.example.ui.home.HomeScreen
+import com.example.ui.quran.QuranListScreen
+import com.example.ui.quran.QuranReaderScreen
+import com.example.ui.streak.CircleDetailScreen
+import com.example.ui.streak.CirclesPage
+import com.example.ui.streak.CreateCircleScreen
+import com.example.ui.streak.CreatePlanScreen
+import com.example.ui.streak.JoinCircleScreen
+import com.example.ui.streak.JourneyScreen
+import com.example.ui.theme.QuranBaantoTheme
+import com.example.ui.viewmodel.DistributionViewModel
+import com.example.ui.viewmodel.QuranViewModel
+import com.example.ui.viewmodel.StreakViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Draws every main screen as a PNG so layout problems (overlaps, clipped or badly wrapped text)
+ * can be reviewed without a phone. Not an assertion test: it only fails if a screen crashes.
+ *
+ * Variants: a small phone with large text (the hardest case), a normal phone, dark mode, and a
+ * tall view that shows a whole page at once. Output: app/build/screenshots/<variant>/<screen>.png
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36])
+class ScreenshotSweepTest(
+    private val variant: String,
+    private val qualifiers: String,
+    private val fontScale: Float,
+    private val dark: Boolean
+) {
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun variants(): List<Array<Any>> = listOf(
+            arrayOf("small-largetext", "w360dp-h740dp-xhdpi", 1.3f, false),
+            arrayOf("normal", "w412dp-h915dp-xhdpi", 1.0f, false),
+            arrayOf("dark", "w412dp-h915dp-xhdpi", 1.0f, true),
+            arrayOf("tall", "w412dp-h2400dp-mdpi", 1.0f, false),
+        )
+    }
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var app: Application
+    private lateinit var db: AppDatabase
+    private val outDir by lazy { File("build/screenshots/$variant").apply { mkdirs() } }
+
+    private var oneTimeId = 0L
+    private var monthlyId = 0L
+    private var amalId = 0L
+    private var localId = 0L
+    private var circleId = 0L
+
+    @Before
+    fun setup() {
+        RuntimeEnvironment.setQualifiers(qualifiers)
+        RuntimeEnvironment.setFontScale(fontScale)
+        FirebaseCoreManager.setCloudDisabledForTesting(true)
+        app = ApplicationProvider.getApplicationContext<Context>() as Application
+        db = AppDatabase.getDatabase(app)
+        runBlocking(Dispatchers.IO) { seed() }
+    }
+
+    @After
+    fun tearDown() {
+        FirebaseCoreManager.setCloudDisabledForTesting(false)
+    }
+
+    private suspend fun seed() {
+        db.clearAllTables()
+        UserPreferencesDataStore.getInstance(app).setUserProfileName("Hamza")
+        val dao = db.distributionDao()
+
+        // Online One-Time Khatm: I have paras 1-2, Dad has 3, Grandma (my guest) has 5.
+        oneTimeId = dao.insertFullDistribution(
+            DistributionEntity(
+                name = "Khatm for Nana Abbu", type = DistributionType.ONE_TIME_KHATM,
+                roomMode = RoomMode.ONLINE, roomPasscode = "QBO-AB12CD34", totalTarget = 30,
+                startYear = 2026, startMonth = 12, isHost = true
+            ),
+            listOf(
+                para(1, "Hamza", mine = true, done = true),
+                para(2, "Hamza", mine = true),
+                para(3, "Abbas", mine = false, done = true),
+                para(4, "Fatima Abdul-Rahman", mine = false),
+                para(5, "Grandma", mine = true, guest = true),
+            )
+        )
+        monthlyId = dao.insertFullDistribution(
+            DistributionEntity(
+                name = "Family monthly khatm", type = DistributionType.KHATM,
+                roomMode = RoomMode.ONLINE, roomPasscode = "QBM-EF56GH78", totalTarget = 30,
+                startYear = 2026, startMonth = 12, isHost = false
+            ),
+            listOf(
+                ParticipantEntity(distributionId = 0, name = "Hamza", allocatedCount = 2, displayOrder = 1, specificParaNumber = 1, ownedByMe = true),
+                ParticipantEntity(distributionId = 0, name = "Abbas", allocatedCount = 3, displayOrder = 3, specificParaNumber = 3, ownedByMe = false),
+                ParticipantEntity(distributionId = 0, name = "Muhammad Ibrahim Siddiqui", allocatedCount = 5, displayOrder = 6, specificParaNumber = 6, ownedByMe = false),
+            )
+        )
+        amalId = dao.insertFullDistribution(
+            DistributionEntity(
+                name = "100,000 Durood for Ramadan", type = DistributionType.AMAL,
+                roomMode = RoomMode.ONLINE, roomPasscode = "QBA-JK90LM12", totalTarget = 100000,
+                startYear = 2026, startMonth = 12, isHost = true
+            ),
+            listOf(
+                ParticipantEntity(distributionId = 0, name = "Hamza", allocatedCount = 5000, completedCount = 1200, displayOrder = 1, ownedByMe = true),
+                ParticipantEntity(distributionId = 0, name = "Abbas", allocatedCount = 20000, completedCount = 20000, isCompleted = true, displayOrder = 2, ownedByMe = false),
+            )
+        )
+        localId = dao.insertFullDistribution(
+            DistributionEntity(
+                name = "Home khatm", type = DistributionType.KHATM, roomMode = RoomMode.LOCAL,
+                startYear = 2026, startMonth = 12, isHost = true
+            ),
+            listOf(
+                ParticipantEntity(distributionId = 0, name = "Hamza", allocatedCount = 10, displayOrder = 1),
+                ParticipantEntity(distributionId = 0, name = "Ammi", allocatedCount = 10, displayOrder = 2),
+                ParticipantEntity(distributionId = 0, name = "Abbu", allocatedCount = 10, displayOrder = 3),
+            )
+        )
+
+        val streakDao = db.streakDao()
+        val streakRepo = StreakRepository(streakDao)
+        streakRepo.optInToStreak()
+        streakRepo.createFinishQuranPlan(durationDays = 60)
+        circleId = streakDao.insertCircle(
+            StreakCircleEntity(name = "Cousins reading circle", roomPasscode = "QBC-ABCD2345", hostName = "Hamza", collectiveStreakDays = 12)
+        )
+        streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Hamza", isHost = true, isCurrentUser = true, currentStreakDays = 12, hasCompletedToday = true, pagesReadToday = 4))
+        streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Zainab", currentStreakDays = 3))
+        streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Abdullah Rehman Qureshi", currentStreakDays = 0))
+    }
+
+    private fun para(n: Int, name: String, mine: Boolean, done: Boolean = false, guest: Boolean = false) =
+        ParticipantEntity(
+            distributionId = 0, name = name, allocatedCount = 1, displayOrder = n, specificParaNumber = n,
+            isCompleted = done, isGuestEntry = guest, addedByProfileName = if (guest) "Hamza" else "", ownedByMe = mine
+        )
+
+    private fun shoot(name: String, content: @Composable () -> Unit) {
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                Box(Modifier.fillMaxSize()) { content() }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1500)
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private val distVm by lazy { DistributionViewModel(app) }
+    private val quranVm by lazy { QuranViewModel(app) }
+    private val streakVm by lazy { StreakViewModel(app) }
+
+    @Test fun home() = shoot("01-home") {
+        HomeScreen(distributionViewModel = distVm, quranViewModel = quranVm, streakViewModel = streakVm, onNavigateToStreaks = {}, onOpenSettings = {})
+    }
+
+    @Test fun quranList() = shoot("02-quran-list") {
+        QuranListScreen(quranViewModel = quranVm, onOpenParaReader = {}, onOpenSurahReader = {})
+    }
+
+    @Test fun quranReader() {
+        quranVm.selectSurah(2)
+        shoot("03-quran-reader") { QuranReaderScreen(quranViewModel = quranVm, onBack = {}) }
+    }
+
+    @Test fun distributionsHome() = shoot("04-distributions-home") {
+        DistributionListScreen(distributionViewModel = distVm, onCreateNewDistribution = { _, _ -> }, onOpenDistributionDetail = {}, onFullscreenOverlayChanged = {})
+    }
+
+    @Test fun distributionsEmpty() {
+        runBlocking(Dispatchers.IO) { db.distributionDao().let { d -> listOf(oneTimeId, monthlyId, amalId, localId).forEach { d.deleteDistribution(it) } } }
+        shoot("05-distributions-empty") {
+            DistributionListScreen(distributionViewModel = distVm, onCreateNewDistribution = { _, _ -> }, onOpenDistributionDetail = {}, onFullscreenOverlayChanged = {})
+        }
+    }
+
+    @Test fun joinRoom() = shoot("06-join-room") {
+        JoinDistributionScreen(distributionViewModel = distVm, onJoined = {}, onBack = {}, initialCode = "QBM-EF56GH78")
+    }
+
+    @Test fun createRoom() = shoot("07-create-room") {
+        CreateEditDistributionScreen(distributionId = null, distributionViewModel = distVm, onSaved = {}, onNavigateBack = {})
+    }
+
+    @Test fun oneTimeRoom() = shoot("08-room-one-time") {
+        DistributionDetailScreen(distributionId = oneTimeId, distributionViewModel = distVm, onEditDistribution = {}, onBack = {})
+    }
+
+    @Test fun monthlyRoom() = shoot("09-room-monthly") {
+        DistributionDetailScreen(distributionId = monthlyId, distributionViewModel = distVm, onEditDistribution = {}, onBack = {})
+    }
+
+    @Test fun amalRoom() = shoot("10-room-amal") {
+        DistributionDetailScreen(distributionId = amalId, distributionViewModel = distVm, onEditDistribution = {}, onBack = {})
+    }
+
+    @Test fun localRoom() = shoot("11-room-local") {
+        DistributionDetailScreen(distributionId = localId, distributionViewModel = distVm, onEditDistribution = {}, onBack = {})
+    }
+
+    @Test fun progress() = shoot("12-progress") {
+        JourneyScreen(streakViewModel = streakVm, currentBookmarkPage = 1, onContinueReading = { _, _, _ -> }, onOpenSurahReader = {}, onDismissOnboarding = {}, onFullscreenOverlayChanged = {}, onCharcoalStateChanged = {})
+    }
+
+    @Test fun createPlan() = shoot("13-create-plan") {
+        CreatePlanScreen(currentBookmarkPage = 1, onCreateFinishQuran = { _, _, _ -> }, onCreateMemorize = { _, _, _, _, _ -> }, onCreateWeekly = { _, _, _, _, _ -> }, onBack = {})
+    }
+
+    private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {
+        val dao = db.streakDao()
+        dao.getCircleByIdDirect(circleId)!! to dao.getMembersForCircleDirect(circleId)
+    }
+
+    @Test fun circles() {
+        val (circle, members) = circleAndMembers()
+        shoot("14-circles") {
+            CirclesPage(circles = listOf(circle), allMembers = members, todayPagesRead = 4, onCircleClick = {}, onOpenCreateCircle = {}, onOpenJoinCircle = {}, onGoToPlans = {}, onSelectPage = {})
+        }
+    }
+
+    @Test fun circleDetail() {
+        val (circle, members) = circleAndMembers()
+        shoot("15-circle-detail") {
+            CircleDetailScreen(circle = circle, members = members, todayPagesRead = 4, onBack = {}, onReadNow = {}, onNudgeMember = {}, onDeleteCircle = {})
+        }
+    }
+
+    @Test fun createCircle() = shoot("16-create-circle") {
+        CreateCircleScreen(generatePasscode = { "QBC-ABCD2345" }, onCreateCircle = { _, _, _ -> }, onBack = {})
+    }
+
+    @Test fun joinCircle() = shoot("17-join-circle") {
+        JoinCircleScreen(existingCircles = emptyList(), allMembers = emptyList(), todayPagesRead = 0, onJoinCircle = {}, onBack = {}, initialCode = "QBC-ABCD2345")
+    }
+}

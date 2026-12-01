@@ -36,6 +36,24 @@ jobs:
             git commit -m "chore: update Room schema files"
             git push
           fi
+      - name: Publish screenshots and test results to the ci-screenshots branch
+        # Screens drawn by ScreenshotSweepTest, plus test results, so they can be reviewed
+        # without downloading artifacts. Overwritten on every run.
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          out=$(mktemp -d)
+          [ -d app/build/screenshots ] && cp -r app/build/screenshots "$out/"
+          [ -d app/build/test-results/testDebugUnitTest ] && mkdir -p "$out/test-results" && \
+            cp app/build/test-results/testDebugUnitTest/*.xml "$out/test-results/" 2>/dev/null || true
+          echo "From $SOURCE_REF at ${GITHUB_SHA}" > "$out/README.md"
+          cd "$out"
+          git init -q -b ci-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Screenshots from $SOURCE_REF (${GITHUB_SHA})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
