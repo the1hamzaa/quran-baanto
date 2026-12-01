@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "quran.baanto",
+      "sha256_cert_fingerprints": [
+        "43:6F:44:C8:9A:F5:DC:D8:65:92:AE:A5:02:99:D2:3B:86:97:D3:93:6D:16:BB:B7:06:F5:49:B9:B8:FA:C6:EE"
+      ]
+    }
+  }
+]

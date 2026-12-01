@@ -635,6 +635,7 @@ class ExampleUnitTest {
             override fun getCircleById(id: Long): kotlinx.coroutines.flow.Flow<com.example.data.db.StreakCircleEntity?> = kotlinx.coroutines.flow.flowOf(null)
             override suspend fun getCircleByIdDirect(id: Long): com.example.data.db.StreakCircleEntity? = null
             override suspend fun getCircleByPasscode(code: String): com.example.data.db.StreakCircleEntity? = null
+            override suspend fun getAllCirclesOnce(): List<com.example.data.db.StreakCircleEntity> = emptyList()
             override suspend fun insertCircle(circle: com.example.data.db.StreakCircleEntity): Long = 1L
             override suspend fun updateCircle(circle: com.example.data.db.StreakCircleEntity) {}
             override suspend fun deleteCircleById(id: Long) {}
@@ -683,6 +684,7 @@ class ExampleUnitTest {
             override fun getCircleById(id: Long): kotlinx.coroutines.flow.Flow<com.example.data.db.StreakCircleEntity?> = kotlinx.coroutines.flow.flowOf(null)
             override suspend fun getCircleByIdDirect(id: Long): com.example.data.db.StreakCircleEntity? = null
             override suspend fun getCircleByPasscode(code: String): com.example.data.db.StreakCircleEntity? = null
+            override suspend fun getAllCirclesOnce(): List<com.example.data.db.StreakCircleEntity> = emptyList()
             override suspend fun insertCircle(circle: com.example.data.db.StreakCircleEntity): Long = 1L
             override suspend fun updateCircle(circle: com.example.data.db.StreakCircleEntity) {}
             override suspend fun deleteCircleById(id: Long) {}

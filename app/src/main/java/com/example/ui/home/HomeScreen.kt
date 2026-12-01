@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -440,15 +441,17 @@ fun HomeScreen(
             val activeDistribution = distributions.firstOrNull()
             val distributionParticipants = activeDistribution?.let { participantsByDistribution[it.id].orEmpty() } ?: emptyList()
 
+            // Grows with its text (large font sizes) instead of clipping it.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .heightIn(min = 176.dp),
+                contentAlignment = Alignment.Center
             ) {
                 // Wavy top edge with cached Path
                 Spacer(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .matchParentSize()
                         .drawWithCache {
                             val w = size.width
                             val h = size.height
@@ -478,7 +481,7 @@ fun HomeScreen(
 
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(top = 40.dp, bottom = 14.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -516,9 +519,18 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(6.dp))
 
                             if (hasDistributions && activeDistribution != null) {
-                                val completedCount = distributionParticipants.count { it.isCompleted }
                                 Text(
-                                    text = "${activeDistribution.name.take(18)}\n$completedCount of ${activeDistribution.totalTarget} paras read.",
+                                    text = activeDistribution.name,
+                                    fontFamily = FrauncesFontFamily,
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 22.sp,
+                                    lineHeight = 28.sp,
+                                    color = Color(0xFFF1EBDD),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = homeProgressLine(activeDistribution, distributionParticipants),
                                     fontFamily = FrauncesFontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 22.sp,
@@ -531,7 +543,7 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
 
                                 val subText = if (distributionParticipants.size > 1) {
-                                    "${distributionParticipants.first().name} and ${distributionParticipants.size - 1} others participating."
+                                    "${distributionParticipants.first().name} and ${distributionParticipants.size - 1} ${if (distributionParticipants.size == 2) "other" else "others"} participating."
                                 } else if (distributionParticipants.isNotEmpty()) {
                                     "${distributionParticipants.first().name} participating."
                                 } else {
@@ -751,5 +763,25 @@ private fun OverlappingInitialsCircles(
                 color = Color(0xFFF1EBDD)
             )
         }
+    }
+}
+
+/** Progress for the home card, in the room's own units (paras this month, paras, or recitations). */
+private fun homeProgressLine(
+    room: com.example.data.db.DistributionEntity,
+    participants: List<com.example.data.db.ParticipantEntity>
+): String = when (room.type) {
+    DistributionType.ONE_TIME_KHATM ->
+        "${participants.count { it.isCompleted }} of 30 paras read."
+    DistributionType.KHATM -> {
+        val cal = Calendar.getInstance()
+        val year = cal.get(Calendar.YEAR)
+        val month = cal.get(Calendar.MONTH) + 1
+        val done = participants.filter { it.isCompletedForMonth(year, month) }.sumOf { it.allocatedCount }.coerceAtMost(30)
+        "$done of 30 paras read this month."
+    }
+    DistributionType.AMAL -> {
+        val done = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
+        "${"%,d".format(done)} of ${"%,d".format(room.totalTarget)} recited."
     }
 }

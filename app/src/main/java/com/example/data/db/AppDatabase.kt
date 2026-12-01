@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StreakCircleEntity::class,
         StreakCircleMemberEntity::class
     ],
-    version = 12,
+    version = 13,
     // Schemas are written to app/schemas/ on every build. Commit them: future migrations are
     // checked against them.
     exportSchema = true
@@ -48,7 +48,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11, MIGRATION_11_12)
+        /**
+         * Slot ownership no longer depends on names. Local rooms live on one phone, so every slot is
+         * this phone's. Online slots start as not-mine until the next server sync fills it in.
+         */
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE participants ADD COLUMN ownedByMe INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "UPDATE participants SET ownedByMe = 1 WHERE distributionId IN " +
+                        "(SELECT id FROM distributions WHERE roomMode = 'LOCAL')"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
 
         @Volatile
         private var INSTANCE: AppDatabase? = null

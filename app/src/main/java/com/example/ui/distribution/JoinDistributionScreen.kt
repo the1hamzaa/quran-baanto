@@ -2,6 +2,7 @@ package com.example.ui.distribution
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,15 +66,16 @@ fun JoinDistributionScreen(
     distributionViewModel: DistributionViewModel,
     onJoined: (Long) -> Unit,
     onBack: () -> Unit,
-    onScanQrCode: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialCode: String? = null
 ) {
     androidx.activity.compose.BackHandler(enabled = true) { onBack() }
     val colors = QuranBaantoDesignSystem.colors
     val distributions by distributionViewModel.distributions.collectAsState()
     val userProfileName by distributionViewModel.userProfileName.collectAsState()
 
-    var codeInput by remember { mutableStateOf("") }
+    var codeInput by remember(initialCode) { mutableStateOf(initialCode ?: "") }
+    val scanContext = androidx.compose.ui.platform.LocalContext.current
     val normalizedCode = codeInput.trim().uppercase()
 
     // Find if the room is locally known or has matching passcode format
@@ -105,7 +107,12 @@ fun JoinDistributionScreen(
                 .padding(horizontal = 28.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            // Scrolls on short screens or with large text, so the Join button is never pushed off.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
                 // Back arrow
                 IconButton(
                     onClick = onBack,
@@ -190,7 +197,19 @@ fun JoinDistributionScreen(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { onScanQrCode() }
+                        ) {
+                            com.example.util.InviteLinks.scan(scanContext) { code ->
+                                if (com.example.util.InviteLinks.isCircleCode(code)) {
+                                    android.widget.Toast.makeText(
+                                        scanContext,
+                                        "That's a reading circle code. Join it from Progress, then Circles.",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    codeInput = code
+                                }
+                            }
+                        }
                 ) {
                     Box(
                         modifier = Modifier
@@ -248,7 +267,10 @@ fun JoinDistributionScreen(
                     }
 
                     val previewStatus = if (matchedLocalRoom != null) {
-                        "${matchedLocalRoom.totalTarget} portions target"
+                        when (matchedLocalRoom.type) {
+                            DistributionType.AMAL -> "Target: ${"%,d".format(matchedLocalRoom.totalTarget)} recitations"
+                            else -> "30 paras"
+                        }
                     } else "Ready to join"
 
                     Row(

@@ -49,10 +49,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionEntity
+import com.example.domain.Ownership
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
 import com.example.data.db.RoomMode
@@ -89,6 +93,19 @@ fun DistributionListScreen(
     var showJoinScreen by remember { mutableStateOf(false) }
     var adminDistributionId by remember { mutableStateOf<Long?>(null) }
 
+    // An invite link was tapped: open the join screen with its code filled in.
+    val pendingInvite by com.example.util.InviteLinks.pending.collectAsState()
+    var joinPrefill by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pendingInvite) {
+        val code = pendingInvite
+        if (code != null && !com.example.util.InviteLinks.isCircleCode(code)) {
+            joinPrefill = code
+            adminDistributionId = null
+            showJoinScreen = true
+            com.example.util.InviteLinks.consumePending()
+        }
+    }
+
     val isOverlayOpen = showJoinScreen || adminDistributionId != null
     LaunchedEffect(isOverlayOpen) {
         onFullscreenOverlayChanged(isOverlayOpen)
@@ -123,9 +140,11 @@ fun DistributionListScreen(
                     distributionViewModel = distributionViewModel,
                     onJoined = { joinedId ->
                         showJoinScreen = false
+                        joinPrefill = null
                         onOpenDistributionDetail(joinedId)
                     },
-                    onBack = { showJoinScreen = false }
+                    onBack = { showJoinScreen = false; joinPrefill = null },
+                    initialCode = joinPrefill
                 )
             }
 
@@ -337,10 +356,7 @@ private fun DistributionRowItem(
         DistributionType.AMAL -> participants.sumOf { it.allocatedCount }
     }
 
-    val cleanProfile = userProfileName.trim()
-    val myParticipant = if (cleanProfile.isNotBlank()) {
-        participants.firstOrNull { it.name.trim().equals(cleanProfile, ignoreCase = true) }
-    } else null
+    val myParticipant = participants.firstOrNull { Ownership.isSelf(it, distribution, userProfileName) }
 
     val statusText = when (distribution.type) {
         DistributionType.ONE_TIME_KHATM -> "$claimedCount of 30 claimed"
@@ -358,7 +374,7 @@ private fun DistributionRowItem(
         }
         DistributionType.AMAL -> {
             val totalRecited = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
-            "$totalRecited of ${distribution.totalTarget} recited"
+            "${"%,d".format(totalRecited)} of ${"%,d".format(distribution.totalTarget)} recited"
         }
     }
 
@@ -501,6 +517,19 @@ private fun BottomRisingActions(
             .height(92.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
+        // Fades the list out behind the buttons so rows never show through the hint text.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to colors.background.copy(alpha = 0f),
+                        0.35f to colors.background,
+                        1f to colors.background
+                    )
+                )
+        )
+
         // Left: "Join" true semicircle rising from bottom-left
         Box(
             modifier = Modifier
@@ -538,16 +567,22 @@ private fun BottomRisingActions(
             )
         }
 
-        // Center Hint Text
-        Text(
-            text = "Have a code? Join with it.",
+        // Hint between the two buttons. It only gets the gap between them (with a little air),
+        // so on narrow phones or with large text it wraps instead of running under a button.
+        // Only shown when there's comfortable room between the buttons.
+        if (LocalConfiguration.current.screenWidthDp >= 380 && LocalDensity.current.fontScale <= 1.15f) Text(
+            text = "Have a code? Tap Join.",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
+            lineHeight = 15.sp,
             color = colors.mutedText,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(top = 8.dp)
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 114.dp + 10.dp, end = 126.dp + 10.dp, bottom = 22.dp)
         )
 
         // Right: "Create" true semicircle rising from bottom-right

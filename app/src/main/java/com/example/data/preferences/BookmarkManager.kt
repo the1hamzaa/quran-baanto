@@ -19,6 +19,8 @@ class BookmarkManager(context: Context) {
 
     companion object {
         private const val KEY_ALL_BOOKMARKS = "all_bookmarks_json"
+        private const val KEY_LAST_READ = "last_read_position_json"
+        private const val KEY_AUTO_BOOKMARK_CLEANUP_DONE = "auto_bookmark_cleanup_v1_done"
         private const val KEY_ARABIC_FONT_STYLE = "arabic_font_style"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
     }
@@ -27,11 +29,6 @@ class BookmarkManager(context: Context) {
     fun getAllBookmarks(): List<LastReadBookmark> {
         val jsonStr = prefs.getString(KEY_ALL_BOOKMARKS, null)
         if (jsonStr.isNullOrBlank()) {
-            val legacy = getLegacyLastRead()
-            if (legacy != null) {
-                saveAllBookmarks(listOf(legacy))
-                return listOf(legacy)
-            }
             return emptyList()
         }
 
@@ -133,21 +130,71 @@ class BookmarkManager(context: Context) {
         prefs.edit().putString(KEY_ALL_BOOKMARKS, array.toString()).apply()
     }
 
-    // Legacy migration support
-    fun saveLastRead(bookmark: LastReadBookmark) {
-        addOrUpdateBookmark(bookmark)
+    // ---- Reading position ("continue reading") ----
+    // Kept in its own slot. It is NOT a bookmark: scrolling updates it constantly, while
+    // bookmarks change only when the reader taps the bookmark icon.
+
+    @Synchronized
+    fun saveLastRead(position: LastReadBookmark) {
+        prefs.edit().putString(KEY_LAST_READ, toJson(position).toString()).apply()
+        scope.launch { dataStore.saveSessionState(position) }
     }
 
+    @Synchronized
     fun clearLastRead() {
-        val latest = getLatestBookmark()
-        if (latest != null) {
-            removeBookmark(latest.mode, latest.id, latest.surahNumber, latest.ayahNumber)
-        }
+        prefs.edit().remove(KEY_LAST_READ).apply()
     }
 
+    @Synchronized
     fun getLastRead(): LastReadBookmark? {
-        return getLatestBookmark()
+        val json = prefs.getString(KEY_LAST_READ, null)
+        if (!json.isNullOrBlank()) {
+            return try { fromJson(JSONObject(json)) } catch (e: Exception) { null }
+        }
+        // Very old installs kept the position in separate keys.
+        val legacy = getLegacyLastRead() ?: return null
+        prefs.edit().putString(KEY_LAST_READ, toJson(legacy).toString()).apply()
+        clearLegacyLastRead()
+        return legacy
     }
+
+    /**
+     * Earlier v4 builds saved every ayah scrolled past as a bookmark. Those entries have no
+     * ayah text (real bookmarks always store it). Runs once: removes them and keeps the newest
+     * one as the reading position. Returns true if anything was removed.
+     */
+    @Synchronized
+    fun cleanUpAutoBookmarksOnce(): Boolean {
+        if (prefs.getBoolean(KEY_AUTO_BOOKMARK_CLEANUP_DONE, false)) return false
+        val all = getAllBookmarks()
+        val (real, auto) = all.partition { it.ayahText.isNotBlank() }
+        if (auto.isNotEmpty() && prefs.getString(KEY_LAST_READ, null) == null) {
+            prefs.edit().putString(KEY_LAST_READ, toJson(auto.maxBy { it.timestamp }).toString()).apply()
+        }
+        if (auto.isNotEmpty()) saveAllBookmarks(real)
+        prefs.edit().putBoolean(KEY_AUTO_BOOKMARK_CLEANUP_DONE, true).apply()
+        scope.launch { dataStore.removeBookmarksWithoutText() }
+        return auto.isNotEmpty()
+    }
+
+    private fun toJson(bm: LastReadBookmark) = JSONObject().apply {
+        put("mode", bm.mode.name); put("id", bm.id); put("title", bm.title)
+        put("arabicTitle", bm.arabicTitle); put("subtitle", bm.subtitle)
+        put("surahNumber", bm.surahNumber); put("ayahNumber", bm.ayahNumber)
+        put("ayahText", bm.ayahText); put("timestamp", bm.timestamp)
+    }
+
+    private fun fromJson(obj: JSONObject) = LastReadBookmark(
+        mode = try { ReadMode.valueOf(obj.optString("mode", ReadMode.PARA.name)) } catch (e: Exception) { ReadMode.PARA },
+        id = obj.optInt("id", 1),
+        title = obj.optString("title", ""),
+        arabicTitle = obj.optString("arabicTitle", ""),
+        subtitle = obj.optString("subtitle", ""),
+        surahNumber = obj.optInt("surahNumber", 1),
+        ayahNumber = obj.optInt("ayahNumber", 1),
+        ayahText = obj.optString("ayahText", ""),
+        timestamp = obj.optLong("timestamp", System.currentTimeMillis())
+    )
 
     private fun getLegacyLastRead(): LastReadBookmark? {
         val modeStr = prefs.getString("last_read_mode", null) ?: return null

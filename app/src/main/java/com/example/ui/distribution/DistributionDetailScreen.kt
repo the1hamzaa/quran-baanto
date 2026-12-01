@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionEntity
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
+import com.example.domain.Ownership
 import com.example.ui.components.WaveDivider
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
@@ -233,7 +234,7 @@ fun DistributionDetailScreen(
                     onConfirm = { chosenParas ->
                         distributionViewModel.joinAndClaimSpecificParas(
                             distributionId = dist.id,
-                            memberName = savedProfileName.ifBlank { "You" },
+                            memberName = savedProfileName,
                             selectedParas = chosenParas,
                             isGuest = false
                         )
@@ -377,6 +378,14 @@ fun DistributionDetailScreen(
         )
     }
 
+    // Online rooms need a name: everyone sees it next to your paras.
+    if (dist.isOnline && savedProfileName.isBlank()) {
+        OnlineRoomNameDialog(
+            onSave = { distributionViewModel.setUserProfileName(it) },
+            onLeave = onBack
+        )
+    }
+
     // Dialog: Due Reminder
     if (showDueReminderDialog && dist.isOnline) {
         val userRemainingSummary = distributionViewModel.buildOnlineUserRemainingSummary(
@@ -389,7 +398,7 @@ fun DistributionDetailScreen(
         )
         OnlineRemainingReminderDialog(
             roomName = dist.name,
-            memberName = savedProfileName.ifBlank { "You" },
+            memberName = savedProfileName,
             remainingSummary = userRemainingSummary,
             activeScheduleLabel = activeDueScheduleLabel,
             onSelectPreset = { preset ->
@@ -556,13 +565,8 @@ private fun OnlineOneTimeContent(
     val openCount = (30 - claimedCount).coerceAtLeast(0)
 
     // User's own claimed participant entries (may have claimed 1 or more paras)
-    val userClaims = remember(participants, savedProfileName) {
-        val trimmed = savedProfileName.trim()
-        if (trimmed.isNotBlank()) {
-            participants.filter { !it.isGuest && it.name.trim().equals(trimmed, ignoreCase = true) }
-        } else {
-            participants.filter { !it.isGuest }
-        }
+    val userClaims = remember(participants, savedProfileName, dist) {
+        participants.filter { Ownership.isSelf(it, dist, savedProfileName) }
     }
     val userClaimIds = remember(userClaims) { userClaims.map { it.id }.toSet() }
     val userParaNumbers = remember(userClaims) {
@@ -824,10 +828,9 @@ private fun OnlineOneTimeContent(
                     for (col in 1..6) {
                         val para = row * 6 + col
                         val claim = claimsByPara[para]
-                        val isUserPara = claim != null && (
-                            claim.id in userClaimIds ||
-                                (savedProfileName.isNotBlank() && claim.name.trim().equals(savedProfileName.trim(), ignoreCase = true))
-                            )
+                        val isUserPara = claim != null && claim.id in userClaimIds
+                        val canTickPara = claim != null &&
+                            Ownership.isMine(claim, dist, savedProfileName) && Ownership.canTick(claim, dist)
 
                         val state = when {
                             claim == null -> ParaTileState.OPEN
@@ -849,7 +852,7 @@ private fun OnlineOneTimeContent(
                                 onClick = {
                                     if (claim == null) {
                                         onClaimPara(para)
-                                    } else if (isUserPara) {
+                                    } else if (canTickPara) {
                                         distributionViewModel.toggleParticipantCompletion(
                                             distributionId = dist.id,
                                             participantId = claim.id
@@ -936,13 +939,8 @@ private fun OnlineMonthlyContent(
         activeState.selectedMonth == (currentCal.get(Calendar.MONTH) + 1)
 
     // User's participant entries & assignments for the active month
-    val userParticipants = remember(participants, savedProfileName) {
-        val trimmed = savedProfileName.trim()
-        if (trimmed.isNotBlank()) {
-            participants.filter { !it.isGuestEntry && it.name.trim().equals(trimmed, ignoreCase = true) }
-        } else {
-            participants.filter { !it.isGuestEntry }.take(1)
-        }
+    val userParticipants = remember(participants, savedProfileName, dist) {
+        participants.filter { Ownership.isSelf(it, dist, savedProfileName) }
     }
     val userIds = remember(userParticipants) { userParticipants.map { it.id }.toSet() }
 
@@ -1529,7 +1527,8 @@ private fun OnlineAmalContent(
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
-                color = colors.text
+                color = colors.text,
+                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
             )
 
             Text(
@@ -1538,7 +1537,9 @@ private fun OnlineAmalContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.5.sp,
                 color = colors.pine,
-                letterSpacing = 1.2.sp
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -1547,18 +1548,28 @@ private fun OnlineAmalContent(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val recitedText = "%,d".format(totalRecited)
+            // Long counts (e.g. 1,250,000) step down in size so they never get cut off.
+            val counterSize = when {
+                recitedText.length <= 4 -> 72.sp
+                recitedText.length <= 6 -> 60.sp
+                else -> 46.sp
+            }
             Text(
-                text = totalRecited.toString(),
+                text = recitedText,
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 72.sp,
+                fontSize = counterSize,
                 color = colors.text,
-                lineHeight = 72.sp
+                lineHeight = counterSize,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f, fill = false)
             )
 
             Column(modifier = Modifier.padding(bottom = 10.dp)) {
                 Text(
-                    text = "of $totalTarget",
+                    text = "of ${"%,d".format(totalTarget)}",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp,
@@ -1588,17 +1599,20 @@ private fun OnlineAmalContent(
         ) {
             Text(
                 text = if (isRoundComplete) "Round ${dist.roundNumber} complete"
-                       else "$totalPledged pledged · $remainingPledge left to pledge",
+                       else "${"%,d".format(totalPledged)} pledged · ${"%,d".format(remainingPledge)} left to pledge",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
             )
 
             Text(
-                text = "${participants.size} members",
+                text = "${participants.size} ${if (participants.size == 1) "member" else "members"}",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -1678,7 +1692,7 @@ private fun OnlineAmalContent(
                 }
             }
             Text(
-                text = "For yourself or a guest · $remainingPledge left",
+                text = "For yourself or a guest · ${"%,d".format(remainingPledge)} left",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant
@@ -1802,11 +1816,9 @@ private fun OnlineAmalContent(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 participants.forEach { member ->
-                    val isUser = member.name.equals(savedProfileName, ignoreCase = true) ||
-                        (!member.isGuest && savedProfileName.isBlank())
-
-                    val isUserGuest = member.isGuest && member.addedByProfileName.equals(savedProfileName, ignoreCase = true)
-                    val canEditThisMember = isUser || isUserGuest
+                    val isUser = Ownership.isSelf(member, dist, savedProfileName)
+                    val isUserGuest = Ownership.isMyGuest(member, dist, savedProfileName)
+                    val canEditThisMember = (isUser || isUserGuest) && Ownership.canTick(member, dist)
 
                     val currentRecited = if (member.isCompleted) member.allocatedCount else member.completedCount
 
@@ -2078,7 +2090,7 @@ private fun LocalRoomView(
                 )
 
                 Text(
-                    text = if (isAmal) "${participants.size} participants · ${dist.totalTarget} total recitations"
+                    text = if (isAmal) "${participants.size} participants · ${"%,d".format(dist.totalTarget)} total recitations"
                            else "${participants.size} participants · exactly 30 paras",
                     fontFamily = InterFontFamily,
                     fontSize = 13.5.sp,

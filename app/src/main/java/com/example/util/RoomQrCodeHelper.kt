@@ -33,11 +33,8 @@ object RoomQrCodeHelper {
     ): Bitmap? {
         if (passcode.isBlank()) return null
         return try {
-            val payload = if (roomName.isNotBlank()) {
-                "$roomName\nRoom Passcode: ${passcode.trim().uppercase()}"
-            } else {
-                passcode.trim().uppercase()
-            }
+            // A link, so the phone's normal camera opens the app (or the website's join page).
+            val payload = InviteLinks.linkFor(passcode)
 
             val hints = mapOf(
                 EncodeHintType.CHARACTER_SET to "UTF-8",
@@ -154,7 +151,7 @@ object RoomQrCodeHelper {
                 qrFile
             )
 
-            val caption = "$roomName\nOnline Room Passcode: $passcode\nScan QR or enter passcode in Quran Baanto to join."
+            val caption = "Join \"$roomName\" on Quran Baanto: ${InviteLinks.linkFor(passcode)}\nOr enter the code $passcode in the app."
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
@@ -166,7 +163,7 @@ object RoomQrCodeHelper {
             // Fallback to text share if image URI fails
             val fallbackIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "$roomName\nRoom Passcode: $passcode")
+                putExtra(Intent.EXTRA_TEXT, "Join \"$roomName\" on Quran Baanto: ${InviteLinks.linkFor(passcode)}\nOr enter the code $passcode in the app.")
             }
             context.startActivity(Intent.createChooser(fallbackIntent, "Share Room Passcode"))
         }

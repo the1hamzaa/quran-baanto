@@ -12,6 +12,11 @@ name: Release (signed AAB + APK)
 
 on:
   workflow_dispatch:
+    inputs:
+      test_build:
+        description: "Test build: publish as a pre-release (the website keeps linking to the last full release)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # to publish the APK as a GitHub Release (the website's download link)
@@ -149,7 +154,14 @@ jobs:
           Signing certificate SHA-256: 43:6F:44:C8:9A:F5:DC:D8:65:92:AE:A5:02:99:D2:3B:86:97:D3:93:6D:16:BB:B7:06:F5:49:B9:B8:FA:C6:EE
 
           If you installed version 1 from the website, uninstall it first."
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if [ "${{ inputs.test_build }}" = "true" ]; then
+            # Pre-release: installable for testing, but .../releases/latest/... still serves the last full release.
+            TAG="${TAG}-test${GITHUB_RUN_NUMBER}"
+            gh release create "$TAG" quran-baanto.apk quran-baanto.apk.sha256 \
+              --title "Quran Baanto ${VERSION_NAME} test ${GITHUB_RUN_NUMBER}" --notes "Test build, not for sharing yet.
+
+          $NOTES" --target "$GITHUB_SHA" --prerelease --latest=false
+          elif gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" quran-baanto.apk quran-baanto.apk.sha256 --clobber
             gh release edit "$TAG" --notes "$NOTES" --latest
           else

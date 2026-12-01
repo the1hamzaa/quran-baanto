@@ -3,14 +3,8 @@ package com.example.ui.streak
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -86,10 +80,6 @@ import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.QuranBaantoDesignSystem
 import com.example.util.RoomQrCodeHelper
-import com.google.zxing.BinaryBitmap
-import com.google.zxing.MultiFormatReader
-import com.google.zxing.RGBLuminanceSource
-import com.google.zxing.common.HybridBinarizer
 
 /**
  * Page 2 of Progress Pager: Circles
@@ -885,7 +875,8 @@ fun CircleDetailScreen(
                         text = "${members.size} ${if (members.size == 1) "member" else "members"} · ${circle.roomPasscode}",
                         fontFamily = InterFontFamily,
                         fontSize = 14.sp,
-                        color = colors.mutedText
+                        color = colors.mutedText,
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                     )
                     Row(
                         modifier = Modifier
@@ -905,7 +896,9 @@ fun CircleDetailScreen(
                             text = "Leave",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            color = colors.mutedText
+                            color = colors.mutedText,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1019,7 +1012,7 @@ fun CircleDetailScreen(
                                         .clickable { onReadNow() }
                                         .padding(vertical = 6.dp, horizontal = 4.dp)
                                 )
-                            } else {
+                            } else if (circle.isOnline) {
                                 Text(
                                     text = "Nudge →",
                                     fontFamily = InterFontFamily,
@@ -1028,15 +1021,8 @@ fun CircleDetailScreen(
                                     textDecoration = TextDecoration.Underline,
                                     color = colors.wineText,
                                     modifier = Modifier
-                                        .clickable {
-                                            onNudgeMember(member)
-                                            val nudgeText = "Assalamu alaikum ${member.memberName}, gentle reminder to read today's pages for our '${circle.name}' circle on Quran Baanto."
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, nudgeText)
-                                            }
-                                            context.startActivity(Intent.createChooser(intent, "Nudge ${member.memberName}"))
-                                        }
+                                        // Sent through the app: it arrives as a notification on their phone.
+                                        .clickable { onNudgeMember(member) }
                                         .padding(vertical = 6.dp, horizontal = 4.dp)
                                         .testTag("nudge_member_${member.id}")
                                 )
@@ -1536,13 +1522,14 @@ fun JoinCircleScreen(
     todayPagesRead: Int,
     onJoinCircle: (passcode: String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialCode: String? = null
 ) {
     BackHandler { onBack() }
 
     val colors = QuranBaantoDesignSystem.colors
     val context = LocalContext.current
-    var codeInput by remember { mutableStateOf("") }
+    var codeInput by remember(initialCode) { mutableStateOf(initialCode ?: "") }
 
     val normalizedCode = codeInput.trim().uppercase()
     val matchedCircle = remember(normalizedCode, existingCircles) {
@@ -1550,21 +1537,6 @@ fun JoinCircleScreen(
             existingCircles.firstOrNull { it.roomPasscode.equals(normalizedCode, ignoreCase = true) }
         } else {
             null
-        }
-    }
-
-    // Zero-permission Photo Picker for scanning QR code images via ZXing
-    val qrPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val decoded = decodeQrCodeFromUri(context, uri)
-            if (decoded != null) {
-                codeInput = extractInviteCode(decoded)
-                Toast.makeText(context, "QR code detected: $codeInput", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(context, "No readable QR code found in image.", Toast.LENGTH_SHORT).show()
-            }
         }
     }
 
@@ -1674,9 +1646,7 @@ fun JoinCircleScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier
                         .clickable {
-                            qrPickerLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
+                            com.example.util.InviteLinks.scan(context) { code -> codeInput = code }
                         }
                         .padding(vertical = 4.dp)
                         .testTag("scan_qr_code_row")
@@ -1860,29 +1830,3 @@ private fun copyToClipboard(context: Context, label: String, text: String) {
     clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
-private fun decodeQrCodeFromUri(context: Context, uri: Uri): String? {
-    return try {
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            val bitmap = BitmapFactory.decodeStream(stream) ?: return null
-            val width = bitmap.width
-            val height = bitmap.height
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            val source = RGBLuminanceSource(width, height, pixels)
-            val binaryBitmap = BinaryBitmap(HybridBinarizer(source))
-            MultiFormatReader().decode(binaryBitmap)?.text
-        }
-    } catch (_: Exception) {
-        null
-    }
-}
-
-private fun extractInviteCode(rawPayload: String): String {
-    val upper = rawPayload.trim().uppercase()
-    val codeRegex = Regex("[A-Z0-9]{2,5}-[A-Z0-9]{3,8}")
-    val match = codeRegex.find(upper)
-    if (match != null) return match.value
-    val afterColon = upper.substringAfterLast("PASSCODE:", "").trim()
-    if (afterColon.isNotBlank()) return afterColon.lines().first().trim()
-    return upper.lines().lastOrNull { it.isNotBlank() }?.take(16) ?: upper.take(16)
-}

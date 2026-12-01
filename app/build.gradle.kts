@@ -24,8 +24,8 @@ android {
     applicationId = "quran.baanto"
     minSdk = 24
     targetSdk = 36
-    versionCode = 5
-    versionName = "4.0"
+    versionCode = 6
+    versionName = "4.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -99,7 +99,13 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // ScreenshotSweepTest: write the screen images (Roborazzi without its Gradle plugin).
+      all { it.systemProperty("roborazzi.test.record", "true") }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -185,6 +191,8 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.zxing.core)
   implementation(libs.google.ump)
+  implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.play.services.code.scanner)
   implementation(libs.play.services.ads) {
     exclude(group = "androidx.privacysandbox.ads", module = "ads-adservices")
     exclude(group = "androidx.privacysandbox.ads", module = "ads-adservices-java")
@@ -199,8 +207,8 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
-  // testImplementation(libs.roborazzi)
-  // testImplementation(libs.roborazzi.compose)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
   // testImplementation(libs.roborazzi.junit.rule)
   // androidTestImplementation(platform(libs.androidx.compose.bom))
   // androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -204,7 +204,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                                     specificParaNumber = nextPara,
                                     isCompleted = prev?.isCompleted ?: false,
                                     isPinned = prev?.isPinned ?: false,
-                                    remoteDocId = prev?.remoteDocId
+                                    remoteDocId = prev?.remoteDocId,
+                                    ownedByMe = prev?.ownedByMe ?: true
                                 )
                             )
                             nextPara++
@@ -229,7 +230,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                         addedByProfileName = prev?.addedByProfileName ?: "",
                         isPinned = prev?.isPinned ?: false,
                         isAdmin = prev?.isAdmin ?: false,
-                        remoteDocId = prev?.remoteDocId
+                        remoteDocId = prev?.remoteDocId,
+                        ownedByMe = prev?.ownedByMe ?: true
                     )
                 }
             }
@@ -354,6 +356,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                     isPinned = localMatch?.isPinned ?: false,
                     isAdmin = dto.isAdmin,
                     remoteDocId = dto.docId,
+                    ownedByMe = snapshot.myOwnerHash != null && dto.ownerTokenHash == snapshot.myOwnerHash,
                     hasPendingSync = false,
                     lastModifiedTimestamp = now
                 )
@@ -601,6 +604,8 @@ class DistributionRepository(private val dao: DistributionDao) {
         val dist = dao.getDistributionById(distributionId) ?: return null
         if (dist.type != DistributionType.AMAL || dist.isClosedForever) return null
         val participant = dao.getParticipantById(participantId) ?: return null
+        // In an online room only the slot's owner may tick it (the server enforces the same rule).
+        if (dist.isOnline && !participant.ownedByMe) return null
 
         val clampedCount = newCount.coerceIn(0, participant.allocatedCount)
         val isNowComplete = clampedCount >= participant.allocatedCount
@@ -657,6 +662,8 @@ class DistributionRepository(private val dao: DistributionDao) {
         val dist = dao.getDistributionById(distributionId) ?: return null
         if (dist.isClosedForever) return null
         val participant = dao.getParticipantById(participantId) ?: return null
+        // In an online room only the slot's owner may tick it (the server enforces the same rule).
+        if (dist.isOnline && !participant.ownedByMe) return null
 
         return when (dist.type) {
             DistributionType.ONE_TIME_KHATM -> {
@@ -804,7 +811,9 @@ class DistributionRepository(private val dao: DistributionDao) {
         )
         dao.updateDistribution(updatedDist)
 
-        if (keepMembersAndResetTicks) {
+        // An online round gets a new code and new slots, so members re-join and claim for themselves.
+        // Carrying their names over would make every slot the host's, and only the host could tick.
+        if (keepMembersAndResetTicks && !dist.isOnline) {
             val currentMembers = dao.getParticipantsForDistributionList(distributionId)
             val resetMembers = currentMembers.map { it.copy(isCompleted = false, completedCount = 0) }
             dao.updateFullDistribution(updatedDist, resetMembers)
