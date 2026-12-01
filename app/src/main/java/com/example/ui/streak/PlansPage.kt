@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -622,9 +624,12 @@ fun CreatePlanScreen(
                 Spacer(modifier = Modifier.height(22.dp))
 
                 // 3 Tabs with wavy underline under active tab
+                // Scrolls sideways instead of squeezing the last tab when text is large or the phone narrow.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     listOf("Finish the Quran", "Memorize", "Weekly").forEachIndexed { idx, label ->
@@ -635,7 +640,8 @@ fun CreatePlanScreen(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null
                                 ) { selectedTab = idx }
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 4.dp)
+                                .width(IntrinsicSize.Max),
                             horizontalAlignment = Alignment.Start
                         ) {
                             Text(
@@ -643,22 +649,19 @@ fun CreatePlanScreen(
                                 fontFamily = InterFontFamily,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 fontSize = 15.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = if (isSelected) colors.pineText else colors.mutedText
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             if (isSelected) {
+                                // Matches the label's width at any text size.
                                 WaveDivider(
                                     color = colors.gold,
                                     strokeWidth = 1.8.dp,
                                     amplitude = 2.dp,
                                     wavelength = 22.dp,
-                                    modifier = Modifier.width(
-                                        when (idx) {
-                                            0 -> 114.dp
-                                            1 -> 72.dp
-                                            else -> 54.dp
-                                        }
-                                    )
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }

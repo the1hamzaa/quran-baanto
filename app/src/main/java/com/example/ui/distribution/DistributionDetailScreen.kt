@@ -1527,7 +1527,8 @@ private fun OnlineAmalContent(
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 24.sp,
-                color = colors.text
+                color = colors.text,
+                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
             )
 
             Text(
@@ -1536,7 +1537,9 @@ private fun OnlineAmalContent(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.5.sp,
                 color = colors.pine,
-                letterSpacing = 1.2.sp
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
 
@@ -1546,17 +1549,20 @@ private fun OnlineAmalContent(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = totalRecited.toString(),
+                text = "%,d".format(totalRecited),
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 72.sp,
                 color = colors.text,
-                lineHeight = 72.sp
+                lineHeight = 72.sp,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f, fill = false)
             )
 
             Column(modifier = Modifier.padding(bottom = 10.dp)) {
                 Text(
-                    text = "of $totalTarget",
+                    text = "of ${"%,d".format(totalTarget)}",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp,
@@ -1586,17 +1592,20 @@ private fun OnlineAmalContent(
         ) {
             Text(
                 text = if (isRoundComplete) "Round ${dist.roundNumber} complete"
-                       else "$totalPledged pledged · $remainingPledge left to pledge",
+                       else "${"%,d".format(totalPledged)} pledged · ${"%,d".format(remainingPledge)} left to pledge",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
             )
 
             Text(
-                text = "${participants.size} members",
+                text = "${participants.size} ${if (participants.size == 1) "member" else "members"}",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
             )
         }
 

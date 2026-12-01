@@ -515,6 +515,19 @@ private fun BottomRisingActions(
             .height(92.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
+        // Fades the list out behind the buttons so rows never show through the hint text.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to colors.background.copy(alpha = 0f),
+                        0.35f to colors.background,
+                        1f to colors.background
+                    )
+                )
+        )
+
         // Left: "Join" true semicircle rising from bottom-left
         Box(
             modifier = Modifier
@@ -555,14 +568,14 @@ private fun BottomRisingActions(
         // Hint between the two buttons. It only gets the gap between them (with a little air),
         // so on narrow phones or with large text it wraps instead of running under a button.
         Text(
-            text = "Have a code? Join with it.",
+            text = "Have a code? Tap Join.",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
             lineHeight = 15.sp,
             color = colors.mutedText,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            maxLines = 3,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()

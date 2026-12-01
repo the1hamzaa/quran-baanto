@@ -2,6 +2,7 @@ package com.example.ui.distribution
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -106,7 +107,12 @@ fun JoinDistributionScreen(
                 .padding(horizontal = 28.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            // Scrolls on short screens or with large text, so the Join button is never pushed off.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
                 // Back arrow
                 IconButton(
                     onClick = onBack,
@@ -261,7 +267,10 @@ fun JoinDistributionScreen(
                     }
 
                     val previewStatus = if (matchedLocalRoom != null) {
-                        "${matchedLocalRoom.totalTarget} portions target"
+                        when (matchedLocalRoom.type) {
+                            DistributionType.AMAL -> "Target: ${"%,d".format(matchedLocalRoom.totalTarget)} recitations"
+                            else -> "30 paras"
+                        }
                     } else "Ready to join"
 
                     Row(

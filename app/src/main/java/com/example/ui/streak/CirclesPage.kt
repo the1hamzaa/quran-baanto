@@ -875,7 +875,8 @@ fun CircleDetailScreen(
                         text = "${members.size} ${if (members.size == 1) "member" else "members"} · ${circle.roomPasscode}",
                         fontFamily = InterFontFamily,
                         fontSize = 14.sp,
-                        color = colors.mutedText
+                        color = colors.mutedText,
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                     )
                     Row(
                         modifier = Modifier
@@ -895,7 +896,9 @@ fun CircleDetailScreen(
                             text = "Leave",
                             fontFamily = InterFontFamily,
                             fontSize = 12.sp,
-                            color = colors.mutedText
+                            color = colors.mutedText,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
