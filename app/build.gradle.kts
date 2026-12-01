@@ -99,7 +99,13 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // ScreenshotSweepTest: write the screen images (Roborazzi without its Gradle plugin).
+      all { it.systemProperty("roborazzi.test.record", "true") }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -201,8 +207,8 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
-  // testImplementation(libs.roborazzi)
-  // testImplementation(libs.roborazzi.compose)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
   // testImplementation(libs.roborazzi.junit.rule)
   // androidTestImplementation(platform(libs.androidx.compose.bom))
   // androidTestImplementation(libs.androidx.compose.ui.test.junit4)

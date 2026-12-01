@@ -2,13 +2,11 @@ package com.example
 
 import android.app.Application
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -188,8 +186,7 @@ class ScreenshotSweepTest(
         }
         composeRule.mainClock.advanceTimeBy(1500)
         composeRule.waitForIdle()
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        File(outDir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        composeRule.onRoot().captureRoboImage(File(outDir, "$name.png").absolutePath)
     }
 
     private val distVm by lazy { DistributionViewModel(app) }
