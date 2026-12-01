@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionType
+import com.example.domain.Ownership
 import com.example.data.db.ParticipantEntity
 import com.example.ui.components.WaveDivider
 import com.example.ui.theme.FrauncesFontFamily
@@ -547,12 +548,8 @@ fun DistributionAdminScreen(
                         }
                     } else {
                         items(groupedMembers, key = { it.key }) { memberGroup ->
-                            val cleanSelfName = userProfileName.trim()
-                            val isSelf = cleanSelfName.isNotBlank() &&
-                                memberGroup.slots.any { it.name.trim().equals(cleanSelfName, ignoreCase = true) && !it.isGuestEntry }
-                            val isHostMember = dist.isHost && (
-                                isSelf || (cleanSelfName.isBlank() && memberGroup.slots.any { it.displayOrder == 1 && !it.isGuestEntry })
-                                )
+                            val isSelf = memberGroup.slots.any { Ownership.isSelf(it, dist, userProfileName) }
+                            val isHostMember = dist.isHost && isSelf
 
                             AdminMemberRow(
                                 group = memberGroup,

@@ -72,6 +72,8 @@ data class FirestoreRoomSnapshot(
     val isClosedForever: Boolean,
     val closedSummaryText: String?,
     val participants: List<FirestoreRoomParticipantDto>,
+    /** The signed-in user's owner hash in this room; a slot is theirs when its ownerTokenHash matches. */
+    val myOwnerHash: String? = null,
     /** True when the signed-in user created this room (server-verified owner hash match). */
     val callerIsHost: Boolean = false,
     /** True when the host has made the signed-in user an admin (owner hash in adminHashes). */
@@ -507,19 +509,19 @@ object FirebaseCoreManager {
         "updatedAt" to System.currentTimeMillis()
     )
 
-    /** The only fields a member may change on someone else's slot (see firestore.rules). */
-    private fun progressOnlyData(p: ParticipantEntity): Map<String, Any> = mapOf(
-        "isCompleted" to p.isCompleted,
-        "completedCount" to p.completedCount.coerceIn(0, 100000),
-        "completedMonthsCsv" to sanitizeInput(p.completedCycleMonthsCsv, 400),
-        "updatedAt" to System.currentTimeMillis()
-    )
+    /**
+     * What a host/admin may change on someone else's slot: everything except progress.
+     * Only the slot's owner (the reader, or whoever claimed it for a guest) ticks it.
+     */
+    private fun managedSlotData(docId: String, ownerHash: String, p: ParticipantEntity): Map<String, Any?> =
+        fullSlotData(docId, ownerHash, p) - setOf("isCompleted", "completedCount", "completedMonthsCsv")
 
     /**
      * Pushes local room state to Firestore, writing only what the caller's role allows:
      * - host/admin (or a brand-new room): room settings + every slot, including admin badges
-     * - member: only slots with unsynced local changes; on slots owned by someone else, only the
-     *   progress ticks. The one extra thing a member may do is close a finished One-Time Khatm.
+     * - member: only their own slots with unsynced local changes. The one extra thing a member may
+     *   do is close a finished One-Time Khatm.
+     * Progress on a slot is only ever written by that slot's owner.
      */
     suspend fun syncOnlineRoomToFirestore(
         distribution: DistributionEntity,
@@ -589,9 +591,13 @@ object FirebaseCoreManager {
                         // New slot: always owned by the creator. Only managers may hand out admin badges.
                         batch.set(docRef, fullSlotData(docId, mine, p) + ("isAdmin" to (isManager && p.isAdmin)))
                     }
-                    isManager -> batch.set(docRef, fullSlotData(docId, owner, p) + ("isAdmin" to p.isAdmin), SetOptions.merge())
-                    owner == mine -> batch.set(docRef, fullSlotData(docId, owner, p), SetOptions.merge())
-                    else -> batch.update(docRef, progressOnlyData(p))
+                    owner == mine -> batch.set(
+                        docRef,
+                        fullSlotData(docId, owner, p) + (if (isManager) mapOf("isAdmin" to p.isAdmin) else emptyMap()),
+                        SetOptions.merge()
+                    )
+                    isManager -> batch.set(docRef, managedSlotData(docId, owner, p) + ("isAdmin" to p.isAdmin), SetOptions.merge())
+                    else -> Unit // Someone else's slot: not ours to write.
                 }
             }
             batch.commit().awaitResult()
@@ -602,9 +608,8 @@ object FirebaseCoreManager {
     }
 
     /**
-     * Writes one slot (joining, or ticking progress). New slots belong to the caller; on an
-     * existing slot owned by someone else only the progress fields are sent, which the rules allow
-     * for every member (e.g. marking Grandma's Para as done).
+     * Writes one slot (joining, or ticking progress). New slots belong to the caller. Slots owned by
+     * someone else are never written here: only their owner may tick them.
      */
     suspend fun upsertSingleParticipantInFirestore(
         distribution: DistributionEntity,
@@ -630,7 +635,7 @@ object FirebaseCoreManager {
             when {
                 owner == null -> docRef.set(fullSlotData(docId, mine, participant) + ("isAdmin" to false))
                 owner == mine -> docRef.set(fullSlotData(docId, owner, participant), SetOptions.merge())
-                else -> docRef.update(progressOnlyData(participant))
+                else -> return false
             }.awaitResult()
             true
         } catch (_: Exception) {
@@ -806,6 +811,7 @@ object FirebaseCoreManager {
             isClosedForever = roomSnap.getBoolean("isClosedForever") ?: false,
             closedSummaryText = roomSnap.getString("closedSummaryText")?.takeIf { it.isNotBlank() },
             participants = participants,
+            myOwnerHash = myOwnerHash,
             callerIsHost = myOwnerHash != null && roomSnap.getString("hostUidHash") == myOwnerHash,
             callerIsAdmin = myOwnerHash != null && myOwnerHash in adminHashesOf(roomSnap)
         )

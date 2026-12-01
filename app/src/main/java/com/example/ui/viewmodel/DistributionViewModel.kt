@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.DistributionRepository
+import com.example.domain.Ownership
 import com.example.data.db.AppDatabase
 import com.example.data.db.DistributionEntity
 import com.example.data.db.DistributionType
@@ -803,15 +804,8 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         month: Int,
         profileName: String
     ): String {
-        val cleanProfile = profileName.trim().lowercase()
-        val pinnedIds = participants.filter { it.isPinned }.map { it.id }.toSet()
-
-        fun isUserSlot(p: ParticipantEntity): Boolean {
-            if (p.id in pinnedIds) return true
-            if (cleanProfile.isBlank()) return false
-            return p.name.trim().lowercase() == cleanProfile ||
-                p.addedByProfileName.trim().lowercase() == cleanProfile
-        }
+        // Only this reader's own slots and guests they claimed for. Never other people's paras.
+        fun isUserSlot(p: ParticipantEntity): Boolean = Ownership.isMine(p, dist, profileName)
 
         return when (dist.type) {
             DistributionType.ONE_TIME_KHATM -> {
@@ -819,22 +813,16 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                     .filter { !it.isCompleted && isUserSlot(it) }
                     .mapNotNull { it.specificParaNumber }
                     .sorted()
-                val fallbackRemaining = if (userRemainingParas.isEmpty()) {
-                    participants.filter { !it.isCompleted }.mapNotNull { it.specificParaNumber }.sorted()
+                if (userRemainingParas.isEmpty()) {
+                    "Nothing left for you to read"
                 } else {
-                    userRemainingParas
-                }
-                if (fallbackRemaining.isEmpty()) {
-                    "All claimed Paras completed"
-                } else {
-                    "Para ${fallbackRemaining.joinToString(", ")}"
+                    "Para ${userRemainingParas.joinToString(", ")}"
                 }
             }
 
             DistributionType.AMAL -> {
                 val userSlots = participants.filter { !it.isCompleted && isUserSlot(it) }
-                val targetSlots = userSlots.ifEmpty { participants.filter { !it.isCompleted } }
-                val remainingUnits = targetSlots.sumOf { (it.allocatedCount - it.completedCount).coerceAtLeast(0) }
+                val remainingUnits = userSlots.sumOf { (it.allocatedCount - it.completedCount).coerceAtLeast(0) }
                 if (remainingUnits <= 0) {
                     "All pledged recitations completed"
                 } else {
@@ -848,13 +836,7 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                     val p = byId[a.participantId]
                     p != null && !p.isCompletedForMonth(year, month) && isUserSlot(p)
                 }
-                val targetAssignments = userRemainingAssignments.ifEmpty {
-                    assignments.filter { a ->
-                        val p = byId[a.participantId]
-                        p != null && !p.isCompletedForMonth(year, month)
-                    }
-                }
-                val paras = targetAssignments.flatMap { it.assignedParas }.distinct().sorted()
+                val paras = userRemainingAssignments.flatMap { it.assignedParas }.distinct().sorted()
                 if (paras.isEmpty()) {
                     "All assigned Paras completed for this month"
                 } else {

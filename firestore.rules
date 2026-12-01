@@ -156,12 +156,14 @@ service cloud.firestore {
           && isValidSlot(request.resource.data)
           && request.resource.data.ownerTokenHash == resource.data.ownerTokenHash
           && (
-            // Host/admin: may edit any slot (names, allocations, admin badge).
-            isManagerOf(roomDoc(roomId), roomId)
-            // Owner: may edit their own slot, except for granting themselves the admin badge.
-            || (resource.data.ownerTokenHash == ownerHash(roomId) && !changedKeys().hasAny(['isAdmin']))
-            // Any member: may only tick progress (so family can mark a Para done for Grandma).
-            || changedKeys().hasOnly(['isCompleted', 'completedCount', 'completedMonthsCsv', 'updatedAt'])
+            // Owner: may edit their own slot (including ticking it), except granting themselves
+            // the admin badge. A guest slot ("Grandma") is owned by whoever claimed it.
+            (resource.data.ownerTokenHash == ownerHash(roomId)
+              && (!changedKeys().hasAny(['isAdmin']) || isManagerOf(roomDoc(roomId), roomId)))
+            // Host/admin: may manage anyone's slot (name, allocation, admin badge) but never tick
+            // someone else's progress. Only the reader marks their own Para as read.
+            || (isManagerOf(roomDoc(roomId), roomId)
+              && !changedKeys().hasAny(['isCompleted', 'completedCount', 'completedMonthsCsv']))
           );
 
         allow delete: if isSignedIn()

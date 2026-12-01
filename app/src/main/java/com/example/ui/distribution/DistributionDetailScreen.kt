@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionEntity
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
+import com.example.domain.Ownership
 import com.example.ui.components.WaveDivider
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
@@ -233,7 +234,7 @@ fun DistributionDetailScreen(
                     onConfirm = { chosenParas ->
                         distributionViewModel.joinAndClaimSpecificParas(
                             distributionId = dist.id,
-                            memberName = savedProfileName.ifBlank { "You" },
+                            memberName = savedProfileName,
                             selectedParas = chosenParas,
                             isGuest = false
                         )
@@ -377,6 +378,14 @@ fun DistributionDetailScreen(
         )
     }
 
+    // Online rooms need a name: everyone sees it next to your paras.
+    if (dist.isOnline && savedProfileName.isBlank()) {
+        OnlineRoomNameDialog(
+            onSave = { distributionViewModel.setUserProfileName(it) },
+            onLeave = onBack
+        )
+    }
+
     // Dialog: Due Reminder
     if (showDueReminderDialog && dist.isOnline) {
         val userRemainingSummary = distributionViewModel.buildOnlineUserRemainingSummary(
@@ -389,7 +398,7 @@ fun DistributionDetailScreen(
         )
         OnlineRemainingReminderDialog(
             roomName = dist.name,
-            memberName = savedProfileName.ifBlank { "You" },
+            memberName = savedProfileName,
             remainingSummary = userRemainingSummary,
             activeScheduleLabel = activeDueScheduleLabel,
             onSelectPreset = { preset ->
@@ -556,13 +565,8 @@ private fun OnlineOneTimeContent(
     val openCount = (30 - claimedCount).coerceAtLeast(0)
 
     // User's own claimed participant entries (may have claimed 1 or more paras)
-    val userClaims = remember(participants, savedProfileName) {
-        val trimmed = savedProfileName.trim()
-        if (trimmed.isNotBlank()) {
-            participants.filter { !it.isGuest && it.name.trim().equals(trimmed, ignoreCase = true) }
-        } else {
-            participants.filter { !it.isGuest }
-        }
+    val userClaims = remember(participants, savedProfileName, dist) {
+        participants.filter { Ownership.isSelf(it, dist, savedProfileName) }
     }
     val userClaimIds = remember(userClaims) { userClaims.map { it.id }.toSet() }
     val userParaNumbers = remember(userClaims) {
@@ -824,10 +828,9 @@ private fun OnlineOneTimeContent(
                     for (col in 1..6) {
                         val para = row * 6 + col
                         val claim = claimsByPara[para]
-                        val isUserPara = claim != null && (
-                            claim.id in userClaimIds ||
-                                (savedProfileName.isNotBlank() && claim.name.trim().equals(savedProfileName.trim(), ignoreCase = true))
-                            )
+                        val isUserPara = claim != null && claim.id in userClaimIds
+                        val canTickPara = claim != null &&
+                            Ownership.isMine(claim, dist, savedProfileName) && Ownership.canTick(claim, dist)
 
                         val state = when {
                             claim == null -> ParaTileState.OPEN
@@ -849,7 +852,7 @@ private fun OnlineOneTimeContent(
                                 onClick = {
                                     if (claim == null) {
                                         onClaimPara(para)
-                                    } else if (isUserPara) {
+                                    } else if (canTickPara) {
                                         distributionViewModel.toggleParticipantCompletion(
                                             distributionId = dist.id,
                                             participantId = claim.id
@@ -936,13 +939,8 @@ private fun OnlineMonthlyContent(
         activeState.selectedMonth == (currentCal.get(Calendar.MONTH) + 1)
 
     // User's participant entries & assignments for the active month
-    val userParticipants = remember(participants, savedProfileName) {
-        val trimmed = savedProfileName.trim()
-        if (trimmed.isNotBlank()) {
-            participants.filter { !it.isGuestEntry && it.name.trim().equals(trimmed, ignoreCase = true) }
-        } else {
-            participants.filter { !it.isGuestEntry }.take(1)
-        }
+    val userParticipants = remember(participants, savedProfileName, dist) {
+        participants.filter { Ownership.isSelf(it, dist, savedProfileName) }
     }
     val userIds = remember(userParticipants) { userParticipants.map { it.id }.toSet() }
 
@@ -1802,11 +1800,9 @@ private fun OnlineAmalContent(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 participants.forEach { member ->
-                    val isUser = member.name.equals(savedProfileName, ignoreCase = true) ||
-                        (!member.isGuest && savedProfileName.isBlank())
-
-                    val isUserGuest = member.isGuest && member.addedByProfileName.equals(savedProfileName, ignoreCase = true)
-                    val canEditThisMember = isUser || isUserGuest
+                    val isUser = Ownership.isSelf(member, dist, savedProfileName)
+                    val isUserGuest = Ownership.isMyGuest(member, dist, savedProfileName)
+                    val canEditThisMember = (isUser || isUserGuest) && Ownership.canTick(member, dist)
 
                     val currentRecited = if (member.isCompleted) member.allocatedCount else member.completedCount
 

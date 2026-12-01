@@ -101,17 +101,32 @@ test('a new slot must belong to its creator; members cannot self-grant admin', a
   await assertFails(setDoc(slotRef(OTHER, 'slot_5_admin'), slot(OTHER, { name: 'Me', displayOrder: 5, isAdmin: true })));
 });
 
-test('owner edits own slot; others may only tick progress', async () => {
+test('owner edits and ticks own slot; nobody else can tick it', async () => {
   await assertSucceeds(updateDoc(slotRef(MEMBER, 'slot_2_member'), { allocatedCount: 3, updatedAt: now() }));
+  await assertSucceeds(updateDoc(slotRef(MEMBER, 'slot_2_member'), { isCompleted: true, completedCount: 2, updatedAt: now() }));
   await assertFails(updateDoc(slotRef(MEMBER, 'slot_2_member'), { isAdmin: true, updatedAt: now() }));
   await assertFails(updateDoc(slotRef(OTHER, 'slot_2_member'), { name: 'Renamed', updatedAt: now() }));
   await assertFails(updateDoc(slotRef(OTHER, 'slot_2_member'), { ownerTokenHash: ownerHash(ROOM, OTHER), updatedAt: now() }));
-  await assertSucceeds(updateDoc(slotRef(OTHER, 'slot_2_member'), { isCompleted: true, completedCount: 2, updatedAt: now() }));
+  await assertFails(updateDoc(slotRef(OTHER, 'slot_2_member'), { isCompleted: true, completedCount: 2, updatedAt: now() }));
+  await assertFails(updateDoc(slotRef(OTHER, 'slot_2_member'), { completedMonthsCsv: '2026-11', updatedAt: now() }));
 });
 
-test('host and admins can manage any slot', async () => {
+test('whoever claimed a guest slot can tick it', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'rooms', ROOM, 'participants', 'slot_9_grandma'),
+      slot(MEMBER, { name: 'Grandma', displayOrder: 9, isGuestEntry: true }));
+  });
+  await assertSucceeds(updateDoc(slotRef(MEMBER, 'slot_9_grandma'), { isCompleted: true, updatedAt: now() }));
+  await assertFails(updateDoc(slotRef(OTHER, 'slot_9_grandma'), { isCompleted: true, updatedAt: now() }));
+});
+
+test('host and admins manage any slot but cannot tick it', async () => {
   await assertSucceeds(updateDoc(slotRef(HOST, 'slot_2_member'), { name: 'Fixed', isAdmin: true, updatedAt: now() }));
   await assertSucceeds(updateDoc(slotRef(ADMIN, 'slot_2_member'), { allocatedCount: 5, updatedAt: now() }));
+  await assertFails(updateDoc(slotRef(HOST, 'slot_2_member'), { isCompleted: true, updatedAt: now() }));
+  await assertFails(updateDoc(slotRef(ADMIN, 'slot_2_member'), { completedCount: 1, updatedAt: now() }));
+  // An admin still ticks their own slot.
+  await assertSucceeds(updateDoc(slotRef(ADMIN, 'slot_1_admin'), { isCompleted: true, updatedAt: now() }));
 });
 
 test('only owner, host or admin can delete a slot (anyone once the room is closed)', async () => {

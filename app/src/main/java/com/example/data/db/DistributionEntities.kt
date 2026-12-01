@@ -74,7 +74,10 @@ data class ParticipantEntity(
     val updatedAtTimestamp: Long = System.currentTimeMillis(),
     // Firestore document id of this slot. Kept so renaming a member updates the same cloud entry
     // instead of creating a duplicate.
-    val remoteDocId: String? = null
+    val remoteDocId: String? = null,
+    // True when this phone claimed the slot (for itself or for a guest). In online rooms this comes
+    // from the server's owner hash, so it never depends on names. Only owned slots can be ticked.
+    @ColumnInfo(defaultValue = "0") val ownedByMe: Boolean = true
 ) {
     val isGuest: Boolean
         get() = isGuestEntry

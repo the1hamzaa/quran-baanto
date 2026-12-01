@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionEntity
+import com.example.domain.Ownership
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
 import com.example.data.db.RoomMode
@@ -337,10 +338,7 @@ private fun DistributionRowItem(
         DistributionType.AMAL -> participants.sumOf { it.allocatedCount }
     }
 
-    val cleanProfile = userProfileName.trim()
-    val myParticipant = if (cleanProfile.isNotBlank()) {
-        participants.firstOrNull { it.name.trim().equals(cleanProfile, ignoreCase = true) }
-    } else null
+    val myParticipant = participants.firstOrNull { Ownership.isSelf(it, distribution, userProfileName) }
 
     val statusText = when (distribution.type) {
         DistributionType.ONE_TIME_KHATM -> "$claimedCount of 30 claimed"

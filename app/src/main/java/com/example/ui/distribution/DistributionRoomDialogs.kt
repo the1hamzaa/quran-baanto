@@ -634,7 +634,7 @@ fun ReopenAmalRoomDialog(
 
                 Text(
                     text = if (isOnlineRoom) {
-                        "Start Round ${currentRound + 1} with the exact same Amal target. A brand-new unique Room Passcode will be generated so you can share it with the same or new people!"
+                        "Start round ${currentRound + 1} with the same target. The room gets a new code, and everyone joins with it and pledges again."
                     } else {
                         "Start Round ${currentRound + 1} with the exact same Amal target without having to recreate the distribution."
                     },
@@ -642,7 +642,8 @@ fun ReopenAmalRoomDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Online rounds always start fresh: members join the new code and claim for themselves.
+                if (!isOnlineRoom) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
                         onClick = { keepExistingMembers = false },
                         shape = RoundedCornerShape(14.dp),
@@ -1214,3 +1215,71 @@ fun OnlineRemainingReminderDialog(
     }
 }
 
+
+/**
+ * Online rooms show everyone's name, so a reader must have one before taking part.
+ * Shown once, when an online room is opened and no profile name is saved.
+ */
+@Composable
+fun OnlineRoomNameDialog(
+    onSave: (String) -> Unit,
+    onLeave: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    val clean = name.trim()
+
+    Dialog(
+        onDismissRequest = onLeave,
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 8.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 20.dp)
+                .widthIn(max = 520.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "What's your name?",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Everyone in this room sees it next to your paras, so they know who is reading what.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40) },
+                    label = { Text("Your name") },
+                    placeholder = { Text("e.g. Hamza") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("online_room_name_field")
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.TextButton(onClick = onLeave) { Text("Not now") }
+                    androidx.compose.material3.Button(
+                        onClick = { onSave(clean) },
+                        enabled = clean.isNotEmpty()
+                    ) { Text("Save name") }
+                }
+            }
+        }
+    }
+}
