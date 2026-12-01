@@ -59,6 +59,9 @@ interface StreakDao {
     @Query("SELECT * FROM streak_circles ORDER BY createdTimestamp DESC")
     fun getAllCircles(): Flow<List<StreakCircleEntity>>
 
+    @Query("SELECT * FROM streak_circles")
+    suspend fun getAllCirclesOnce(): List<StreakCircleEntity>
+
     @Query("SELECT * FROM streak_circles WHERE id = :id LIMIT 1")
     fun getCircleById(id: Long): Flow<StreakCircleEntity?>
 

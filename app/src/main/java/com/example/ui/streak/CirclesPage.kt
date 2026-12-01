@@ -3,7 +3,6 @@ package com.example.ui.streak
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
@@ -1019,7 +1018,7 @@ fun CircleDetailScreen(
                                         .clickable { onReadNow() }
                                         .padding(vertical = 6.dp, horizontal = 4.dp)
                                 )
-                            } else {
+                            } else if (circle.isOnline) {
                                 Text(
                                     text = "Nudge →",
                                     fontFamily = InterFontFamily,
@@ -1028,15 +1027,8 @@ fun CircleDetailScreen(
                                     textDecoration = TextDecoration.Underline,
                                     color = colors.wineText,
                                     modifier = Modifier
-                                        .clickable {
-                                            onNudgeMember(member)
-                                            val nudgeText = "Assalamu alaikum ${member.memberName}, gentle reminder to read today's pages for our '${circle.name}' circle on Quran Baanto."
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, nudgeText)
-                                            }
-                                            context.startActivity(Intent.createChooser(intent, "Nudge ${member.memberName}"))
-                                        }
+                                        // Sent through the app: it arrives as a notification on their phone.
+                                        .clickable { onNudgeMember(member) }
                                         .padding(vertical = 6.dp, horizontal = 4.dp)
                                         .testTag("nudge_member_${member.id}")
                                 )
