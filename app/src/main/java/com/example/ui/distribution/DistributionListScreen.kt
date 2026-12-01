@@ -374,7 +374,7 @@ private fun DistributionRowItem(
         }
         DistributionType.AMAL -> {
             val totalRecited = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
-            "$totalRecited of ${distribution.totalTarget} recited"
+            "${"%,d".format(totalRecited)} of ${"%,d".format(distribution.totalTarget)} recited"
         }
     }
 
