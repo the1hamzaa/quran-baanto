@@ -122,6 +122,9 @@ fun MainScreen() {
             )
         }
 
+        // New-version prompt, or a blocking screen when this version is too old.
+        com.example.ui.components.UpdateGate()
+
         Scaffold(
             bottomBar = {
                 AnimatedVisibility(
