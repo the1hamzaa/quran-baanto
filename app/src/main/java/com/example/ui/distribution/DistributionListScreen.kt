@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -551,16 +552,21 @@ private fun BottomRisingActions(
             )
         }
 
-        // Center Hint Text
+        // Hint between the two buttons. It only gets the gap between them (with a little air),
+        // so on narrow phones or with large text it wraps instead of running under a button.
         Text(
             text = "Have a code? Join with it.",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
+            lineHeight = 15.sp,
             color = colors.mutedText,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             modifier = Modifier
-                .align(Alignment.Center)
-                .padding(top = 8.dp)
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 114.dp + 10.dp, end = 126.dp + 10.dp, bottom = 22.dp)
         )
 
         // Right: "Create" true semicircle rising from bottom-right
