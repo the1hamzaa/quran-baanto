@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're invited · Quran Baanto</title>
+<meta name="description" content="You've been invited to read the Quran together on Quran Baanto. Install the app, then join with your code.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="You're invited to read together on Quran Baanto">
+<meta property="og:description" content="Open the invite in the app, or install it first and join with your code.">
+<meta property="og:image" content="https://quran-baanto.netlify.app/img/og.jpg">
+<meta name="theme-color" content="#1F3D36">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+  This page only appears when the app isn't installed (or the link was opened on a computer):
+  with the app installed, Android opens the invite straight in the app.
+*/
+:root {
+  --parchment: #F6F0E4; --sand: #E9E1D1; --ink: #1B1B19; --muted: #625D51;
+  --pine: #1F3D36; --pine-dark: #18322c; --gold: #C5A77D; --cream: #F1EBDD;
+  --serif: "Fraunces", Georgia, serif; --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--parchment); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; display: grid; place-items: center; padding: 28px 20px; }
+main { width: 100%; max-width: 440px; text-align: center; }
+.arch { width: 132px; height: 160px; margin: 0 auto 26px; border-radius: 66px 66px 0 0; background: var(--sand); display: grid; place-items: end center; padding-bottom: 20px; }
+.arch img { width: 84px; border-radius: 24%; box-shadow: 0 10px 26px rgba(31, 61, 54, 0.25); }
+h1 { font: 500 clamp(1.9rem, 6vw, 2.4rem)/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); margin: 12px auto 0; max-width: 34ch; }
+.code { margin: 26px auto 0; padding: 16px 18px; border: 1.5px dashed var(--gold); border-radius: 16px; background: #fbf7ee; }
+.code small { display: block; color: var(--muted); font-size: 0.85rem; }
+.code strong { display: block; font: 600 1.6rem/1.3 var(--sans); letter-spacing: 0.06em; margin-top: 2px; word-break: break-all; }
+.copy { margin-top: 10px; background: none; border: 0; color: var(--pine); font: 600 0.95rem var(--sans); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.btn { display: block; margin-top: 22px; padding: 16px 20px; border-radius: 999px; background: var(--pine); color: var(--cream); text-decoration: none; font-weight: 600; }
+.btn:hover { background: var(--pine-dark); }
+ol { text-align: left; margin: 26px 0 0; padding-left: 1.3em; color: var(--muted); }
+ol li { margin-top: 6px; }
+ol b { color: var(--ink); font-weight: 600; }
+.missing { display: none; color: var(--muted); margin-top: 22px; }
+:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="arch"><img src="/img/app-icon.png" alt="" width="84" height="84"></div>
+  <h1>You're invited to read together</h1>
+  <p class="lede">Someone shared a Quran Baanto room or reading circle with you.</p>
+
+  <div class="code" id="code-box">
+    <small>Your invite code</small>
+    <strong id="code">…</strong>
+    <button class="copy" type="button" id="copy">Copy code</button>
+  </div>
+  <p class="missing" id="missing">This link has no invite code. Ask whoever shared it to send it again.</p>
+
+  <a class="btn" href="/download/">Get the app for Android</a>
+
+  <ol>
+    <li><b>Install Quran Baanto</b> from the download page.</li>
+    <li><b>Open this link again</b>, or scan the QR code with your camera. The app opens the invite for you.</li>
+    <li>Or open the app and <b>enter the code</b> yourself.</li>
+  </ol>
+</main>
+<script>
+(() => {
+  const raw = new URLSearchParams(location.search).get('code') || '';
+  const code = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16);
+  const box = document.getElementById('code-box');
+  if (!/^QB[A-Z]?-[A-Z0-9]{4,10}$/.test(code)) {
+    box.style.display = 'none';
+    document.getElementById('missing').style.display = 'block';
+    return;
+  }
+  document.getElementById('code').textContent = code;
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); btn.textContent = 'Copied'; }
+    catch { btn.textContent = 'Press and hold the code to copy'; }
+    setTimeout(() => { btn.textContent = 'Copy code'; }, 2400);
+  });
+})();
+</script>
+</body>
+</html>
