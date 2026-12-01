@@ -561,8 +561,10 @@ fun OnlineArchitecturalHeader(
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 28.sp,
+                lineHeight = 34.sp,
                 color = creamText,
-                maxLines = 2
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(14.dp))

@@ -1548,13 +1548,20 @@ private fun OnlineAmalContent(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val recitedText = "%,d".format(totalRecited)
+            // Long counts (e.g. 1,250,000) step down in size so they never get cut off.
+            val counterSize = when {
+                recitedText.length <= 4 -> 72.sp
+                recitedText.length <= 6 -> 60.sp
+                else -> 46.sp
+            }
             Text(
-                text = "%,d".format(totalRecited),
+                text = recitedText,
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 72.sp,
+                fontSize = counterSize,
                 color = colors.text,
-                lineHeight = 72.sp,
+                lineHeight = counterSize,
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier.weight(1f, fill = false)
@@ -1685,7 +1692,7 @@ private fun OnlineAmalContent(
                 }
             }
             Text(
-                text = "For yourself or a guest · $remainingPledge left",
+                text = "For yourself or a guest · ${"%,d".format(remainingPledge)} left",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant
@@ -2083,7 +2090,7 @@ private fun LocalRoomView(
                 )
 
                 Text(
-                    text = if (isAmal) "${participants.size} participants · ${dist.totalTarget} total recitations"
+                    text = if (isAmal) "${participants.size} participants · ${"%,d".format(dist.totalTarget)} total recitations"
                            else "${participants.size} participants · exactly 30 paras",
                     fontFamily = InterFontFamily,
                     fontSize = 13.5.sp,

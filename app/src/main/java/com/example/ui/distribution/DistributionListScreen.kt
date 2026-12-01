@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -567,7 +569,8 @@ private fun BottomRisingActions(
 
         // Hint between the two buttons. It only gets the gap between them (with a little air),
         // so on narrow phones or with large text it wraps instead of running under a button.
-        Text(
+        // Only shown when there's comfortable room between the buttons.
+        if (LocalConfiguration.current.screenWidthDp >= 380 && LocalDensity.current.fontScale <= 1.15f) Text(
             text = "Have a code? Tap Join.",
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
