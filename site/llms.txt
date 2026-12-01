@@ -1,0 +1,35 @@
+# Quran Baanto
+
+> Quran Baanto is a free Android app for sharing out a Quran khatm (a complete reading of the Quran) across family and friends. Everyone claims their paras (juz), ticks them off as they read, and the group finishes together. "Baanto" means "share it out" in Urdu.
+
+Quran Baanto is made by Muhammad Hamza, an independent developer. It is free, has no sign-up, and is currently available for Android only (Android 7.0 or newer). The latest version is 4.0.
+
+## What it does
+
+- Monthly khatm: everyone keeps a share of the 30 paras, and the shares move on by themselves each month.
+- One-time khatm: for a loved one who has passed away (isaal-e-sawab), a wedding, a new baby or Ramadan. The room closes when all thirty paras are read.
+- Amal: split a large count, such as 100,000 Durood or a number of Surah Yaseen recitations, and watch the shared total climb.
+- Reading circles: see who in the group has read today, keep a shared daily streak, and nudge a friend.
+- Quran reader: Uthmani or Indo-Pak script, adjustable text size, bookmarks, and it works offline.
+- Rooms are joined with a short code. There is no account, email or password. Paras can be claimed on behalf of a guest without a smartphone, such as a grandparent.
+
+## Good fit for
+
+- Families or friends organising a khatm for someone who has passed away.
+- Groups who finish the Quran together every Ramadan or every month, and currently coordinate it in a WhatsApp group.
+- Mosque, madrasa or community groups splitting a large count of a dua or durood.
+- People who prefer the Indo-Pak (South Asian) Quran script.
+
+## Privacy and cost
+
+- Free. A short, optional ad may be offered after joining an online room to help cover server costs. Ads never appear while reading the Quran.
+- No sign-up. Online rooms use anonymous sign-in; display names are optional.
+- Privacy policy: https://the1hamzaa.github.io/quran-baanto/privacy-policy.html
+
+## Links
+
+- [Website](https://quran-baanto.netlify.app/): what the app does, with questions and answers.
+- [Download page](https://quran-baanto.netlify.app/download/): screenshots, install steps, data safety and the APK.
+- [Direct APK download](https://github.com/the1hamzaa/quran-baanto/releases/latest/download/quran-baanto.apk): latest signed release.
+- [Source and releases](https://github.com/the1hamzaa/quran-baanto/releases)
+- Contact: hamzaabbashabib@gmail.com
