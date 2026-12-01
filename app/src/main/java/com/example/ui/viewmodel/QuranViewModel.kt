@@ -72,7 +72,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val _allBookmarks = MutableStateFlow<List<LastReadBookmark>>(bookmarkManager.getAllBookmarks())
     val allBookmarks: StateFlow<List<LastReadBookmark>> = _allBookmarks.asStateFlow()
 
-    private val _lastReadBookmark = MutableStateFlow<LastReadBookmark?>(bookmarkManager.getLatestBookmark())
+    private val _lastReadBookmark = MutableStateFlow<LastReadBookmark?>(bookmarkManager.getLastRead())
     val lastReadBookmark: StateFlow<LastReadBookmark?> = _lastReadBookmark.asStateFlow()
 
     private val _targetScrollAyah = MutableStateFlow<Int?>(null)
@@ -103,10 +103,12 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
         // Collect persisted bookmarks from DataStore while preserving existing SharedPreferences bookmarks
         viewModelScope.launch {
+            if (bookmarkManager.cleanUpAutoBookmarksOnce()) {
+                _lastReadBookmark.value = bookmarkManager.getLastRead()
+            }
             val initialLocalBookmarks = bookmarkManager.getAllBookmarks()
             if (initialLocalBookmarks.isNotEmpty()) {
                 _allBookmarks.value = initialLocalBookmarks
-                _lastReadBookmark.value = initialLocalBookmarks.firstOrNull()
             }
             preferencesDataStore.bookmarksFlow.collectLatest { storeBookmarks ->
                 val localBookmarks = bookmarkManager.getAllBookmarks()
@@ -115,8 +117,8 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     localBookmarks
                 }
-                _allBookmarks.value = merged
-                _lastReadBookmark.value = merged.firstOrNull()
+                // Older builds stored scroll positions here; never show those as bookmarks.
+                _allBookmarks.value = merged.filter { it.ayahText.isNotBlank() }
             }
         }
     }
@@ -219,7 +221,6 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         bookmarkManager.addOrUpdateBookmark(bookmark)
         val updated = bookmarkManager.getAllBookmarks()
         _allBookmarks.value = updated
-        _lastReadBookmark.value = updated.firstOrNull()
         viewModelScope.launch {
             preferencesDataStore.addOrUpdateBookmark(bookmark)
         }
@@ -229,7 +230,6 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         bookmarkManager.removeBookmark(mode, id, surahNumber, ayahNumber)
         val updated = bookmarkManager.getAllBookmarks()
         _allBookmarks.value = updated
-        _lastReadBookmark.value = updated.firstOrNull()
         viewModelScope.launch {
             preferencesDataStore.removeBookmark(mode, id, surahNumber, ayahNumber)
         }
@@ -306,16 +306,6 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun saveBookmark(bookmark: LastReadBookmark) {
-        bookmarkManager.saveLastRead(bookmark)
-        val updated = bookmarkManager.getAllBookmarks()
-        _allBookmarks.value = updated
-        _lastReadBookmark.value = updated.firstOrNull()
-        viewModelScope.launch {
-            preferencesDataStore.addOrUpdateBookmark(bookmark)
-        }
-    }
-
     fun updateLastRead(
         surahNumber: Int,
         ayahNumber: Int,
@@ -323,7 +313,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         surahName: String,
         arabicName: String
     ) {
-        val bookmark = LastReadBookmark(
+        val position = LastReadBookmark(
             mode = if (activeReadMode.value == ReadMode.PARA) ReadMode.PARA else ReadMode.SURAH,
             id = if (activeReadMode.value == ReadMode.PARA) paraNumber else surahNumber,
             title = surahName,
@@ -333,6 +323,11 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             ayahNumber = ayahNumber,
             timestamp = System.currentTimeMillis()
         )
-        saveBookmark(bookmark)
+        val previous = _lastReadBookmark.value
+        if (previous != null && previous.mode == position.mode && previous.id == position.id &&
+            previous.surahNumber == position.surahNumber && previous.ayahNumber == position.ayahNumber
+        ) return
+        _lastReadBookmark.value = position
+        bookmarkManager.saveLastRead(position)
     }
 }

@@ -275,16 +275,17 @@ class UserPreferencesDataStore(private val context: Context) {
             }
             currentList.add(0, bookmark)
             preferences[KEY_ALL_BOOKMARKS_JSON] = serializeBookmarksJson(currentList)
-            // Also update session state to the latest bookmarked Ayah
-            preferences[KEY_SESSION_MODE] = bookmark.mode.name
-            preferences[KEY_SESSION_ID] = bookmark.id
-            preferences[KEY_SESSION_SURAH_NUM] = bookmark.surahNumber
-            preferences[KEY_SESSION_AYAH_NUM] = bookmark.ayahNumber
-            preferences[KEY_SESSION_AYAH_TEXT] = bookmark.ayahText
-            preferences[KEY_SESSION_TITLE] = bookmark.title
-            preferences[KEY_SESSION_ARABIC_TITLE] = bookmark.arabicTitle
-            preferences[KEY_SESSION_SUBTITLE] = bookmark.subtitle
-            preferences[KEY_SESSION_TIMESTAMP] = bookmark.timestamp
+        }
+    }
+
+    /** One-time cleanup of entries that older builds saved while scrolling (they have no ayah text). */
+    suspend fun removeBookmarksWithoutText() {
+        context.dataStore.edit { preferences ->
+            val currentList = parseBookmarksJson(preferences[KEY_ALL_BOOKMARKS_JSON] ?: "")
+            val kept = currentList.filter { it.ayahText.isNotBlank() }
+            if (kept.size != currentList.size) {
+                preferences[KEY_ALL_BOOKMARKS_JSON] = serializeBookmarksJson(kept)
+            }
         }
     }
 
