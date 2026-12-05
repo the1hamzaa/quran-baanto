@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -469,6 +470,7 @@ private fun OnlineRoomView(
     onReopenAmalRound: () -> Unit,
     onOpenParaReader: (Int) -> Unit
 ) {
+    var showHelp by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 64.dp)
@@ -484,8 +486,10 @@ private fun OnlineRoomView(
                 onShowQrCode = onShowQrCode,
                 onOpenDueReminder = onOpenDueReminder,
                 onCopyCode = onCopyCode,
-                onOpenAdminPowers = if (canOpenAdminPowers) onOpenAdminPowers else null
+                onOpenAdminPowers = if (canOpenAdminPowers) onOpenAdminPowers else null,
+                onOpenHelp = { showHelp = true }
             )
+            if (showHelp) RoomHelpDialog(dist = dist, onDismiss = { showHelp = false })
         }
 
         // Room Content by Type
@@ -2029,6 +2033,19 @@ private fun LocalRoomView(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    var showLocalHelp by remember { mutableStateOf(false) }
+                    IconButton(
+                        onClick = { showLocalHelp = true },
+                        modifier = Modifier.size(48.dp).testTag("room_help_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = "How this room works",
+                            tint = colors.text,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.size(48.dp)

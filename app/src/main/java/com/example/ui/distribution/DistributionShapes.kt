@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Schedule
@@ -447,6 +448,7 @@ fun OnlineArchitecturalHeader(
     onOpenDueReminder: () -> Unit,
     onCopyCode: () -> Unit,
     onOpenAdminPowers: (() -> Unit)? = null,
+    onOpenHelp: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val pineBg = Color(0xFF1E3831)
@@ -511,6 +513,16 @@ fun OnlineArchitecturalHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (onOpenHelp != null) {
+                        IconButton(onClick = onOpenHelp, modifier = Modifier.size(44.dp).testTag("room_help_button")) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                                contentDescription = "How this room works",
+                                tint = creamText,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     if (isHost && onOpenAdminPowers != null) {
                         Box(
                             modifier = Modifier
