@@ -26,8 +26,9 @@ class AppUpdateCheckerTest {
     @Test fun `the repo's app-version file parses`() {
         val file = java.io.File("../app-version.json").readText()
         val parsed = AppUpdateChecker.parse(file)!!
-        assertEquals(BuildConfig.VERSION_CODE, parsed.latestVersionCode)
-        assertEquals(BuildConfig.VERSION_NAME, parsed.latestVersionName)
+        // The release workflow updates this file when it publishes, so it may trail the version
+        // being built, but must never be ahead of it (or never-released versions would be offered).
+        assertTrue(parsed.latestVersionCode <= BuildConfig.VERSION_CODE)
         assertTrue(parsed.minSupportedVersionCode <= parsed.latestVersionCode)
     }
 
