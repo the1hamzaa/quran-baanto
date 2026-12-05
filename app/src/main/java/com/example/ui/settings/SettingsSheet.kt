@@ -893,7 +893,6 @@ private fun ThemeArchPreview(
 
     Column(
         modifier = modifier
-            .clip(cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
