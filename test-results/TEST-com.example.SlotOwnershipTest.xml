@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.SlotOwnershipTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T22:17:53.386Z" hostname="runnervm5g69j" time="0.002">
+  <properties/>
+  <testcase name="local rooms are run from one phone, so any slot can be ticked" classname="com.example.SlotOwnershipTest" time="0.001"/>
+  <testcase name="with no name set, only my own slots are mine" classname="com.example.SlotOwnershipTest" time="0.001"/>
+  <testcase name="two people with the same name are told apart" classname="com.example.SlotOwnershipTest" time="0.0"/>
+  <testcase name="I can tick my own and my guest's slots, never someone else's" classname="com.example.SlotOwnershipTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

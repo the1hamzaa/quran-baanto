@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.RepositoryIntegrationTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T22:17:18.869Z" hostname="runnervm5g69j" time="0.37">
+  <properties/>
+  <testcase name="maybeLaterDeclinesStreakAndReadingPagesDoesNotForceStartStreak" classname="com.example.RepositoryIntegrationTest" time="0.057"/>
+  <testcase name="joinAndClaimSpecificParasSplitsBlocksAndRotatesAccurately" classname="com.example.RepositoryIntegrationTest" time="0.051"/>
+  <testcase name="quranPageTrackingCountsDistinctPagesAcrossStreakPlanAndCircle" classname="com.example.RepositoryIntegrationTest" time="0.067"/>
+  <testcase name="oneTimeKhatmCompleting30ParasAutoCleansAndClosesForever" classname="com.example.RepositoryIntegrationTest" time="0.11"/>
+  <testcase name="editDistributionPreservesHostPasscodeAndCoAdminRoles" classname="com.example.RepositoryIntegrationTest" time="0.04"/>
+  <testcase name="amalReopenIncrementsRoundGeneratesNewPasscodeAndResetsProgress" classname="com.example.RepositoryIntegrationTest" time="0.039"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

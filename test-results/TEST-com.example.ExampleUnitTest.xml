@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ExampleUnitTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-05T22:17:18.529Z" hostname="runnervm5g69j" time="0.067">
+  <properties/>
+  <testcase name="testAmalShareSummaryOnlineAndLocal" classname="com.example.ExampleUnitTest" time="0.005"/>
+  <testcase name="testSingleParaDisplayFormatting" classname="com.example.ExampleUnitTest" time="0.001"/>
+  <testcase name="testV3MonthlyCompletionTrackingPerMonth" classname="com.example.ExampleUnitTest" time="0.001"/>
+  <testcase name="testStreakFreezeShieldCooldownEnforcement" classname="com.example.ExampleUnitTest" time="0.009"/>
+  <testcase name="testParseAyahExtractsTrueAyahNumberAndStripsTrailingMarker" classname="com.example.ExampleUnitTest" time="0.003"/>
+  <testcase name="testShareSummaryParaFirstOrderingAndFormat" classname="com.example.ExampleUnitTest" time="0.024"/>
+  <testcase name="testExact30ParasDistributedAcrossConsecutiveMonths" classname="com.example.ExampleUnitTest" time="0.006"/>
+  <testcase name="testV3OneTimeOnlineKhatmShareSummaryWithPasscodeAndGuests" classname="com.example.ExampleUnitTest" time="0.002"/>
+  <testcase name="testHijriCalendarConversion" classname="com.example.ExampleUnitTest" time="0.0"/>
+  <testcase name="testValid30AllocationRule" classname="com.example.ExampleUnitTest" time="0.001"/>
+  <testcase name="testLocalOneTimeKhatmAll30ParasClaimedSummary" classname="com.example.ExampleUnitTest" time="0.001"/>
+  <testcase name="testSequentialProgressionThreeParasEach" classname="com.example.ExampleUnitTest" time="0.007"/>
+  <testcase name="testAllParasBoundaries1To30" classname="com.example.ExampleUnitTest" time="0.001"/>
+  <testcase name="testEqualDistributionFullCycle" classname="com.example.ExampleUnitTest" time="0.0"/>
+  <testcase name="testPinningToggleAndState" classname="com.example.ExampleUnitTest" time="0.0"/>
+  <testcase name="testStreakCircleShareTextFormatting" classname="com.example.ExampleUnitTest" time="0.003"/>
+  <testcase name="testAmalProgressCounterAndCompletionThreshold" classname="com.example.ExampleUnitTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

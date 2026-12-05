@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.OwnershipHashTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T22:17:18.844Z" hostname="runnervm5g69j" time="0.02">
+  <properties/>
+  <testcase name="sameUserGetsDifferentHashInDifferentRooms" classname="com.example.OwnershipHashTest" time="0.018"/>
+  <testcase name="roomCapabilityIdMatchesRulesTestVector" classname="com.example.OwnershipHashTest" time="0.001"/>
+  <testcase name="ownerHashMatchesRulesFormat" classname="com.example.OwnershipHashTest" time="0.0"/>
+  <testcase name="renamedMemberKeepsTheSameCloudSlot" classname="com.example.OwnershipHashTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
