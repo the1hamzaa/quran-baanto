@@ -119,6 +119,9 @@ fun BeadedCircleVector(
     modifier: Modifier = Modifier,
     totalBeads: Int = 30,
     completedBeads: Int = 0,
+    // Which beads (para - 1) are done. When given, it decides the green beads instead of
+    // "the first completedBeads", so a done Para 5 lights bead 5, not bead 1.
+    completedIndices: Set<Int>? = null,
     singleWineIndex: Int? = null,
     wineIndices: Set<Int> = emptySet(),
     goldColor: Color = QuranBaantoDesignSystem.colors.gold,
@@ -139,9 +142,10 @@ fun BeadedCircleVector(
             val bx = center.x + radius * cos(angle).toFloat()
             val by = center.y + radius * sin(angle).toFloat()
 
+            val isDone = if (completedIndices != null) i in completedIndices else i < completedBeads
             val color = when {
+                isDone -> pineColor
                 i == singleWineIndex || i in wineIndices -> wineColor
-                i < completedBeads -> pineColor
                 else -> goldColor.copy(alpha = 0.85f)
             }
 
