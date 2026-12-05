@@ -241,6 +241,20 @@ fun JourneyScreen(
                     val circleMembers = remember(allCircleMembers, targetCircle.id) {
                         allCircleMembers.filter { it.circleId == targetCircle.id }
                     }
+                    // Nudges arrive as notifications, which Android 13+ only shows once allowed.
+                    // Ask here, since circle users may never open a room or Settings.
+                    val notifContext = LocalContext.current
+                    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+                    ) { }
+                    LaunchedEffect(targetCircle.id) {
+                        if (targetCircle.isOnline &&
+                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                            !com.example.util.KhatmNotificationHelper.hasNotificationPermission(notifContext)
+                        ) {
+                            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
                     CircleDetailScreen(
                         circle = targetCircle,
                         members = circleMembers,

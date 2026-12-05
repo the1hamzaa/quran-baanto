@@ -103,9 +103,17 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                 .collect { (circleId, snapshot) ->
                     val nudgedBy = streakRepository.applyCircleSnapshot(circleId, snapshot)
                     if (nudgedBy != null) {
-                        KhatmNotificationHelper.sendCircleNudgeNotification(
+                        val shown = KhatmNotificationHelper.sendCircleNudgeNotification(
                             getApplication(), circleId, snapshot.name, nudgedBy
                         )
+                        // Notifications turned off: still let them know while the app is open.
+                        if (!shown) {
+                            Toast.makeText(
+                                getApplication(),
+                                "$nudgedBy nudged you in \"${snapshot.name}\". Time to read today's pages!",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
         }
