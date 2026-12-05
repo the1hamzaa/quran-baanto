@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1269,12 +1270,7 @@ fun CreateCircleScreen(
     var selectedColorIndex by remember { mutableIntStateOf(0) }
     var inviteCode by remember { mutableStateOf(generatePasscode("Circle")) }
 
-    val swatchColors = listOf(
-        colors.pine,
-        if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A),
-        colors.gold,
-        if (colors.isDark) Color(0xFF282D33) else colors.softNeutral
-    )
+    val swatchColors = (0 until CIRCLE_COLOUR_COUNT).map { resolveCirclePalette(it, colors).fill }
 
     Box(
         modifier = modifier
@@ -1386,10 +1382,12 @@ fun CreateCircleScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 4 Overlapping Circle Swatches with Gold Active Ring
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((-8).dp)
+                // Colour swatches, spaced so the gold ring around the chosen one is always visible.
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     swatchColors.forEachIndexed { idx, swatch ->
                         val isSelected = selectedColorIndex == idx
@@ -1406,6 +1404,10 @@ fun CreateCircleScreen(
                                 .padding(4.dp)
                                 .clip(CircleShape)
                                 .background(swatch)
+                                .then(
+                                    if (!isSelected && swatch.luminance() > 0.75f) Modifier.border(1.dp, colors.rules, CircleShape)
+                                    else Modifier
+                                )
                                 .clickable { selectedColorIndex = idx }
                                 .testTag("circle_color_$idx")
                         )
@@ -1782,36 +1784,33 @@ private data class CircleBubblePalette(
     val useFullPineRing: Boolean
 )
 
+/** Number of circle colours (must match the colorIndex limit in firestore.rules). */
+internal const val CIRCLE_COLOUR_COUNT = 10
+
 private fun resolveCirclePalette(
     colorIndex: Int,
     colors: com.example.ui.theme.QuranBaantoColors
 ): CircleBubblePalette {
     val cream = Color(0xFFF1EBDD)
-    return when (colorIndex.coerceIn(0, 3)) {
-        0 -> CircleBubblePalette(
-            fill = colors.pine,
-            textColor = cream,
-            subTextColor = cream.copy(alpha = 0.85f),
-            useFullPineRing = false
-        )
-        1 -> CircleBubblePalette(
-            fill = if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A),
-            textColor = cream,
-            subTextColor = cream.copy(alpha = 0.8f),
-            useFullPineRing = false
-        )
-        2 -> CircleBubblePalette(
-            fill = colors.gold,
-            textColor = Color(0xFF1A1A18),
-            subTextColor = Color(0xFF1A1A18).copy(alpha = 0.78f),
-            useFullPineRing = true
-        )
-        else -> CircleBubblePalette(
+    val ink = Color(0xFF1A1A18)
+    fun dark(fill: Color) = CircleBubblePalette(fill, cream, cream.copy(alpha = 0.85f), useFullPineRing = false)
+    fun light(fill: Color) = CircleBubblePalette(fill, ink, ink.copy(alpha = 0.78f), useFullPineRing = true)
+    return when (colorIndex.coerceIn(0, CIRCLE_COLOUR_COUNT - 1)) {
+        0 -> dark(colors.pine)
+        1 -> dark(if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A))
+        2 -> light(colors.gold)
+        3 -> CircleBubblePalette(
             fill = if (colors.isDark) Color(0xFF282D33) else colors.softNeutral,
             textColor = colors.text,
             subTextColor = colors.mutedText,
             useFullPineRing = false
         )
+        4 -> dark(Color(0xFF642B3A))   // wine
+        5 -> dark(Color(0xFF2F6B5A))   // teal green
+        6 -> dark(Color(0xFF2E4A62))   // deep blue
+        7 -> dark(Color(0xFF4B3A5A))   // plum
+        8 -> dark(Color(0xFF6B5A2E))   // olive
+        else -> light(Color(0xFFD9B8A8)) // rose sand
     }
 }
 

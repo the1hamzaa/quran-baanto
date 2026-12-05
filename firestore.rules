@@ -187,7 +187,7 @@ service cloud.firestore {
           'name', 'colorIndex', 'hostUidHash', 'collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'
         ])
         && isValidString(d.name, 1, 60)
-        && d.colorIndex is int && d.colorIndex >= 0 && d.colorIndex <= 3
+        && d.colorIndex is int && d.colorIndex >= 0 && d.colorIndex <= 9
         && isValidString(d.hostUidHash, 64, 64)
         && d.collectiveStreakDays is int && d.collectiveStreakDays >= 0 && d.collectiveStreakDays <= 100000
         && isValidString(d.lastEvaluatedDate, 0, 10)

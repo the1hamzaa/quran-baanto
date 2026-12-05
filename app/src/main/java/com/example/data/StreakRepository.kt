@@ -539,7 +539,7 @@ class StreakRepository(private val dao: StreakDao) {
         val circle = StreakCircleEntity(
             name = cleanName,
             roomPasscode = passcode,
-            colorIndex = colorIndex.coerceIn(0, 3),
+            colorIndex = colorIndex.coerceIn(0, 9),
             hostName = displayHostName,
             isOnline = true,
             collectiveStreakDays = if (hasReadToday) 1 else 0,

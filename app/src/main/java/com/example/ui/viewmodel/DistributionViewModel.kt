@@ -712,6 +712,25 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    /** Monthly khatm: tick or untick one para of a share for the month being viewed. */
+    fun toggleMonthlyParaCompletion(distributionId: Long, participantId: Long, para: Int, monthParas: List<Int>) {
+        viewModelScope.launch {
+            val dist = activeDistributionState.value.distribution ?: return@launch
+            val result = repository.toggleMonthlyParaCompletion(
+                distributionId = distributionId,
+                participantId = participantId,
+                targetYear = _selectedYear.value,
+                targetMonth = _selectedMonth.value,
+                para = para,
+                monthParas = monthParas
+            ) ?: return@launch
+            if (result.justCompletedFullDistribution) {
+                _celebrationMessage.value =
+                    "MashaAllah! All 30 Paras of \"${dist.name}\" for ${activeDistributionState.value.dateInfo.gregorianFullText} are 100% completed!"
+            }
+        }
+    }
+
     fun toggleParticipantCompletion(
         distributionId: Long,
         participantId: Long,
@@ -804,8 +823,8 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         month: Int,
         profileName: String
     ): String {
-        // Only this reader's own slots and guests they claimed for. Never other people's paras.
-        fun isUserSlot(p: ParticipantEntity): Boolean = Ownership.isMine(p, dist, profileName)
+        // Only this reader's own paras. Not other people's, and not guests they claimed for.
+        fun isUserSlot(p: ParticipantEntity): Boolean = Ownership.isSelf(p, dist, profileName)
 
         return when (dist.type) {
             DistributionType.ONE_TIME_KHATM -> {

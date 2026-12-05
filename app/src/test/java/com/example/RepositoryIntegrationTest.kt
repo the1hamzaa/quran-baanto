@@ -150,7 +150,8 @@ class RepositoryIntegrationTest {
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH) + 1
         ).flatMap { it.assignedParas }
-        assertEquals(listOf(6, 7, 10), nextMonth)
+        // Everyone moves on by the smallest share (1 here), so nobody ever overlaps.
+        assertEquals(listOf(5, 6, 10), nextMonth)
     }
 
     @Test

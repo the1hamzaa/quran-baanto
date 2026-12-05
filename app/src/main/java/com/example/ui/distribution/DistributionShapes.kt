@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Schedule
@@ -119,6 +120,9 @@ fun BeadedCircleVector(
     modifier: Modifier = Modifier,
     totalBeads: Int = 30,
     completedBeads: Int = 0,
+    // Which beads (para - 1) are done. When given, it decides the green beads instead of
+    // "the first completedBeads", so a done Para 5 lights bead 5, not bead 1.
+    completedIndices: Set<Int>? = null,
     singleWineIndex: Int? = null,
     wineIndices: Set<Int> = emptySet(),
     goldColor: Color = QuranBaantoDesignSystem.colors.gold,
@@ -139,9 +143,10 @@ fun BeadedCircleVector(
             val bx = center.x + radius * cos(angle).toFloat()
             val by = center.y + radius * sin(angle).toFloat()
 
+            val isDone = if (completedIndices != null) i in completedIndices else i < completedBeads
             val color = when {
+                isDone -> pineColor
                 i == singleWineIndex || i in wineIndices -> wineColor
-                i < completedBeads -> pineColor
                 else -> goldColor.copy(alpha = 0.85f)
             }
 
@@ -443,6 +448,7 @@ fun OnlineArchitecturalHeader(
     onOpenDueReminder: () -> Unit,
     onCopyCode: () -> Unit,
     onOpenAdminPowers: (() -> Unit)? = null,
+    onOpenHelp: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val pineBg = Color(0xFF1E3831)
@@ -507,6 +513,16 @@ fun OnlineArchitecturalHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (onOpenHelp != null) {
+                        IconButton(onClick = onOpenHelp, modifier = Modifier.size(44.dp).testTag("room_help_button")) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                                contentDescription = "How this room works",
+                                tint = creamText,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                     if (isHost && onOpenAdminPowers != null) {
                         Box(
                             modifier = Modifier

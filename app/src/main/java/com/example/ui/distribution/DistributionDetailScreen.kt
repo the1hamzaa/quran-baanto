@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -40,6 +41,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -69,6 +71,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.db.DistributionEntity
@@ -467,6 +470,7 @@ private fun OnlineRoomView(
     onReopenAmalRound: () -> Unit,
     onOpenParaReader: (Int) -> Unit
 ) {
+    var showHelp by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 64.dp)
@@ -482,8 +486,10 @@ private fun OnlineRoomView(
                 onShowQrCode = onShowQrCode,
                 onOpenDueReminder = onOpenDueReminder,
                 onCopyCode = onCopyCode,
-                onOpenAdminPowers = if (canOpenAdminPowers) onOpenAdminPowers else null
+                onOpenAdminPowers = if (canOpenAdminPowers) onOpenAdminPowers else null,
+                onOpenHelp = { showHelp = true }
             )
+            if (showHelp) RoomHelpDialog(dist = dist, onDismiss = { showHelp = false })
         }
 
         // Room Content by Type
@@ -569,9 +575,6 @@ private fun OnlineOneTimeContent(
         participants.filter { Ownership.isSelf(it, dist, savedProfileName) }
     }
     val userClaimIds = remember(userClaims) { userClaims.map { it.id }.toSet() }
-    val userParaNumbers = remember(userClaims) {
-        userClaims.mapNotNull { it.specificParaNumber ?: it.displayOrder }.sorted()
-    }
 
     var filter by remember { mutableStateOf(OneTimeParaFilter.ALL) }
 
@@ -642,72 +645,75 @@ private fun OnlineOneTimeContent(
             }
         }
 
-        // Secondary Action: Mark my para complete Pill Button + Jump to my para link
-        if (userClaims.isNotEmpty()) {
-            val isUserDone = userClaims.all { it.isCompleted }
-            Button(
-                onClick = {
-                    val target = userClaims.firstOrNull { it.isCompleted == isUserDone } ?: userClaims.first()
-                    if (isUserDone) {
-                        userClaims.filter { it.isCompleted }.forEach {
-                            distributionViewModel.toggleParticipantCompletion(dist.id, it.id)
+        // Your paras (and any you claimed for a guest): one row each, to open and tick on its own.
+        val myRows = participants
+            .filter { Ownership.isMine(it, dist, savedProfileName) && Ownership.canTick(it, dist) && it.specificParaNumber != null }
+            .sortedBy { it.specificParaNumber }
+        if (myRows.isNotEmpty()) {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (myRows.size == 1) "YOUR PARA" else "YOUR PARAS",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = colors.gold,
+                    letterSpacing = 1.2.sp
+                )
+                myRows.forEach { slot ->
+                    val para = slot.specificParaNumber ?: return@forEach
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .testTag("my_para_row_$para"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (slot.isGuestEntry) "Para $para · for ${slot.name}" else "Para $para",
+                                fontFamily = FrauncesFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Open →",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                color = colors.pineText,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier
+                                    .clickable { onOpenParaReader(para) }
+                                    .padding(vertical = 4.dp)
+                                    .testTag("open_para_$para")
+                            )
                         }
-                    } else {
-                        val nextPending = userClaims.firstOrNull { !it.isCompleted } ?: target
-                        distributionViewModel.toggleParticipantCompletion(dist.id, nextPending.id)
+                        Button(
+                            onClick = { distributionViewModel.toggleParticipantCompletion(dist.id, slot.id) },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (slot.isCompleted) colors.pine else colors.gold,
+                                contentColor = if (slot.isCompleted) Color(0xFFF1EBDD)
+                                    else if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .testTag("mark_para_$para")
+                        ) {
+                            Text(
+                                text = if (slot.isCompleted) "Read ✓" else "Mark read",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
-                },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.gold,
-                    contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (isUserDone) "Marked complete ✓" else "Mark my para complete",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
                 }
             }
-            if (userParaNumbers.isNotEmpty()) {
-                val firstPara = userParaNumbers.first()
-                Text(
-                    text = "Jump to my para (Para $firstPara) →",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = colors.pineText,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier
-                        .clickable { onOpenParaReader(firstPara) }
-                        .padding(vertical = 2.dp)
-                        .testTag("jump_to_my_para_button")
-                )
-            }
-            Text(
-                text = "For your paras, or any you claimed for a guest.",
-                fontFamily = InterFontFamily,
-                fontSize = 12.sp,
-                color = colors.onSurfaceVariant
-            )
         }
 
         // Inline Action Links: Share room · Copy text
@@ -957,12 +963,17 @@ private fun OnlineMonthlyContent(
         nextAssignmentsForUser.flatMap { it.assignedParas }.distinct().sorted()
     }
 
-    val completedCount = participants.sumOf { member ->
-        if (member.isCompletedForMonth(activeState.selectedYear, activeState.selectedMonth)) {
-            member.allocatedCount
-        } else 0
-    }.coerceAtMost(30)
+    // Which paras are read this month, para by para (a whole share, or single paras of it).
+    val doneParas = remember(assignments, participants, activeState.selectedYear, activeState.selectedMonth) {
+        val byId = participants.associateBy { it.id }
+        assignments.flatMap { a ->
+            val p = byId[a.participantId] ?: return@flatMap emptyList()
+            a.assignedParas.filter { p.isParaDoneForMonth(activeState.selectedYear, activeState.selectedMonth, it) }
+        }.toSet()
+    }
+    val completedCount = doneParas.size.coerceAtMost(30)
 
+    // My paras that are still to read show in wine; read ones turn green like everyone else's.
     val userWineIndices = remember(userParasThisMonth) {
         userParasThisMonth.map { it - 1 }.toSet()
     }
@@ -1031,6 +1042,7 @@ private fun OnlineMonthlyContent(
                 modifier = Modifier.fillMaxSize(),
                 totalBeads = 30,
                 completedBeads = completedCount,
+                completedIndices = doneParas.map { it - 1 }.toSet(),
                 wineIndices = userWineIndices,
                 goldColor = colors.gold,
                 pineColor = colors.pine,
@@ -1080,9 +1092,10 @@ private fun OnlineMonthlyContent(
                     nextParasForUser.isNotEmpty() -> "Paras ${nextParasForUser.joinToString(", ")}"
                     else -> "—"
                 }
-                val isDone = userParticipants.isNotEmpty() && userParticipants.all {
-                    it.isCompletedForMonth(activeState.selectedYear, activeState.selectedMonth)
-                }
+                val byId = participants.associateBy { it.id }
+                // One row per para: open it, and tick it on its own.
+                val myParaRows = userAssignments.flatMap { a -> a.assignedParas.map { para -> Triple(para, a, byId[a.participantId]) } }
+                    .sortedBy { it.first }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1122,63 +1135,67 @@ private fun OnlineMonthlyContent(
                     color = colors.onSurfaceVariant
                 )
 
-                val firstUserPara = userParasThisMonth.first()
-                Text(
-                    text = "Jump to my para (Para $firstUserPara) →",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = colors.pineText,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier
-                        .clickable { onOpenParaReader(firstUserPara) }
-                        .padding(vertical = 2.dp)
-                        .testTag("jump_to_my_para_button")
-                )
-
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Solid Gold Pill Button: Mark my para complete
-                Button(
-                    onClick = {
-                        userParticipants.forEach { member ->
-                            val memberDone = member.isCompletedForMonth(activeState.selectedYear, activeState.selectedMonth)
-                            if (memberDone == isDone) {
-                                distributionViewModel.toggleParticipantCompletion(
-                                    distributionId = dist.id,
-                                    participantId = member.id
-                                )
-                            }
-                        }
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.gold,
-                        contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
+                myParaRows.forEach { (para, assignment, slot) ->
+                    val read = slot?.isParaDoneForMonth(activeState.selectedYear, activeState.selectedMonth, para) == true
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .padding(vertical = 4.dp)
+                            .testTag("my_para_row_$para"),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (isDone) "Marked complete ✓" else "Mark my para complete",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = "→",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Para $para",
+                                fontFamily = FrauncesFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = colors.text
+                            )
+                            Text(
+                                text = "Open →",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                color = colors.pineText,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier
+                                    .clickable { onOpenParaReader(para) }
+                                    .padding(vertical = 4.dp)
+                                    .testTag("open_para_$para")
+                            )
+                        }
+                        Button(
+                            onClick = {
+                                if (slot != null) {
+                                    distributionViewModel.toggleMonthlyParaCompletion(
+                                        distributionId = dist.id,
+                                        participantId = slot.id,
+                                        para = para,
+                                        monthParas = assignment.assignedParas
+                                    )
+                                }
+                            },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (read) colors.pine else colors.gold,
+                                contentColor = if (read) Color(0xFFF1EBDD)
+                                    else if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 44.dp)
+                                .testTag("mark_para_$para")
+                        ) {
+                            Text(
+                                text = if (read) "Read ✓" else "Mark read",
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             } else {
@@ -2016,6 +2033,19 @@ private fun LocalRoomView(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    var showLocalHelp by remember { mutableStateOf(false) }
+                    IconButton(
+                        onClick = { showLocalHelp = true },
+                        modifier = Modifier.size(48.dp).testTag("room_help_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = "How this room works",
+                            tint = colors.text,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.size(48.dp)

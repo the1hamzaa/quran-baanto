@@ -197,6 +197,22 @@ class ScreenshotSweepTest(
         HomeScreen(distributionViewModel = distVm, quranViewModel = quranVm, streakViewModel = streakVm, onNavigateToStreaks = {}, onOpenSettings = {})
     }
 
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun settings() {
+        // The settings sheet is its own window, so capture the whole screen.
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                com.example.ui.settings.SettingsSheet(
+                    isDarkTheme = dark, onToggleDarkTheme = {}, onDismiss = {},
+                    quranViewModel = quranVm, distributionViewModel = distVm
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1500)
+        composeRule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage(File(outDir, "18-settings.png").absolutePath)
+    }
+
     @Test fun quranList() = shoot("02-quran-list") {
         QuranListScreen(quranViewModel = quranVm, onOpenParaReader = {}, onOpenSurahReader = {})
     }

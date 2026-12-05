@@ -80,7 +80,7 @@ object CircleCloudSync {
             ref.set(
                 mapOf(
                     "name" to FirebaseCoreManager.sanitizeInput(name, 60).ifBlank { "Reading Circle" },
-                    "colorIndex" to colorIndex.coerceIn(0, 3),
+                    "colorIndex" to colorIndex.coerceIn(0, 9),
                     "hostUidHash" to mine,
                     "collectiveStreakDays" to 0,
                     "lastEvaluatedDate" to "",
@@ -283,7 +283,7 @@ object CircleCloudSync {
         return CircleSnapshot(
             code = code.trim().uppercase(),
             name = FirebaseCoreManager.sanitizeInput(circle.getString("name") ?: "Reading Circle", 60),
-            colorIndex = (circle.getLong("colorIndex") ?: 0L).toInt().coerceIn(0, 3),
+            colorIndex = (circle.getLong("colorIndex") ?: 0L).toInt().coerceIn(0, 9),
             collectiveStreakDays = (circle.getLong("collectiveStreakDays") ?: 0L).toInt().coerceAtLeast(0),
             lastEvaluatedDate = circle.getString("lastEvaluatedDate") ?: "",
             members = members,
