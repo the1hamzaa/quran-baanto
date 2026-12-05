@@ -62,6 +62,15 @@ object ServerSupportAdManager {
     private var isLoadingFreezeAd: Boolean = false
     private var lastAppContext: Context? = null
 
+    // Someone said yes before an ad had finished loading: show it as soon as it arrives (briefly).
+    private var waitingActivity: java.lang.ref.WeakReference<Activity>? = null
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private const val WAIT_FOR_AD_MS = 8000L
+
+    /** Last load error, for diagnosing "no ads" (e.g. code 3 = no ad to show yet). */
+    @Volatile var lastLoadError: String? = null
+        private set
+
     /**
      * Preload all Google AdMob Rewarded Ads so they are instantly ready when user prompts occur.
      */
@@ -95,13 +104,25 @@ object ServerSupportAdManager {
                 override fun onAdLoaded(ad: RewardedAd) {
                     isLoadingRoomAd = false
                     loadedRoomRewardedAd = ad
+                    lastLoadError = null
                     Log.d(TAG, "AdMob: Room/Circle RewardedAd successfully cached and ready.")
+                    waitingActivity?.get()?.let { activity ->
+                        waitingActivity = null
+                        mainHandler.removeCallbacksAndMessages(null)
+                        showRoomAd(activity)
+                    }
                 }
 
                 override fun onAdFailedToLoad(loadAdError: LoadAdError) {
                     isLoadingRoomAd = false
                     loadedRoomRewardedAd = null
+                    lastLoadError = "${loadAdError.code}: ${loadAdError.message}"
                     Log.w(TAG, "AdMob: Room/Circle RewardedAd failed to load: ${loadAdError.message} (code ${loadAdError.code})")
+                    if (waitingActivity != null) {
+                        waitingActivity = null
+                        mainHandler.removeCallbacksAndMessages(null)
+                        showNoAdAvailable()
+                    }
                 }
             }
         )
@@ -161,36 +182,61 @@ object ServerSupportAdManager {
     fun acceptVoluntaryAd(context: Context? = null, scope: CoroutineScope) {
         _showServerSupportPrompt.value = false
         val activity = context?.let { findActivity(it) }
+        if (activity == null) {
+            showNoAdAvailable()
+            return
+        }
+        if (loadedRoomRewardedAd != null || loadedFreezeRewardedAd != null) {
+            showRoomAd(activity)
+            return
+        }
+        // Nothing ready yet (common right after install): load now and wait a few seconds for it,
+        // instead of going straight to "thank you" without an ad.
+        _isAdPlaying.value = true
+        waitingActivity = java.lang.ref.WeakReference(activity)
+        mainHandler.postDelayed({
+            if (waitingActivity != null) {
+                waitingActivity = null
+                showNoAdAvailable()
+            }
+        }, WAIT_FOR_AD_MS)
+        preloadRoomAd(activity)
+        if (!isLoadingRoomAd && loadedRoomRewardedAd == null) {
+            // Not allowed to load (no consent yet, or an emulator): stop waiting.
+            waitingActivity = null
+            mainHandler.removeCallbacksAndMessages(null)
+            showNoAdAvailable()
+        }
+    }
+
+    private fun showRoomAd(activity: Activity) {
         // A RewardedAd can only be shown once, so take it out of the cache as we use it.
         val ad = takeCachedAd(preferRoom = true)
-
-        if (ad != null && activity != null) {
-            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdShowedFullScreenContent() {
-                    Log.d(TAG, "AdMob: Room/Circle RewardedAd is showing full-screen.")
-                }
-
-                override fun onAdDismissedFullScreenContent() {
-                    Log.d(TAG, "AdMob: Room/Circle RewardedAd was dismissed by user.")
-                    _showGratitudeDialog.value = true
-                    preloadAd(activity)
-                }
-
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.w(TAG, "AdMob: Room/Circle RewardedAd failed to show: ${adError.message}")
-                    showNoAdAvailable()
-                    preloadAd(activity)
-                }
-            }
-
-            ad.show(activity) { rewardItem ->
-                Log.d(TAG, "AdMob: User completed Room/Circle voluntary ad reward: ${rewardItem.type} amount: ${rewardItem.amount}")
-            }
-        } else {
-            // No ad ready (still loading, offline, or no consent). Don't make the user sit through
-            // an empty 30-second countdown: just thank them and try again next time.
-            context?.let { preloadAd(it) }
+        if (ad == null) {
             showNoAdAvailable()
+            return
+        }
+        _isAdPlaying.value = false
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() {
+                Log.d(TAG, "AdMob: Room/Circle RewardedAd is showing full-screen.")
+            }
+
+            override fun onAdDismissedFullScreenContent() {
+                Log.d(TAG, "AdMob: Room/Circle RewardedAd was dismissed by user.")
+                _lastAdWasShown.value = true
+                _showGratitudeDialog.value = true
+                preloadAd(activity)
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                Log.w(TAG, "AdMob: Room/Circle RewardedAd failed to show: ${adError.message}")
+                showNoAdAvailable()
+                preloadAd(activity)
+            }
+        }
+        ad.show(activity) { rewardItem ->
+            Log.d(TAG, "AdMob: User completed Room/Circle voluntary ad reward: ${rewardItem.type} amount: ${rewardItem.amount}")
         }
     }
 
@@ -245,8 +291,13 @@ object ServerSupportAdManager {
         return ad
     }
 
+    /** Whether the last "yes" actually played an ad (the thank-you wording depends on it). */
+    private val _lastAdWasShown = MutableStateFlow(false)
+    val lastAdWasShown: StateFlow<Boolean> = _lastAdWasShown.asStateFlow()
+
     private fun showNoAdAvailable() {
         _isAdPlaying.value = false
+        _lastAdWasShown.value = false
         _showGratitudeDialog.value = true
     }
 
