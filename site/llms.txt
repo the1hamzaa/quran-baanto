@@ -2,7 +2,7 @@
 
 > Quran Baanto is a free Android app for sharing out a Quran khatm (a complete reading of the Quran) across family and friends. Everyone claims their paras (juz), ticks them off as they read, and the group finishes together. "Baanto" means "share it out" in Urdu.
 
-Quran Baanto is made by Muhammad Hamza, an independent developer. It is free, has no sign-up, and is currently available for Android only (Android 7.0 or newer). The latest version is 4.1.
+Quran Baanto is made by Muhammad Hamza, an independent developer. It is free, has no sign-up, and is currently available for Android only (Android 7.0 or newer). The latest version is 4.1.1.
 
 ## What it does
 
