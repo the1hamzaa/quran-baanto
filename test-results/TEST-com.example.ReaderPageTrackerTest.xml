@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ReaderPageTrackerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T09:42:07.753Z" hostname="runnervm5g69j" time="0.001">
+  <properties/>
+  <testcase name="opening the reader counts nothing" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <testcase name="scrolling back up does not count the page you leave" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <testcase name="reading a page then moving on counts it once" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <testcase name="staying on a page counts it" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <testcase name="flicking past a page does not count it" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <testcase name="stay timer for a page you already left does nothing" classname="com.example.ReaderPageTrackerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

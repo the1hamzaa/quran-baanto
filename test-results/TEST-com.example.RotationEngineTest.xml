@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.RotationEngineTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-09T09:42:08.385Z" hostname="runnervm5g69j" time="0.032">
+  <properties/>
+  <testcase name="equalSharesContinueOnEachMonth" classname="com.example.RotationEngineTest" time="0.001"/>
+  <testcase name="chosenParasAreKeptInMonthOneAndAdvance" classname="com.example.RotationEngineTest" time="0.0"/>
+  <testcase name="everyMonthCoversAll30ParasOnceWithNoOverlaps" classname="com.example.RotationEngineTest" time="0.024"/>
+  <testcase name="everyoneMovesByTheSameStepEachMonth" classname="com.example.RotationEngineTest" time="0.004"/>
+  <testcase name="wrapsAcrossThirtyToOne" classname="com.example.RotationEngineTest" time="0.001"/>
+  <testcase name="screenshotGroupHamzaGoesFromOneTwoToThreeFour" classname="com.example.RotationEngineTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
