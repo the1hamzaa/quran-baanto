@@ -1,5 +1,6 @@
 package com.example.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -80,7 +81,9 @@ data class StreakCircleEntity(
     val isOnline: Boolean = true,
     val collectiveStreakDays: Int = 0,
     val lastEvaluatedDate: String = "",
-    val createdTimestamp: Long = System.currentTimeMillis()
+    val createdTimestamp: Long = System.currentTimeMillis(),
+    /** Pages each member reads a day to count as done in this circle. Set by the creator. */
+    @ColumnInfo(defaultValue = "1") val dailyPages: Int = 1
 )
 
 @Entity(

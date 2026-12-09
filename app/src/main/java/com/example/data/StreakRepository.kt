@@ -349,9 +349,13 @@ class StreakRepository(private val dao: StreakDao) {
         for (circle in allCircles) {
             val members = dao.getMembersForCircleDirect(circle.id)
             val currentUserMember = members.firstOrNull { it.isCurrentUser } ?: members.firstOrNull { it.isHost }
+            // Done for this circle once today's pages reach the circle's own daily goal.
+            val wasDoneForCircle = currentUserMember != null &&
+                currentUserMember.lastCompletedDate == today && currentUserMember.hasCompletedToday
+            val doneForCircle = newPagesCount >= circle.dailyPages.coerceAtLeast(1)
             if (currentUserMember != null) {
                 val didUpdate = currentUserMember.pagesReadToday != newPagesCount ||
-                    !currentUserMember.hasCompletedToday ||
+                    currentUserMember.hasCompletedToday != doneForCircle ||
                     currentUserMember.lastCompletedDate != today ||
                     currentUserMember.currentStreakDays != effectiveStreakDays
 
@@ -359,7 +363,7 @@ class StreakRepository(private val dao: StreakDao) {
                     circlesToPush.add(circle)
                     dao.updateMember(
                         currentUserMember.copy(
-                            hasCompletedToday = newPagesCount > 0 || isNowMet,
+                            hasCompletedToday = doneForCircle,
                             pagesReadToday = newPagesCount,
                             currentStreakDays = effectiveStreakDays.coerceAtLeast(1),
                             lastCompletedDate = today,
@@ -368,7 +372,7 @@ class StreakRepository(private val dao: StreakDao) {
                     )
                 }
             }
-            if (justAchievedGoal && circle.lastEvaluatedDate != today) {
+            if (currentUserMember != null && !wasDoneForCircle && doneForCircle && circle.lastEvaluatedDate != today) {
                 dao.updateCircle(
                     circle.copy(
                         collectiveStreakDays = (circle.collectiveStreakDays + 1).coerceAtLeast(1),
@@ -522,8 +526,10 @@ class StreakRepository(private val dao: StreakDao) {
         name: String,
         hostName: String,
         colorIndex: Int = 0,
-        customPasscode: String? = null
+        customPasscode: String? = null,
+        dailyPages: Int = 1
     ): Long {
+        val goal = dailyPages.coerceIn(CircleCloudSync.MIN_DAILY_PAGES, CircleCloudSync.MAX_DAILY_PAGES)
         val cleanName = name.trim().ifBlank { "Reading Circle" }
         // Only accept a pre-generated secure code (shown on the create screen); never a typed one,
         // because anyone who guesses a circle's code can join it.
@@ -532,7 +538,7 @@ class StreakRepository(private val dao: StreakDao) {
         val today = getTodayKey()
         val todayLog = dao.getDailyLogDirect(today)
         val todayPages = todayLog?.pagesReadCount ?: 0
-        val hasReadToday = todayPages > 0 || (todayLog?.hasMetGoal == true)
+        val hasReadToday = todayPages >= goal
         val streak = getOrCreateStreak()
 
         val displayHostName = hostName.trim().ifBlank { "You" }
@@ -540,6 +546,7 @@ class StreakRepository(private val dao: StreakDao) {
             name = cleanName,
             roomPasscode = passcode,
             colorIndex = colorIndex.coerceIn(0, 9),
+            dailyPages = goal,
             hostName = displayHostName,
             isOnline = true,
             collectiveStreakDays = if (hasReadToday) 1 else 0,
@@ -553,12 +560,12 @@ class StreakRepository(private val dao: StreakDao) {
                 currentStreakDays = streak.currentStreakDays,
                 pagesReadToday = todayPages,
                 hasCompletedToday = hasReadToday,
-                lastCompletedDate = if (hasReadToday) today else "",
+                lastCompletedDate = if (todayPages > 0) today else "",
                 isHost = true,
                 isCurrentUser = true
             )
         )
-        if (CircleCloudSync.publishCircleIfMissing(passcode, cleanName, colorIndex)) {
+        if (CircleCloudSync.publishCircleIfMissing(passcode, cleanName, colorIndex, goal)) {
             dao.getCircleByIdDirect(circleId)?.let { pushMyCircleEntry(it) }
             if (hasReadToday) CircleCloudSync.bumpCollectiveStreak(passcode, today)
         }
@@ -578,7 +585,6 @@ class StreakRepository(private val dao: StreakDao) {
         val today = getTodayKey()
         val todayLog = dao.getDailyLogDirect(today)
         val todayPages = todayLog?.pagesReadCount ?: 0
-        val hasReadToday = todayPages > 0 || (todayLog?.hasMetGoal == true)
         val streak = getOrCreateStreak()
         val cleanMemberName = memberName.trim().ifBlank { "You" }
 
@@ -592,6 +598,7 @@ class StreakRepository(private val dao: StreakDao) {
                     name = remote.name,
                     roomPasscode = cleanCode,
                     colorIndex = remote.colorIndex,
+                    dailyPages = remote.dailyPages,
                     hostName = remote.members.firstOrNull { it.isHost }?.name ?: "",
                     isOnline = true,
                     collectiveStreakDays = remote.collectiveStreakDays,
@@ -602,6 +609,8 @@ class StreakRepository(private val dao: StreakDao) {
             newId
         }
 
+        val goal = dao.getCircleByIdDirect(circleId)?.dailyPages ?: 1
+        val hasReadToday = todayPages >= goal.coerceAtLeast(1)
         val members = dao.getMembersForCircleDirect(circleId)
         val me = members.firstOrNull { it.isCurrentUser }
         if (me == null) {
@@ -612,7 +621,7 @@ class StreakRepository(private val dao: StreakDao) {
                     currentStreakDays = streak.currentStreakDays,
                     pagesReadToday = todayPages,
                     hasCompletedToday = hasReadToday,
-                    lastCompletedDate = if (hasReadToday) today else "",
+                    lastCompletedDate = if (todayPages > 0) today else "",
                     isHost = false,
                     isCurrentUser = true
                 )
@@ -622,7 +631,7 @@ class StreakRepository(private val dao: StreakDao) {
                 me.copy(
                     pagesReadToday = todayPages,
                     hasCompletedToday = hasReadToday,
-                    lastCompletedDate = if (hasReadToday) today else me.lastCompletedDate
+                    lastCompletedDate = if (todayPages > 0) today else me.lastCompletedDate
                 )
             )
         }
@@ -654,7 +663,7 @@ class StreakRepository(private val dao: StreakDao) {
             .forEach { circle ->
                 val me = dao.getMembersForCircleDirect(circle.id).firstOrNull { it.isCurrentUser }
                 if (me?.isHost == true) {
-                    CircleCloudSync.publishCircleIfMissing(circle.roomPasscode, circle.name, circle.colorIndex)
+                    CircleCloudSync.publishCircleIfMissing(circle.roomPasscode, circle.name, circle.colorIndex, circle.dailyPages)
                 }
                 pushMyCircleEntry(circle)
             }
@@ -686,6 +695,7 @@ class StreakRepository(private val dao: StreakDao) {
             circle.copy(
                 name = snapshot.name,
                 colorIndex = snapshot.colorIndex,
+                dailyPages = snapshot.dailyPages,
                 hostName = snapshot.members.firstOrNull { it.isHost }?.name ?: circle.hostName,
                 collectiveStreakDays = maxOf(snapshot.collectiveStreakDays, if (circle.lastEvaluatedDate == snapshot.lastEvaluatedDate) circle.collectiveStreakDays else 0),
                 lastEvaluatedDate = snapshot.lastEvaluatedDate.ifBlank { circle.lastEvaluatedDate }
@@ -725,7 +735,8 @@ class StreakRepository(private val dao: StreakDao) {
                 memberName = r.name,
                 currentStreakDays = r.currentStreakDays,
                 pagesReadToday = if (isToday) r.pagesReadToday else 0,
-                hasCompletedToday = isToday && r.hasCompletedToday,
+                // Judged against this circle's goal, so every phone agrees on who is done.
+                hasCompletedToday = isToday && r.pagesReadToday >= snapshot.dailyPages,
                 lastCompletedDate = r.lastCompletedDate,
                 lastNudgedTimestamp = r.lastNudgedAt,
                 isHost = r.isHost,
@@ -749,6 +760,30 @@ class StreakRepository(private val dao: StreakDao) {
         val sent = circle.isOnline && docId != null && CircleCloudSync.nudge(circle.roomPasscode, docId, myName)
         if (sent) dao.updateMember(member.copy(lastNudgedTimestamp = System.currentTimeMillis()))
         return sent
+    }
+
+    /**
+     * Creator changes how many pages a day count as done. Updates this user's own "done today"
+     * straight away. Returns false if the cloud couldn't be updated (the local copy still changes).
+     */
+    suspend fun setCircleDailyPages(circleId: Long, dailyPages: Int): Boolean {
+        val circle = dao.getCircleByIdDirect(circleId) ?: return false
+        val goal = dailyPages.coerceIn(CircleCloudSync.MIN_DAILY_PAGES, CircleCloudSync.MAX_DAILY_PAGES)
+        val members = dao.getMembersForCircleDirect(circleId)
+        val me = members.firstOrNull { it.isCurrentUser }
+        if (circle.isOnline && me?.isHost != true) return false
+        val updated = circle.copy(dailyPages = goal)
+        dao.updateCircle(updated)
+        val today = getTodayKey()
+        members.forEach { m ->
+            val pagesToday = if (m.lastCompletedDate == today) m.pagesReadToday else 0
+            val done = pagesToday >= goal
+            if (m.hasCompletedToday != done) dao.updateMember(m.copy(hasCompletedToday = done))
+        }
+        if (!circle.isOnline) return true
+        val ok = CircleCloudSync.updateDailyPages(circle.roomPasscode, goal)
+        pushMyCircleEntry(updated)
+        return ok
     }
 
     /** Host deletes the circle for everyone; a member just leaves it. Local copy is removed either way. */

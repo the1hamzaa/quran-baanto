@@ -263,6 +263,26 @@ class RepositoryIntegrationTest {
     }
 
     @Test
+    fun circleMemberIsDoneOnlyOnceTheCircleDailyGoalIsReached() = runTest {
+        val circleId = streakRepo.createStreakCircle(name = "Fajr", hostName = "Zaid", dailyPages = 2)
+
+        streakRepo.recordAyahRecitation(surahNumber = 2, ayahNumber = 1, paraNumber = 1, surahName = "Al-Baqarah")
+        var me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertEquals(1, me.pagesReadToday)
+        assertFalse(me.hasCompletedToday)
+
+        streakRepo.recordAyahRecitation(surahNumber = 3, ayahNumber = 1, paraNumber = 3, surahName = "Ali 'Imran")
+        me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertTrue(me.hasCompletedToday)
+
+        // Creator raises the goal: no longer done until more pages are read.
+        streakRepo.setCircleDailyPages(circleId, 5)
+        me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertFalse(me.hasCompletedToday)
+        assertEquals(5, db.streakDao().getCircleByIdDirect(circleId)!!.dailyPages)
+    }
+
+    @Test
     fun maybeLaterDeclinesStreakAndReadingPagesDoesNotForceStartStreak() = runTest {
         streakRepo.dismissStreakOnboarding()
         val declined = streakRepo.streakFlow.first()!!

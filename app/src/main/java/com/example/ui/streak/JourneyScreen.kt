@@ -198,12 +198,13 @@ fun JourneyScreen(
             ProgressSubScreen.CreateCircle -> {
                 CreateCircleScreen(
                     generatePasscode = { name -> streakViewModel.generateCirclePasscode(name) },
-                    onCreateCircle = { name, colorIndex, passcode -> withName { creatorName ->
+                    onCreateCircle = { name, colorIndex, passcode, dailyPages -> withName { creatorName ->
                         streakViewModel.createStreakCircle(
                             name = name,
                             creatorName = creatorName,
                             colorIndex = colorIndex,
-                            customPasscode = passcode
+                            customPasscode = passcode,
+                            dailyPages = dailyPages
                         ) { created ->
                             subScreen = ProgressSubScreen.CircleDetail(created.id)
                         }
@@ -266,7 +267,8 @@ fun JourneyScreen(
                         onDeleteCircle = {
                             streakViewModel.deleteCircle(targetCircle.id)
                             subScreen = ProgressSubScreen.None
-                        }
+                        },
+                        onChangeGoal = { pages -> streakViewModel.setCircleDailyPages(targetCircle.id, pages) }
                     )
                 }
             }

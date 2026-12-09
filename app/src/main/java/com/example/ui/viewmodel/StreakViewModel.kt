@@ -285,13 +285,28 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         creatorName: String,
         colorIndex: Int = 0,
         customPasscode: String? = null,
+        dailyPages: Int = 1,
         onCreated: (StreakCircleEntity) -> Unit
     ) {
         viewModelScope.launch {
-            val circleId = streakRepository.createStreakCircle(name, creatorName, colorIndex, customPasscode)
+            val circleId = streakRepository.createStreakCircle(name, creatorName, colorIndex, customPasscode, dailyPages)
             val circle = streakDao.getCircleByIdDirect(circleId)
             if (circle != null) {
                 onCreated(circle)
+            }
+        }
+    }
+
+    /** Creator changes the circle's daily page goal. */
+    fun setCircleDailyPages(circleId: Long, dailyPages: Int) {
+        viewModelScope.launch {
+            val ok = streakRepository.setCircleDailyPages(circleId, dailyPages)
+            if (!ok) {
+                android.widget.Toast.makeText(
+                    getApplication(),
+                    "Saved on this phone. It'll reach the circle when you're back online.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }

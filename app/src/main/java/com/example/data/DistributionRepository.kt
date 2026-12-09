@@ -357,6 +357,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                     isAdmin = dto.isAdmin,
                     remoteDocId = dto.docId,
                     ownedByMe = snapshot.myOwnerHash != null && dto.ownerTokenHash == snapshot.myOwnerHash,
+                    ownerKey = dto.ownerTokenHash.takeIf { it.length == 64 },
                     hasPendingSync = false,
                     lastModifiedTimestamp = now
                 )

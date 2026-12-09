@@ -200,6 +200,18 @@ test('circle: nudges are limited to once an hour and only touch nudge fields', a
   await assertFails(updateDoc(memberRef(OTHER, ownerHash(CIRCLE, MEMBER)), { lastNudgedAt: now(), name: 'x' }));
 });
 
+test('circle: daily page goal is 1-604 and only the host can change it', async () => {
+  const id = sha256('qb_circle_v1:QBC-GOALCIR2');
+  await assertSucceeds(setDoc(doc(db(OTHER), 'circles', id), circle({ hostUidHash: ownerHash(id, OTHER), dailyPages: 5 })));
+  const id2 = sha256('qb_circle_v1:QBC-GOALCIR3');
+  await assertFails(setDoc(doc(db(OTHER), 'circles', id2), circle({ hostUidHash: ownerHash(id2, OTHER), dailyPages: 0 })));
+  await assertFails(setDoc(doc(db(OTHER), 'circles', id2), circle({ hostUidHash: ownerHash(id2, OTHER), dailyPages: 605 })));
+  await assertFails(setDoc(doc(db(OTHER), 'circles', id2), circle({ hostUidHash: ownerHash(id2, OTHER), dailyPages: '2' })));
+  await seedCircle();
+  await assertFails(updateDoc(circleRef(MEMBER), { dailyPages: 2, updatedAt: now() }));
+  await assertSucceeds(updateDoc(circleRef(HOST), { dailyPages: 10, updatedAt: now() }));
+});
+
 test('circle: members bump the shared streak by exactly one per day; only host renames or deletes', async () => {
   await seedCircle();
   await assertFails(updateDoc(circleRef(OTHER), { collectiveStreakDays: 1, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));

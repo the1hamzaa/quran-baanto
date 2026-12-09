@@ -285,7 +285,7 @@ class ScreenshotSweepTest(
     }
 
     @Test fun createCircle() = shoot("16-create-circle") {
-        CreateCircleScreen(generatePasscode = { "QBC-ABCD2345" }, onCreateCircle = { _, _, _ -> }, onBack = {})
+        CreateCircleScreen(generatePasscode = { "QBC-ABCD2345" }, onCreateCircle = { _, _, _, _ -> }, onBack = {})
     }
 
     @Test fun joinCircle() = shoot("17-join-circle") {

@@ -77,7 +77,10 @@ data class ParticipantEntity(
     val remoteDocId: String? = null,
     // True when this phone claimed the slot (for itself or for a guest). In online rooms this comes
     // from the server's owner hash, so it never depends on names. Only owned slots can be ticked.
-    @ColumnInfo(defaultValue = "0") val ownedByMe: Boolean = true
+    @ColumnInfo(defaultValue = "0") val ownedByMe: Boolean = true,
+    // Online rooms: the server's owner hash for this slot. Slots with the same key belong to the
+    // same person, whatever names they were given. Null for local rooms.
+    val ownerKey: String? = null
 ) {
     val isGuest: Boolean
         get() = isGuestEntry
