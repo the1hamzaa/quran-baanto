@@ -922,6 +922,50 @@ private fun OneTimeFilterTab(
 // ONLINE MONTHLY KHATM
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** One line under "YOUR PARA" explaining whether this month can be ticked, with a way back. */
+@Composable
+private fun MonthGateNote(
+    activeState: com.example.ui.viewmodel.ActiveDistributionUiState,
+    isCurrentMonth: Boolean,
+    openMonthName: String,
+    onGoToOpen: () -> Unit
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    val message = when {
+        activeState.isFutureMonth ->
+            "View only. This month opens once everyone finishes $openMonthName."
+        activeState.isFinishedMonth -> "Everyone finished this month. View only."
+        activeState.openYear != null && !isCurrentMonth ->
+            "Still open: the next month opens once everyone finishes this one."
+        else -> null
+    } ?: return
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("month_gate_note"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = message,
+            fontFamily = InterFontFamily,
+            fontSize = 12.5.sp,
+            color = colors.onSurfaceVariant
+        )
+        if (!activeState.isOpenMonth && openMonthName.isNotEmpty()) {
+            Text(
+                text = "Go to $openMonthName",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = colors.pineText,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier
+                    .clickable(onClick = onGoToOpen)
+                    .padding(vertical = 4.dp)
+                    .testTag("go_to_open_month")
+            )
+        }
+    }
+}
+
 @Composable
 private fun OnlineMonthlyContent(
     dist: DistributionEntity,
@@ -943,6 +987,23 @@ private fun OnlineMonthlyContent(
     val currentCal = remember { Calendar.getInstance() }
     val isCurrentMonth = activeState.selectedYear == currentCal.get(Calendar.YEAR) &&
         activeState.selectedMonth == (currentCal.get(Calendar.MONTH) + 1)
+
+    // Open the room on the month people can tick (the earliest one not finished by everyone).
+    LaunchedEffect(dist.id, activeState.openYear, activeState.openMonth, participants.isNotEmpty()) {
+        val oy = activeState.openYear
+        val om = activeState.openMonth
+        if (oy != null && om != null && participants.isNotEmpty()) {
+            distributionViewModel.jumpToOpenMonthOnce(dist.id, oy, om)
+        }
+    }
+    val openMonthName = remember(activeState.openYear, activeState.openMonth) {
+        val oy = activeState.openYear
+        val om = activeState.openMonth
+        if (oy != null && om != null) {
+            val info = com.example.util.HijriDateUtils.getMonthInfo(oy, om)
+            "${info.gregorianMonthName} ${info.gregorianYear}"
+        } else ""
+    }
 
     // User's participant entries & assignments for the active month
     val userParticipants = remember(participants, savedProfileName, dist) {
@@ -993,12 +1054,13 @@ private fun OnlineMonthlyContent(
         ) {
             IconButton(
                 onClick = { distributionViewModel.navigateMonth(-1) },
+                enabled = !activeState.isAtFirstMonth,
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ChevronLeft,
                     contentDescription = "Previous Month",
-                    tint = colors.text
+                    tint = if (activeState.isAtFirstMonth) colors.text.copy(alpha = 0.25f) else colors.text
                 )
             }
 
@@ -1011,8 +1073,13 @@ private fun OnlineMonthlyContent(
                     color = colors.text
                 )
                 Text(
-                    text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear} AH" +
-                        if (isCurrentMonth) " · Current" else "",
+                    text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear} AH" + when {
+                        activeState.isFinishedMonth -> " · Finished"
+                        activeState.isFutureMonth -> " · Preview"
+                        isCurrentMonth -> " · Current"
+                        activeState.openYear != null -> " · Still open"
+                        else -> ""
+                    },
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
                     color = colors.onSurfaceVariant
@@ -1137,6 +1204,17 @@ private fun OnlineMonthlyContent(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
+                MonthGateNote(
+                    activeState = activeState,
+                    isCurrentMonth = isCurrentMonth,
+                    openMonthName = openMonthName,
+                    onGoToOpen = {
+                        val oy = activeState.openYear
+                        val om = activeState.openMonth
+                        if (oy != null && om != null) distributionViewModel.showMonth(oy, om)
+                    }
+                )
+
                 myParaRows.forEach { (para, assignment, slot) ->
                     val read = slot?.isParaDoneForMonth(activeState.selectedYear, activeState.selectedMonth, para) == true
                     Row(
@@ -1167,7 +1245,22 @@ private fun OnlineMonthlyContent(
                                     .testTag("open_para_$para")
                             )
                         }
-                        Button(
+                        if (!activeState.isOpenMonth) {
+                            // View-only month: show where things stand, no ticking.
+                            Text(
+                                text = when {
+                                    read -> "Read ✓"
+                                    activeState.isFutureMonth -> "Not open yet"
+                                    else -> "Not read"
+                                },
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = if (read) colors.pineText else colors.onSurfaceVariant,
+                                maxLines = 1,
+                                modifier = Modifier.testTag("para_status_$para")
+                            )
+                        } else Button(
                             onClick = {
                                 if (slot != null) {
                                     distributionViewModel.toggleMonthlyParaCompletion(
@@ -2146,12 +2239,13 @@ private fun LocalRoomView(
                     ) {
                         IconButton(
                             onClick = { distributionViewModel.navigateMonth(-1) },
+                            enabled = !activeState.isAtFirstMonth,
                             modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ChevronLeft,
                                 contentDescription = "Previous Month",
-                                tint = colors.text
+                                tint = if (activeState.isAtFirstMonth) colors.text.copy(alpha = 0.25f) else colors.text
                             )
                         }
 

@@ -43,8 +43,33 @@ data class ActiveDistributionUiState(
     val selectedYear: Int = Calendar.getInstance().get(Calendar.YEAR),
     val selectedMonth: Int = Calendar.getInstance().get(Calendar.MONTH) + 1, // 1..12
     val assignments: List<ParaAssignment> = emptyList(),
-    val nextMonthAssignments: List<ParaAssignment> = emptyList()
+    val nextMonthAssignments: List<ParaAssignment> = emptyList(),
+    /**
+     * Online monthly rooms: the month people can tick now (see [com.example.domain.MonthGate]).
+     * Null when the room isn't gated (local rooms, one-time and amal rooms).
+     */
+    val openYear: Int? = null,
+    val openMonth: Int? = null
 ) {
+    private val selectedIndex: Int get() = com.example.domain.MonthGate.index(selectedYear, selectedMonth)
+    private val openIndex: Int? get() =
+        if (openYear != null && openMonth != null) com.example.domain.MonthGate.index(openYear, openMonth) else null
+
+    /** Ticking is allowed in this month (always true for rooms that aren't gated). */
+    val isOpenMonth: Boolean get() = openIndex == null || openIndex == selectedIndex
+
+    /** A later month than the open one: a view-only preview. */
+    val isFutureMonth: Boolean get() = openIndex?.let { selectedIndex > it } ?: false
+
+    /** An earlier month than the open one: finished by everyone, view-only. */
+    val isFinishedMonth: Boolean get() = openIndex?.let { selectedIndex < it } ?: false
+
+    /** Months before the room started can't be shown. */
+    val isAtFirstMonth: Boolean
+        get() = distribution?.let {
+            selectedIndex <= com.example.domain.MonthGate.index(it.startYear, it.startMonth)
+        } ?: false
+
     val isAmal: Boolean
         get() = distribution?.type == DistributionType.AMAL
 
@@ -363,8 +388,19 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         _reopenedRoomPasscode.value = null
     }
 
+    /** Room that should jump to its open month once its data has loaded. */
+    private var pendingOpenMonthJump: Long? = null
+
+    /** Opens the room on its open month the first time it's shown after selecting it. */
+    fun jumpToOpenMonthOnce(distributionId: Long, year: Int, month: Int) {
+        if (pendingOpenMonthJump != distributionId) return
+        pendingOpenMonthJump = null
+        showMonth(year, month)
+    }
+
     fun selectDistribution(id: Long?) {
         _selectedDistributionId.value = id
+        pendingOpenMonthJump = id
         if (id != null) {
             _selectedYear.value = Calendar.getInstance().get(Calendar.YEAR)
             _selectedMonth.value = Calendar.getInstance().get(Calendar.MONTH) + 1
@@ -372,20 +408,20 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun navigateMonth(delta: Int) {
-        var newMonth = _selectedMonth.value + delta
-        var newYear = _selectedYear.value
-
-        while (newMonth > 12) {
-            newMonth -= 12
-            newYear += 1
+        var target = com.example.domain.MonthGate.index(_selectedYear.value, _selectedMonth.value) + delta
+        // Nothing to show before the room was created.
+        activeDistributionState.value.distribution?.let { dist ->
+            target = maxOf(target, com.example.domain.MonthGate.index(dist.startYear, dist.startMonth))
         }
-        while (newMonth < 1) {
-            newMonth += 12
-            newYear -= 1
-        }
+        val (y, m) = com.example.domain.MonthGate.fromIndex(target)
+        _selectedYear.value = y
+        _selectedMonth.value = m
+    }
 
-        _selectedMonth.value = newMonth
-        _selectedYear.value = newYear
+    /** Jumps to a month, e.g. the room's open month when it's opened. */
+    fun showMonth(year: Int, month: Int) {
+        _selectedYear.value = year
+        _selectedMonth.value = month.coerceIn(1, 12)
     }
 
     fun resetToCurrentMonth() {
@@ -490,6 +526,25 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                             )
                         } else emptyList()
 
+                        val open = if (dist.isOnline && allocs.isNotEmpty()) {
+                            val now = Calendar.getInstance()
+                            com.example.domain.MonthGate.openMonth(
+                                startYear = dist.startYear,
+                                startMonth = dist.startMonth,
+                                nowYear = now.get(Calendar.YEAR),
+                                nowMonth = now.get(Calendar.MONTH) + 1,
+                                participants = participants
+                            ) { y, m ->
+                                RotationEngine.calculateAssignments(
+                                    participants = allocs,
+                                    startYear = dist.startYear,
+                                    startMonth = dist.startMonth,
+                                    targetYear = y,
+                                    targetMonth = m
+                                )
+                            }
+                        } else null
+
                         val (nextYear, nextMonth) = if (month >= 12) (year + 1) to 1 else year to (month + 1)
                         val nextMonthAssignments = if (allocs.isNotEmpty()) {
                             RotationEngine.calculateAssignments(
@@ -507,7 +562,9 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                             selectedYear = year,
                             selectedMonth = month,
                             assignments = assignments,
-                            nextMonthAssignments = nextMonthAssignments
+                            nextMonthAssignments = nextMonthAssignments,
+                            openYear = open?.first,
+                            openMonth = open?.second
                         )
                     }
                 }
@@ -716,6 +773,8 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     fun toggleMonthlyParaCompletion(distributionId: Long, participantId: Long, para: Int, monthParas: List<Int>) {
         viewModelScope.launch {
             val dist = activeDistributionState.value.distribution ?: return@launch
+            // Only the open month can be ticked; others are view-only.
+            if (!activeDistributionState.value.isOpenMonth) return@launch
             val result = repository.toggleMonthlyParaCompletion(
                 distributionId = distributionId,
                 participantId = participantId,
@@ -738,6 +797,7 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     ) {
         viewModelScope.launch {
             val dist = activeDistributionState.value.distribution ?: return@launch
+            if (dist.type == DistributionType.KHATM && !activeDistributionState.value.isOpenMonth) return@launch
             val year = _selectedYear.value
             val month = _selectedMonth.value
 
