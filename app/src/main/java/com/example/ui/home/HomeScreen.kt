@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -210,11 +211,13 @@ fun HomeScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Upper Content Area
+            // Upper Content Area. Scrolls when large text makes it taller than the space above
+            // the distributions card, so nothing gets hidden behind the card.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
             ) {
                 // Top Header Row: "CONTINUE" and 44dp Settings Button
                 Row(
