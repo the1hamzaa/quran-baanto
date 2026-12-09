@@ -44,6 +44,8 @@ private sealed interface ProgressSubScreen {
 fun JourneyScreen(
     streakViewModel: StreakViewModel,
     currentBookmarkPage: Int = 1,
+    // Where the reader last was, anywhere in the Quran (null: never read yet -> Al-Fatihah).
+    lastRead: com.example.data.quran.LastReadBookmark? = null,
     onContinueReading: (paraNum: Int, surahNum: Int?, ayahNum: Int?) -> Unit,
     onOpenSurahReader: (surahNum: Int) -> Unit = { onContinueReading(1, it, 1) },
     onDismissOnboarding: () -> Unit = {},
@@ -94,14 +96,13 @@ fun JourneyScreen(
     }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
 
+    // "Read now" and "Continue": exactly where the reader stopped, or Al-Fatihah if never.
     val openReaderAtLastPosition: () -> Unit = {
-        val lastPara = streak?.lastReadPara
-        if (lastPara != null && lastPara > 0) {
-            onContinueReading(
-                lastPara,
-                streak?.lastReadSurah?.takeIf { it > 0 },
-                streak?.lastReadAyah?.takeIf { it > 0 }
-            )
+        val bm = lastRead
+        if (bm != null && bm.surahNumber > 0) {
+            val para = if (bm.mode == com.example.data.quran.ReadMode.PARA) bm.id
+                else com.example.data.quran.QuranPageMapper.getJuzForPage(currentBookmarkPage)
+            onContinueReading(para.coerceIn(1, 30), bm.surahNumber, bm.ayahNumber.coerceAtLeast(1))
         } else {
             onContinueReading(1, 1, 1)
         }

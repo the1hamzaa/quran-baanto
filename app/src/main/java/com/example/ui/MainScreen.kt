@@ -327,6 +327,7 @@ fun MainScreen() {
                     JourneyScreen(
                         streakViewModel = streakViewModel,
                         currentBookmarkPage = bookmarkPage,
+                        lastRead = lastBookmark,
                         onContinueReading = { paraNum, surahNum, ayahNum ->
                             quranViewModel.selectPara(
                                 paraNumber = paraNum,
