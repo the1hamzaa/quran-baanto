@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 14,
-    "identityHash": "d105cf5feadbd4ab17806ff952640182",
+    "identityHash": "6664dbeaf0b31dddc69ce5e9b23b95f1",
     "entities": [
       {
         "tableName": "distributions",
@@ -272,7 +272,7 @@
       },
       {
         "tableName": "streaks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `isOptedIn` INTEGER NOT NULL, `hasDismissedStreakOnboarding` INTEGER NOT NULL, `currentStreakDays` INTEGER NOT NULL, `longestStreakDays` INTEGER NOT NULL, `lastCompletedDate` TEXT NOT NULL, `consecutiveMissedDays` INTEGER NOT NULL, `lastFreezeShieldUsedDate` TEXT NOT NULL, `availableFreezeShields` INTEGER NOT NULL, `pendingAdViewsForNextShield` INTEGER NOT NULL, `lastReadSurah` INTEGER, `lastReadAyah` INTEGER, `lastReadPara` INTEGER, `lastReadSurahName` TEXT, `lastReadTimestamp` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `isOptedIn` INTEGER NOT NULL, `hasDismissedStreakOnboarding` INTEGER NOT NULL, `currentStreakDays` INTEGER NOT NULL, `longestStreakDays` INTEGER NOT NULL, `lastCompletedDate` TEXT NOT NULL, `consecutiveMissedDays` INTEGER NOT NULL, `lastFreezeShieldUsedDate` TEXT NOT NULL, `availableFreezeShields` INTEGER NOT NULL, `pendingAdViewsForNextShield` INTEGER NOT NULL, `lastReadSurah` INTEGER, `lastReadAyah` INTEGER, `lastReadPara` INTEGER, `lastReadSurahName` TEXT, `lastReadTimestamp` INTEGER NOT NULL, `lastFreeFreezeMonth` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -359,6 +359,13 @@
             "columnName": "lastReadTimestamp",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "lastFreeFreezeMonth",
+            "columnName": "lastFreeFreezeMonth",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           }
         ],
         "primaryKey": {
@@ -741,7 +748,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd105cf5feadbd4ab17806ff952640182')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6664dbeaf0b31dddc69ce5e9b23b95f1')"
     ]
   }
 }
