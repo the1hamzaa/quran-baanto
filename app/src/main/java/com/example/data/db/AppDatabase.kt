@@ -62,11 +62,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        /** v13 -> v14: daily page goal for circles; owner key so the admin groups slots by person. */
+        /**
+         * v13 -> v14: daily page goal for circles; owner key so the admin groups slots by person;
+         * the month of the last free streak freeze.
+         */
         val MIGRATION_13_14 = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE streak_circles ADD COLUMN dailyPages INTEGER NOT NULL DEFAULT 1")
                 db.execSQL("ALTER TABLE participants ADD COLUMN ownerKey TEXT")
+                db.execSQL("ALTER TABLE streaks ADD COLUMN lastFreeFreezeMonth TEXT NOT NULL DEFAULT ''")
             }
         }
 

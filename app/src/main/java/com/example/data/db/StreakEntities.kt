@@ -31,7 +31,9 @@ data class StreakEntity(
     val lastReadAyah: Int? = null,
     val lastReadPara: Int? = null,
     val lastReadSurahName: String? = null,
-    val lastReadTimestamp: Long = 0L
+    val lastReadTimestamp: Long = 0L,
+    // "YYYY-MM" of the last free freeze given when no ad could be shown (one a month).
+    @ColumnInfo(defaultValue = "''") val lastFreeFreezeMonth: String = ""
 )
 
 @Entity(tableName = "reading_plans")

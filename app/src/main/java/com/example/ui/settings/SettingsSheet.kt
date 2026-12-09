@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -201,13 +202,13 @@ fun SettingsSheet(
                                 fontFamily = InterFontFamily,
                                 fontSize = 13.sp,
                                 color = colors.mutedText,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
-                    // Version pill "v4.0" in gold / champagne
+                    // Version pill (the real app version) in gold / champagne
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -215,10 +216,12 @@ fun SettingsSheet(
                             .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "v4.0",
+                            text = "v${com.example.BuildConfig.VERSION_NAME}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
                             color = Color(0xFF1B1B19)
                         )
                     }
@@ -243,7 +246,7 @@ fun SettingsSheet(
                             fontWeight = FontWeight.Normal,
                             fontSize = 21.sp,
                             color = colors.text,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -274,15 +277,16 @@ fun SettingsSheet(
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = colors.mutedText,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    // Full-width pill with a wine outline for Delete Cloud Profile (strictly 1 line)
+                    // Full-width pill with a wine outline for Delete Cloud Profile. Wraps on large text
+                    // instead of being cut off.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .heightIn(min = 46.dp)
                             .clip(CircleShape)
                             .border(1.4.dp, colors.wine, CircleShape)
                             .clickable(
@@ -300,9 +304,8 @@ fun SettingsSheet(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             color = colors.wineText,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 14.dp)
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
                         )
                     }
 
@@ -993,7 +996,7 @@ private fun ThemeArchPreview(
 }
 
 /**
- * Top right decorative soft neutral bubble cropped by corner with v4.0 pill
+ * Top right decorative soft neutral bubble cropped by corner with the version pill
  */
 @Composable
 private fun TopRightSettingsBubble(isDark: Boolean) {

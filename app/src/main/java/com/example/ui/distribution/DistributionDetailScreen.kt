@@ -675,7 +675,7 @@ private fun OnlineOneTimeContent(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                                 color = colors.text,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
@@ -1331,6 +1331,40 @@ private fun OnlineMonthlyContent(
                     fontFamily = InterFontFamily,
                     fontSize = 12.5.sp,
                     color = colors.onSurfaceVariant
+                )
+            }
+        }
+
+        // Everyone's paras this month (read-only)
+        // Hidden for later months: those only preview your own paras.
+        if (assignments.isNotEmpty() && !activeState.isFutureMonth) {
+            var showEveryone by remember { mutableStateOf(false) }
+            Button(
+                onClick = { showEveryone = true },
+                shape = CircleShape,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
+                border = androidx.compose.foundation.BorderStroke(1.2.dp, colors.gold),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("see_everyone_paras")
+            ) {
+                Text(
+                    text = "See everyone's paras",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            }
+            if (showEveryone) {
+                EveryoneParasDialog(
+                    monthTitle = "${dateInfo.gregorianMonthName} ${dateInfo.gregorianYear}",
+                    participants = participants,
+                    assignments = assignments,
+                    year = activeState.selectedYear,
+                    month = activeState.selectedMonth,
+                    isMine = { it.id in userIds },
+                    onDismiss = { showEveryone = false }
                 )
             }
         }

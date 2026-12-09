@@ -246,7 +246,10 @@ object ServerSupportAdManager {
     fun showRewardedAd(
         activity: Activity,
         onUserEarnedReward: (Boolean) -> Unit,
-        onAdDismissed: () -> Unit = {}
+        onAdDismissed: () -> Unit = {},
+        // Called instead of granting the reward when no ad could be shown. Without it, the old
+        // behaviour stays: the reward is granted anyway.
+        onNoAdAvailable: (() -> Unit)? = null
     ) {
         val ad = takeCachedAd(preferRoom = false)
         if (ad != null) {
@@ -260,8 +263,12 @@ object ServerSupportAdManager {
 
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
                     preloadAd(activity)
-                    // Grant reward on display failure so user is never penalized
-                    onUserEarnedReward(true)
+                    if (onNoAdAvailable != null) {
+                        onNoAdAvailable()
+                    } else {
+                        // Grant reward on display failure so user is never penalized
+                        onUserEarnedReward(true)
+                    }
                     onAdDismissed()
                 }
             }
@@ -270,8 +277,12 @@ object ServerSupportAdManager {
             }
         } else {
             preloadAd(activity)
-            // If ad is buffering or in unit tests, grant reward so flow continues seamlessly
-            onUserEarnedReward(true)
+            if (onNoAdAvailable != null) {
+                onNoAdAvailable()
+            } else {
+                // If ad is buffering or in unit tests, grant reward so flow continues seamlessly
+                onUserEarnedReward(true)
+            }
             onAdDismissed()
         }
     }

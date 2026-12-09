@@ -1,6 +1,8 @@
 package com.example.domain
 
+import com.example.data.db.DistributionEntity
 import com.example.data.db.ParticipantEntity
+import java.util.Calendar
 
 /**
  * Monthly khatm rooms move on together: the next month only opens once everyone has finished
@@ -68,5 +70,54 @@ object MonthGate {
             if (!isMonthFinished(y, m, participants, assignmentsFor(y, m))) return y to m
         }
         return fromIndex(cap)
+    }
+
+    /** The month a room is on and which paras (1..30) are read in it. */
+    data class MonthProgress(val year: Int, val month: Int, val doneParas: Set<Int>)
+
+    fun allocations(participants: List<ParticipantEntity>): List<ParticipantAllocation> =
+        participants.map {
+            ParticipantAllocation(
+                id = it.id,
+                name = it.name,
+                count = it.allocatedCount,
+                displayOrder = it.specificParaNumber ?: it.displayOrder,
+                specificParas = if (it.specificParaNumber != null) listOf(it.specificParaNumber) else emptyList()
+            )
+        }
+
+    fun doneParas(
+        year: Int,
+        month: Int,
+        participants: List<ParticipantEntity>,
+        assignments: List<ParaAssignment>
+    ): Set<Int> {
+        val byId = participants.associateBy { it.id }
+        return assignments.flatMap { a ->
+            val p = byId[a.participantId] ?: return@flatMap emptyList()
+            a.assignedParas.filter { p.isParaDoneForMonth(year, month, it) }
+        }.toSet()
+    }
+
+    /**
+     * Monthly room progress for lists and the home card: the open month for online rooms,
+     * this calendar month for local ones.
+     */
+    fun currentProgress(
+        dist: DistributionEntity,
+        participants: List<ParticipantEntity>,
+        now: Calendar = Calendar.getInstance()
+    ): MonthProgress {
+        val nowY = now.get(Calendar.YEAR)
+        val nowM = now.get(Calendar.MONTH) + 1
+        val allocs = allocations(participants)
+        if (allocs.isEmpty()) return MonthProgress(nowY, nowM, emptySet())
+        val assignmentsFor = { y: Int, m: Int ->
+            RotationEngine.calculateAssignments(allocs, dist.startYear, dist.startMonth, y, m)
+        }
+        val (y, m) = if (dist.isOnline) {
+            openMonth(dist.startYear, dist.startMonth, nowY, nowM, participants, assignmentsFor)
+        } else nowY to nowM
+        return MonthProgress(y, m, doneParas(y, m, participants, assignmentsFor(y, m)))
     }
 }

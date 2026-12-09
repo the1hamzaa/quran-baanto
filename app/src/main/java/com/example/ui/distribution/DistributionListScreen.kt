@@ -406,10 +406,15 @@ private fun DistributionRowItem(
                     )
                 }
                 DistributionType.KHATM -> {
+                    // This month's read paras (the open month in online rooms).
+                    val done = remember(distribution, participants) {
+                        com.example.domain.MonthGate.currentProgress(distribution, participants).doneParas
+                    }
                     BeadedCircleVector(
                         modifier = Modifier.size(54.dp),
                         totalBeads = 30,
-                        completedBeads = participants.count { it.isCompleted },
+                        completedBeads = done.size,
+                        completedIndices = done.map { it - 1 }.toSet(),
                         goldColor = colors.gold,
                         pineColor = colors.pine
                     )
@@ -433,8 +438,9 @@ private fun DistributionRowItem(
                 fontWeight = FontWeight.Normal,
                 fontSize = 22.sp,
                 letterSpacing = (-0.2).sp,
+                lineHeight = 27.sp,
                 color = colors.text,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 

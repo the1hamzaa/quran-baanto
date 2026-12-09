@@ -104,6 +104,7 @@ fun DistributionAdminScreen(
     val distributions by distributionViewModel.distributions.collectAsState()
     val participantsByDistribution by distributionViewModel.participantsByDistribution.collectAsState()
     val userProfileName by distributionViewModel.userProfileName.collectAsState()
+    val activeState by distributionViewModel.activeDistributionState.collectAsState()
 
     val dist = distributions.firstOrNull { it.id == distributionId }
     val participants = participantsByDistribution[distributionId].orEmpty()
@@ -145,7 +146,7 @@ fun DistributionAdminScreen(
     ) { isConfirmingDelete ->
         if (isConfirmingDelete) {
             val uniqueMemberCount = participants
-                .map { "${it.name.trim().lowercase()}|${it.isGuestEntry}" }
+                .map { adminMemberKey(it) }
                 .distinct()
                 .size
             DeleteRoomScreen(
@@ -162,8 +163,12 @@ fun DistributionAdminScreen(
         } else {
             val passcode = dist.roomPasscode ?: ""
             val currentCal = remember { Calendar.getInstance() }
-            val currentYear = currentCal.get(Calendar.YEAR)
-            val currentMonth = currentCal.get(Calendar.MONTH) + 1
+            // Monthly rooms: the month people are reading now is the open month, which can be
+            // behind the calendar until everyone finishes.
+            val openYear = activeState.openYear.takeIf { activeState.distribution?.id == dist.id }
+            val openMonth = activeState.openMonth.takeIf { activeState.distribution?.id == dist.id }
+            val currentYear = openYear ?: currentCal.get(Calendar.YEAR)
+            val currentMonth = openMonth ?: (currentCal.get(Calendar.MONTH) + 1)
 
             val currentAssignments = remember(dist, participants, currentYear, currentMonth) {
                 if (dist.type == DistributionType.KHATM) {
@@ -183,7 +188,7 @@ fun DistributionAdminScreen(
                 val assignmentsByParticipantId = currentAssignments.associateBy { it.participantId }
                 val linked = linkedMapOf<String, MutableList<ParticipantEntity>>()
                 for (p in participants) {
-                    val key = "${p.name.trim().lowercase()}|${p.isGuestEntry}"
+                    val key = adminMemberKey(p)
                     linked.getOrPut(key) { mutableListOf() }.add(p)
                 }
 
@@ -1009,5 +1014,20 @@ private fun buildGroupReminder(
         append("Assalamu alaikum! A gentle reminder for \"${dist.name}\"$period:\n\n")
         lines.forEach { append(it).append('\n') }
         append("\nJazakAllah khair. Open Quran Baanto to mark yours as read.")
+    }
+}
+
+/**
+ * Which roster entry a slot belongs to. Online slots are grouped by the server's owner key, so
+ * two different people with the same name stay separate; guests one person added for others are
+ * kept apart by name. Local rooms (and slots not synced yet) fall back to the name.
+ */
+internal fun adminMemberKey(p: ParticipantEntity): String {
+    val name = p.name.trim().lowercase()
+    val owner = p.ownerKey
+    return if (owner != null) {
+        if (p.isGuestEntry) "o:$owner|guest|$name" else "o:$owner|self"
+    } else {
+        "$name|${p.isGuestEntry}"
     }
 }

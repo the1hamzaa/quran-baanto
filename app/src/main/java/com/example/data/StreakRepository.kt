@@ -20,6 +20,8 @@ sealed interface FreezeShieldAdResult {
     data class Progress(val adsWatched: Int, val adsNeeded: Int = 3) : FreezeShieldAdResult
     data object ShieldEarned : FreezeShieldAdResult
     data class CooldownActive(val daysRemaining: Long) : FreezeShieldAdResult
+    /** No ad could be shown and this month's free freeze was already given. */
+    data object FreeFreezeUsedThisMonth : FreezeShieldAdResult
 }
 
 class StreakRepository(private val dao: StreakDao) {
@@ -210,6 +212,27 @@ class StreakRepository(private val dao: StreakDao) {
             dao.insertOrUpdateStreak(updated)
             FreezeShieldAdResult.Progress(adsWatched = nextCount, adsNeeded = 3)
         }
+    }
+
+    /**
+     * When no ad can be shown, the user still gets one free freeze a month (instead of a free
+     * freeze every time ads are unavailable).
+     */
+    suspend fun claimFreeMonthlyFreeze(today: LocalDate = LocalDate.now()): FreezeShieldAdResult {
+        val streak = getOrCreateStreak()
+        val cooldownDays = getDaysUntilNextFreezeShieldAvailable(streak.lastFreezeShieldUsedDate)
+        if (cooldownDays > 0) return FreezeShieldAdResult.CooldownActive(cooldownDays)
+        if (streak.availableFreezeShields >= 1) return FreezeShieldAdResult.ShieldEarned
+        val thisMonth = "%04d-%02d".format(today.year, today.monthValue)
+        if (streak.lastFreeFreezeMonth == thisMonth) return FreezeShieldAdResult.FreeFreezeUsedThisMonth
+        dao.insertOrUpdateStreak(
+            streak.copy(
+                availableFreezeShields = 1,
+                pendingAdViewsForNextShield = 0,
+                lastFreeFreezeMonth = thisMonth
+            )
+        )
+        return FreezeShieldAdResult.ShieldEarned
     }
 
     /**

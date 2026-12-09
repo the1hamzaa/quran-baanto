@@ -96,7 +96,10 @@ fun RoomHelpDialog(dist: DistributionEntity, onDismiss: () -> Unit) {
                         Swatch(colors.gold, "Someone else's, not read yet")
                         Heading("Your paras")
                         Line("Each para has its own row: Open takes you to it, Mark read ticks just that para.")
-                        Line("Only you can tick your paras. Use the arrows by the month to see other months.")
+                        Line("Only you can tick your paras.")
+                        Heading("Moving on together")
+                        Line("Next month opens only once everyone has finished this one. Until then you can look at later months but not tick them, and finished months are kept as they were.")
+                        Line("See everyone's paras shows who is reading what this month and how far they've got.")
                     }
                     DistributionType.AMAL -> {
                         Line("The group shares out one big count, like 100,000 Durood. Each person pledges a part and counts what they recite.")

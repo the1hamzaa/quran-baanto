@@ -186,6 +186,7 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                             is FreezeShieldAdResult.Progress -> "Ad watched (${result.adsWatched}/${result.adsNeeded}). Watch ${result.adsNeeded - result.adsWatched} more to unlock a Freeze Pod!"
                             is FreezeShieldAdResult.ShieldEarned -> "Shield Earned! Your 7-day streak protection pod is activated."
                             is FreezeShieldAdResult.CooldownActive -> "Cooldown Active: ${result.daysRemaining} days remaining before next freeze pod."
+                            is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now. Please try again later."
                         }
                         onSuccess(result)
                     }
@@ -193,7 +194,20 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                     _adWatchStatus.value = "Ad skipped or closed before completion."
                 }
             },
-            onAdDismissed = {}
+            onAdDismissed = {},
+            onNoAdAvailable = {
+                // No ad to show: one free freeze a month, not one every time.
+                viewModelScope.launch {
+                    val result = streakRepository.claimFreeMonthlyFreeze()
+                    _adWatchStatus.value = when (result) {
+                        is FreezeShieldAdResult.ShieldEarned -> "No ad available, so here's your free freeze for this month."
+                        is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now, and this month's free freeze is used. Please try again later."
+                        is FreezeShieldAdResult.CooldownActive -> "Cooldown Active: ${result.daysRemaining} days remaining before next freeze pod."
+                        is FreezeShieldAdResult.Progress -> null
+                    }
+                    if (result is FreezeShieldAdResult.FreeFreezeUsedThisMonth) onAdNotReady() else onSuccess(result)
+                }
+            }
         )
     }
 

@@ -283,6 +283,18 @@ class RepositoryIntegrationTest {
     }
 
     @Test
+    fun noAdGivesOnlyOneFreeFreezeAMonth() = runTest {
+        val dec = java.time.LocalDate.of(2026, 12, 9)
+        assertEquals(com.example.data.FreezeShieldAdResult.ShieldEarned, streakRepo.claimFreeMonthlyFreeze(dec))
+        // Use the shield up, then ask again in the same month: no second free one.
+        val s = streakRepo.streakFlow.first()!!
+        db.streakDao().insertOrUpdateStreak(s.copy(availableFreezeShields = 0))
+        assertEquals(com.example.data.FreezeShieldAdResult.FreeFreezeUsedThisMonth, streakRepo.claimFreeMonthlyFreeze(dec.plusDays(3)))
+        // Next month there's a new one.
+        assertEquals(com.example.data.FreezeShieldAdResult.ShieldEarned, streakRepo.claimFreeMonthlyFreeze(java.time.LocalDate.of(2027, 1, 2)))
+    }
+
+    @Test
     fun maybeLaterDeclinesStreakAndReadingPagesDoesNotForceStartStreak() = runTest {
         streakRepo.dismissStreakOnboarding()
         val declined = streakRepo.streakFlow.first()!!

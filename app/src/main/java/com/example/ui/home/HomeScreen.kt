@@ -559,19 +559,19 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 13.sp,
                                     color = Color(0xFFA29F94),
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             } else {
                                 // Clean Distributions Empty State
                                 Text(
-                                    text = "Start a distribution\nwith family & friends.",
+                                    // Wraps naturally next to the circles instead of cutting off.
+                                    text = "Start a distribution with family & friends.",
                                     fontFamily = FrauncesFontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 22.sp,
                                     lineHeight = 28.sp,
-                                    color = Color(0xFFF1EBDD),
-                                    maxLines = 2
+                                    color = Color(0xFFF1EBDD)
                                 )
 
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -582,7 +582,7 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 13.sp,
                                     color = Color(0xFFA29F94),
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -777,10 +777,7 @@ private fun homeProgressLine(
     DistributionType.ONE_TIME_KHATM ->
         "${participants.count { it.isCompleted }} of 30 paras read."
     DistributionType.KHATM -> {
-        val cal = Calendar.getInstance()
-        val year = cal.get(Calendar.YEAR)
-        val month = cal.get(Calendar.MONTH) + 1
-        val done = participants.filter { it.isCompletedForMonth(year, month) }.sumOf { it.allocatedCount }.coerceAtMost(30)
+        val done = com.example.domain.MonthGate.currentProgress(room, participants).doneParas.size
         "$done of 30 paras read this month."
     }
     DistributionType.AMAL -> {
