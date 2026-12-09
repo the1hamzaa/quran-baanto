@@ -62,6 +62,29 @@ fun JourneyScreen(
     val allCircleMembers by streakViewModel.allCircleMembersState.collectAsStateWithLifecycle()
     val userProfileName by streakViewModel.userProfileName.collectAsStateWithLifecycle()
 
+    // Streak freeze: earned by watching ads (one free a month when no ad can be shown).
+    var showFreezeDialog by remember { mutableStateOf(false) }
+    val adWatchStatus by streakViewModel.adWatchStatus.collectAsStateWithLifecycle()
+    if (showFreezeDialog) {
+        StreakFreezeDialog(
+            streak = streak,
+            adStatus = adWatchStatus,
+            onWatchAd = {
+                var c: android.content.Context = context
+                while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+                streakViewModel.watchRewardedAdForFreeze(
+                    activity = c as? android.app.Activity,
+                    onSuccess = { },
+                    onAdNotReady = { }
+                )
+            },
+            onDismiss = {
+                streakViewModel.clearAdStatus()
+                showFreezeDialog = false
+            }
+        )
+    }
+
     // Circles show everyone's name, so creating or joining one needs a name first.
     var pendingNameAction by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val withName: ((String) -> Unit) -> Unit = { action ->
@@ -293,7 +316,8 @@ fun JourneyScreen(
                             },
                             onSelectPage = { targetPage ->
                                 scope.launch { pagerState.animateScrollToPage(targetPage) }
-                            }
+                            },
+                            onOpenFreeze = { showFreezeDialog = true }
                         )
 
                         1 -> PlansPage(

@@ -171,11 +171,22 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (activity == null) {
+            _adWatchStatus.value = "Couldn't open the ad. Please try again."
             onAdNotReady()
             return
         }
 
         _adWatchStatus.value = "Loading ad..."
+        viewModelScope.launch {
+        // Give an ad up to 8 seconds to load before treating it as unavailable.
+        if (!ServerSupportAdManager.hasCachedAd()) {
+            ServerSupportAdManager.preloadAd(activity)
+            var waited = 0L
+            while (!ServerSupportAdManager.hasCachedAd() && waited < 8_000L) {
+                kotlinx.coroutines.delay(250L)
+                waited += 250L
+            }
+        }
         ServerSupportAdManager.showRewardedAd(
             activity = activity,
             onUserEarnedReward = { rewardEarned: Boolean ->
@@ -183,9 +194,9 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                     viewModelScope.launch {
                         val result = streakRepository.recordAdWatchedForFreezeShield()
                         _adWatchStatus.value = when (result) {
-                            is FreezeShieldAdResult.Progress -> "Ad watched (${result.adsWatched}/${result.adsNeeded}). Watch ${result.adsNeeded - result.adsWatched} more to unlock a Freeze Pod!"
-                            is FreezeShieldAdResult.ShieldEarned -> "Shield Earned! Your 7-day streak protection pod is activated."
-                            is FreezeShieldAdResult.CooldownActive -> "Cooldown Active: ${result.daysRemaining} days remaining before next freeze pod."
+                            is FreezeShieldAdResult.Progress -> "Thank you! ${result.adsNeeded - result.adsWatched} more ${if (result.adsNeeded - result.adsWatched == 1) "ad" else "ads"} to earn a freeze."
+                            is FreezeShieldAdResult.ShieldEarned -> "Freeze earned. Your streak is protected if you miss a day."
+                            is FreezeShieldAdResult.CooldownActive -> "A freeze was used recently. You can get another in ${result.daysRemaining} days."
                             is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now. Please try again later."
                         }
                         onSuccess(result)
@@ -202,13 +213,14 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                     _adWatchStatus.value = when (result) {
                         is FreezeShieldAdResult.ShieldEarned -> "No ad available, so here's your free freeze for this month."
                         is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now, and this month's free freeze is used. Please try again later."
-                        is FreezeShieldAdResult.CooldownActive -> "Cooldown Active: ${result.daysRemaining} days remaining before next freeze pod."
+                        is FreezeShieldAdResult.CooldownActive -> "A freeze was used recently. You can get another in ${result.daysRemaining} days."
                         is FreezeShieldAdResult.Progress -> null
                     }
                     if (result is FreezeShieldAdResult.FreeFreezeUsedThisMonth) onAdNotReady() else onSuccess(result)
                 }
             }
         )
+        }
     }
 
     fun clearAdStatus() {

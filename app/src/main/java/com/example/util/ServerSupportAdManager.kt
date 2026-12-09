@@ -71,6 +71,9 @@ object ServerSupportAdManager {
     @Volatile var lastLoadError: String? = null
         private set
 
+    /** True when an ad is loaded and can be shown straight away. */
+    fun hasCachedAd(): Boolean = loadedRoomRewardedAd != null || loadedFreezeRewardedAd != null
+
     /**
      * Preload all Google AdMob Rewarded Ads so they are instantly ready when user prompts occur.
      */
