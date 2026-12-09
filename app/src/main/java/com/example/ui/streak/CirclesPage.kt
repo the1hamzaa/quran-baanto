@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -200,7 +201,7 @@ fun CirclesPage(
                             ) {
                                 extraCircles.forEach { circle ->
                                     val members = membersByCircle[circle.id].orEmpty()
-                                    val doneCount = countDoneMembers(members, todayPagesRead)
+                                    val doneCount = countDoneMembers(members, todayPagesRead, circle.dailyPages)
                                     val palette = resolveCirclePalette(circle.colorIndex, colors)
                                     Row(
                                         modifier = Modifier
@@ -640,7 +641,7 @@ private fun CircleOrbBubble(
     val colors = QuranBaantoDesignSystem.colors
     val palette = resolveCirclePalette(circle.colorIndex, colors)
     val totalCount = members.size.coerceAtLeast(1)
-    val doneCount = countDoneMembers(members, todayPagesRead)
+    val doneCount = countDoneMembers(members, todayPagesRead, circle.dailyPages)
     val statusText = if (isPrimary) "$doneCount of $totalCount read today" else "$doneCount of $totalCount"
     val ringMargin = 8.dp
     val totalSize = diameter + ringMargin * 2
@@ -749,7 +750,8 @@ fun CircleDetailScreen(
     onReadNow: () -> Unit,
     onNudgeMember: (StreakCircleMemberEntity) -> Unit,
     onDeleteCircle: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onChangeGoal: (Int) -> Unit = {}
 ) {
     BackHandler { onBack() }
 
@@ -759,7 +761,10 @@ fun CircleDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     val totalCount = members.size.coerceAtLeast(1)
-    val doneCount = countDoneMembers(members, todayPagesRead)
+    val goal = circle.dailyPages.coerceAtLeast(1)
+    val doneCount = countDoneMembers(members, todayPagesRead, goal)
+    val canEditGoal = !circle.isOnline || members.any { it.isCurrentUser && it.isHost }
+    var showGoalDialog by remember { mutableStateOf(false) }
     val domeColor = if (colors.isDark) colors.pine else Color(0xFF1F3D36)
     val cream = Color(0xFFF1EBDD)
 
@@ -903,7 +908,36 @@ fun CircleDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(34.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Goal: ${pagesLabel(goal)} a day",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = colors.text,
+                        modifier = Modifier.testTag("circle_goal_label")
+                    )
+                    if (canEditGoal) {
+                        Text(
+                            text = "Change",
+                            fontFamily = InterFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            textDecoration = TextDecoration.Underline,
+                            color = colors.pineText,
+                            modifier = Modifier
+                                .clickable { showGoalDialog = true }
+                                .testTag("circle_goal_change")
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(30.dp))
 
                 Text(
                     text = "TODAY",
@@ -931,7 +965,7 @@ fun CircleDetailScreen(
                         } else {
                             member.pagesReadToday
                         }
-                        val hasRead = member.hasCompletedToday || (member.isCurrentUser && todayPagesRead > 0)
+                        val hasRead = member.hasCompletedToday || (member.isCurrentUser && todayPagesRead >= goal)
                         val displayName = if (member.isCurrentUser) {
                             if (member.memberName.equals("You", true)) "You" else "${member.memberName} (You)"
                         } else {
@@ -984,6 +1018,7 @@ fun CircleDetailScreen(
                                         hasRead && effectivePages > 0 ->
                                             "$effectivePages ${if (effectivePages == 1) "page" else "pages"} today"
                                         hasRead -> "Read today"
+                                        effectivePages > 0 -> "$effectivePages of ${pagesLabel(goal)} today"
                                         else -> "Not yet today"
                                     },
                                     fontFamily = InterFontFamily,
@@ -1179,6 +1214,17 @@ fun CircleDetailScreen(
         }
     }
 
+    if (showGoalDialog) {
+        EditCircleGoalDialog(
+            current = goal,
+            onSave = { newGoal ->
+                showGoalDialog = false
+                if (newGoal != goal) onChangeGoal(newGoal)
+            },
+            onDismiss = { showGoalDialog = false }
+        )
+    }
+
     // Leave/Delete Confirmation Dialog
     if (showDeleteConfirm) {
         Dialog(onDismissRequest = { showDeleteConfirm = false }) {
@@ -1256,7 +1302,7 @@ fun CircleDetailScreen(
 @Composable
 fun CreateCircleScreen(
     generatePasscode: (String) -> String,
-    onCreateCircle: (name: String, colorIndex: Int, passcode: String) -> Unit,
+    onCreateCircle: (name: String, colorIndex: Int, passcode: String, dailyPages: Int) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1267,14 +1313,10 @@ fun CreateCircleScreen(
 
     var circleName by remember { mutableStateOf("") }
     var selectedColorIndex by remember { mutableIntStateOf(0) }
+    var dailyPages by remember { mutableIntStateOf(1) }
     var inviteCode by remember { mutableStateOf(generatePasscode("Circle")) }
 
-    val swatchColors = listOf(
-        colors.pine,
-        if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A),
-        colors.gold,
-        if (colors.isDark) Color(0xFF282D33) else colors.softNeutral
-    )
+    val swatchColors = (0 until CIRCLE_COLOUR_COUNT).map { resolveCirclePalette(it, colors).fill }
 
     Box(
         modifier = modifier
@@ -1386,10 +1428,12 @@ fun CreateCircleScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 4 Overlapping Circle Swatches with Gold Active Ring
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy((-8).dp)
+                // Colour swatches, spaced so the gold ring around the chosen one is always visible.
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     swatchColors.forEachIndexed { idx, swatch ->
                         val isSelected = selectedColorIndex == idx
@@ -1406,11 +1450,39 @@ fun CreateCircleScreen(
                                 .padding(4.dp)
                                 .clip(CircleShape)
                                 .background(swatch)
+                                .then(
+                                    if (!isSelected && swatch.luminance() > 0.75f) Modifier.border(1.dp, colors.rules, CircleShape)
+                                    else Modifier
+                                )
                                 .clickable { selectedColorIndex = idx }
                                 .testTag("circle_color_$idx")
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(34.dp))
+
+                Text(
+                    text = "DAILY GOAL",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.2.sp,
+                    color = colors.mutedText
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Pages each member reads a day to count as done. You can change it later.",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    color = colors.mutedText
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                CircleGoalPicker(selected = dailyPages, onSelect = { dailyPages = it })
 
                 Spacer(modifier = Modifier.height(34.dp))
 
@@ -1496,12 +1568,13 @@ fun CreateCircleScreen(
             Box(modifier = Modifier.padding(bottom = 24.dp)) {
                 RightExtendingPillButton(
                     text = "Create circle",
-                    enabled = circleName.trim().isNotEmpty(),
+                    enabled = circleName.trim().isNotEmpty() && dailyPages >= 1,
                     onClick = {
                         onCreateCircle(
                             circleName.trim(),
                             selectedColorIndex,
-                            inviteCode.trim().ifBlank { generatePasscode(circleName) }
+                            inviteCode.trim().ifBlank { generatePasscode(circleName) },
+                            dailyPages
                         )
                     },
                     modifier = Modifier.testTag("confirm_create_circle_button")
@@ -1681,7 +1754,7 @@ fun JoinCircleScreen(
                     val matchedMembers = remember(matchedCircle.id, allMembers) {
                         allMembers.filter { it.circleId == matchedCircle.id }
                     }
-                    val doneCount = countDoneMembers(matchedMembers, todayPagesRead)
+                    val doneCount = countDoneMembers(matchedMembers, todayPagesRead, matchedCircle.dailyPages)
                     val palette = resolveCirclePalette(matchedCircle.colorIndex, colors)
 
                     Text(
@@ -1782,46 +1855,45 @@ private data class CircleBubblePalette(
     val useFullPineRing: Boolean
 )
 
+/** Number of circle colours (must match the colorIndex limit in firestore.rules). */
+internal const val CIRCLE_COLOUR_COUNT = 10
+
 private fun resolveCirclePalette(
     colorIndex: Int,
     colors: com.example.ui.theme.QuranBaantoColors
 ): CircleBubblePalette {
     val cream = Color(0xFFF1EBDD)
-    return when (colorIndex.coerceIn(0, 3)) {
-        0 -> CircleBubblePalette(
-            fill = colors.pine,
-            textColor = cream,
-            subTextColor = cream.copy(alpha = 0.85f),
-            useFullPineRing = false
-        )
-        1 -> CircleBubblePalette(
-            fill = if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A),
-            textColor = cream,
-            subTextColor = cream.copy(alpha = 0.8f),
-            useFullPineRing = false
-        )
-        2 -> CircleBubblePalette(
-            fill = colors.gold,
-            textColor = Color(0xFF1A1A18),
-            subTextColor = Color(0xFF1A1A18).copy(alpha = 0.78f),
-            useFullPineRing = true
-        )
-        else -> CircleBubblePalette(
+    val ink = Color(0xFF1A1A18)
+    fun dark(fill: Color) = CircleBubblePalette(fill, cream, cream.copy(alpha = 0.85f), useFullPineRing = false)
+    fun light(fill: Color) = CircleBubblePalette(fill, ink, ink.copy(alpha = 0.78f), useFullPineRing = true)
+    return when (colorIndex.coerceIn(0, CIRCLE_COLOUR_COUNT - 1)) {
+        0 -> dark(colors.pine)
+        1 -> dark(if (colors.isDark) Color(0xFF424A53) else Color(0xFF1A1C1A))
+        2 -> light(colors.gold)
+        3 -> CircleBubblePalette(
             fill = if (colors.isDark) Color(0xFF282D33) else colors.softNeutral,
             textColor = colors.text,
             subTextColor = colors.mutedText,
             useFullPineRing = false
         )
+        4 -> dark(Color(0xFF642B3A))   // wine
+        5 -> dark(Color(0xFF2F6B5A))   // teal green
+        6 -> dark(Color(0xFF2E4A62))   // deep blue
+        7 -> dark(Color(0xFF4B3A5A))   // plum
+        8 -> dark(Color(0xFF6B5A2E))   // olive
+        else -> light(Color(0xFFD9B8A8)) // rose sand
     }
 }
 
 private fun countDoneMembers(
     members: List<StreakCircleMemberEntity>,
-    todayPagesRead: Int
+    todayPagesRead: Int,
+    dailyPages: Int
 ): Int {
-    if (members.isEmpty()) return if (todayPagesRead > 0) 1 else 0
+    val goal = dailyPages.coerceAtLeast(1)
+    if (members.isEmpty()) return if (todayPagesRead >= goal) 1 else 0
     return members.count { member ->
-        member.hasCompletedToday || (member.isCurrentUser && todayPagesRead > 0)
+        member.hasCompletedToday || (member.isCurrentUser && todayPagesRead >= goal)
     }
 }
 

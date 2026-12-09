@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -201,13 +202,13 @@ fun SettingsSheet(
                                 fontFamily = InterFontFamily,
                                 fontSize = 13.sp,
                                 color = colors.mutedText,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
-                    // Version pill "v4.0" in gold / champagne
+                    // Version pill (the real app version) in gold / champagne
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -215,10 +216,12 @@ fun SettingsSheet(
                             .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "v4.0",
+                            text = "v${com.example.BuildConfig.VERSION_NAME}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
+                            maxLines = 1,
+                            softWrap = false,
                             color = Color(0xFF1B1B19)
                         )
                     }
@@ -243,7 +246,7 @@ fun SettingsSheet(
                             fontWeight = FontWeight.Normal,
                             fontSize = 21.sp,
                             color = colors.text,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -274,15 +277,16 @@ fun SettingsSheet(
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = colors.mutedText,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    // Full-width pill with a wine outline for Delete Cloud Profile (strictly 1 line)
+                    // Full-width pill with a wine outline for Delete Cloud Profile. Wraps on large text
+                    // instead of being cut off.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(46.dp)
+                            .heightIn(min = 46.dp)
                             .clip(CircleShape)
                             .border(1.4.dp, colors.wine, CircleShape)
                             .clickable(
@@ -300,9 +304,8 @@ fun SettingsSheet(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
                             color = colors.wineText,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 14.dp)
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
                         )
                     }
 
@@ -867,14 +870,9 @@ private fun ScriptChoicePill(
 }
 
 /**
- * EXACT ARCH THEME PREVIEW COMPONENT
+ * THEME PREVIEW: a small reader page (ayah line, translation lines, green action) drawn in the
+ * theme's own colours. Selected: pine border and check badge.
  *
- * Built using native RoundedCornerShape(topStartPercent = 50, topEndPercent = 50)
- * to form a perfect architectural arch window matching the screenshots precisely:
- * - Selected: Full pine border around the arch + check badge at top-right.
- * - Unselected: Clean solid arch shape with NO border and NO check badge.
- * - Warm Parchment: Gold sun with 8 rays, dark ink bars, pine pill.
- * - Midnight Slate: Gold crescent moon with stars, cream bars, pine pill.
  */
 @Composable
 private fun ThemeArchPreview(
@@ -886,17 +884,15 @@ private fun ThemeArchPreview(
     modifier: Modifier = Modifier
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    val archBg = if (isLight) Color(0xFFF4EEE2) else Color(0xFF1E232A)
-    val pineBorder = if (colors.isDark) Color(0xFF4B8F7B) else Color(0xFF1F3D36)
-    val checkBadgeColor = if (colors.isDark) Color(0xFF4B8F7B) else Color(0xFF1F3D36)
-
-    // Architectural Arch Shape: curved 180° semicircular top, flat bottom
-    val archShape = RoundedCornerShape(
-        topStartPercent = 50,
-        topEndPercent = 50,
-        bottomStartPercent = 0,
-        bottomEndPercent = 0
-    )
+    // Each preview is a small reader page drawn in that theme's real colours.
+    val pageBg = if (isLight) Color(0xFFF6F0E4) else Color(0xFF15181C)
+    val ink = if (isLight) Color(0xFF1B1B19) else Color(0xFFF1EBDD)
+    val soft = if (isLight) Color(0xFFCFC6B4) else Color(0xFF4A4F57)
+    val accent = if (isLight) Color(0xFF1F3D36) else Color(0xFF2F6B5A)
+    val gold = Color(0xFFC5A77D)
+    val selectedBorder = if (colors.isDark) Color(0xFF4B8F7B) else Color(0xFF1F3D36)
+    val idleBorder = if (colors.isDark) Color(0xFF2E333B) else Color(0xFFE2D9C8)
+    val cardShape = RoundedCornerShape(18.dp)
 
     Column(
         modifier = modifier
@@ -908,93 +904,62 @@ private fun ThemeArchPreview(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(148.dp)
-                .clip(archShape)
-                .background(archBg)
-                .then(
-                    if (isSelected) {
-                        Modifier.border(2.dp, pineBorder, archShape)
-                    } else if (isLight && !colors.isDark) {
-                        Modifier.border(1.dp, Color(0xFFE5DDD0), archShape)
-                    } else Modifier
-                )
+                .height(150.dp)
+                .clip(cardShape)
+                .background(pageBg)
+                .border(if (isSelected) 2.dp else 1.dp, if (isSelected) selectedBorder else idleBorder, cardShape)
         ) {
-            // Content inside the arch
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 18.dp, start = 16.dp, end = 16.dp, bottom = 14.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.Start
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                if (isLight) {
-                    // Gold Sun with 8 rays
-                    GoldSunIcon()
-
-                    // Editorial ink lines and pine pill
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.85f)
-                                .height(4.5.dp)
-                                .clip(RoundedCornerShape(2.5.dp))
-                                .background(Color(0xFF1B1B19))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.55f)
-                                .height(4.5.dp)
-                                .clip(RoundedCornerShape(2.5.dp))
-                                .background(Color(0xFF1B1B19))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.50f)
-                                .height(8.5.dp)
-                                .clip(RoundedCornerShape(4.5.dp))
-                                .background(Color(0xFF1F3D36))
-                        )
+                // Mini header: sun or moon, and a short title bar
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                        if (isLight) GoldSunIcon() else GoldMoonWithStarsIcon()
                     }
-                } else {
-                    // Gold Crescent Moon with stars
-                    GoldMoonWithStarsIcon()
-
-                    // Editorial cream lines and pine pill
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.85f)
-                                .height(4.5.dp)
-                                .clip(RoundedCornerShape(2.5.dp))
-                                .background(Color(0xFFF1EBDD))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.55f)
-                                .height(4.5.dp)
-                                .clip(RoundedCornerShape(2.5.dp))
-                                .background(Color(0xFFA29F94))
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.50f)
-                                .height(8.5.dp)
-                                .clip(RoundedCornerShape(4.5.dp))
-                                .background(Color(0xFF2F6B5A))
-                        )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.45f)
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(soft)
+                    )
+                }
+                // An ayah line, as it looks in the reader
+                Text(
+                    text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ",
+                    fontFamily = AmiriFontFamily,
+                    fontSize = 17.sp,
+                    color = ink,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.End)
+                )
+                // Translation lines and the green action
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.fillMaxWidth(0.9f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(soft))
+                    Box(Modifier.fillMaxWidth(0.62f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(soft))
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.width(46.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(accent))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(gold))
                     }
                 }
             }
 
-            // Check badge: only shown when selected
             if (isSelected) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 14.dp, end = 14.dp)
+                        .padding(top = 12.dp, end = 12.dp)
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(checkBadgeColor),
+                        .background(selectedBorder),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1014,13 +979,16 @@ private fun ThemeArchPreview(
             fontFamily = FrauncesFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 17.sp,
+            lineHeight = 22.sp,
             color = colors.text,
-            maxLines = 1
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         Text(
             text = subtitle,
             fontFamily = InterFontFamily,
             fontSize = 12.sp,
+            lineHeight = 16.sp,
             color = colors.mutedText,
             maxLines = 1
         )
@@ -1028,7 +996,7 @@ private fun ThemeArchPreview(
 }
 
 /**
- * Top right decorative soft neutral bubble cropped by corner with v4.0 pill
+ * Top right decorative soft neutral bubble cropped by corner with the version pill
  */
 @Composable
 private fun TopRightSettingsBubble(isDark: Boolean) {

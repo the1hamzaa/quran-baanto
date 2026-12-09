@@ -241,10 +241,11 @@ fun CreateEditDistributionScreen(
                                 newPersonCount = newPersonCount,
                                 onNewPersonCountChange = { newPersonCount = it },
                                 onAddPerson = {
-                                    if (newPersonName.isNotBlank() && newPersonCount > 0) {
+                                    val left = 30 - allocations.sumOf { it.count }
+                                    // Never more than 30 in total: the picker already stops it, this is the backstop.
+                                    if (newPersonName.isNotBlank() && newPersonCount in 1..left) {
                                         val startPara = totalAssigned + 1
-                                        val endPara = (startPara + newPersonCount - 1).coerceAtMost(30)
-                                        val paras = (startPara..endPara).toList()
+                                        val paras = (startPara until startPara + newPersonCount).toList()
                                         allocations.add(
                                             ParticipantAllocation(
                                                 name = newPersonName.trim(),
@@ -253,12 +254,15 @@ fun CreateEditDistributionScreen(
                                             )
                                         )
                                         newPersonName = ""
-                                        newPersonCount = 1
+                                        newPersonCount = 1.coerceAtMost(left - paras.size)
                                     }
                                 },
                                 onRemoveAllocation = { index ->
                                     if (index in allocations.indices) {
                                         allocations.removeAt(index)
+                                        // Close the gap: everyone after moves up, so paras stay 1..n with no overlaps.
+                                        renumberParas(allocations)
+                                        if (newPersonCount <= 0) newPersonCount = 1
                                     }
                                 },
                                 onCreateRoom = {
@@ -288,10 +292,11 @@ fun CreateEditDistributionScreen(
                                 newPersonCount = newPersonCount,
                                 onNewPersonCountChange = { newPersonCount = it },
                                 onAddPerson = {
-                                    if (newPersonName.isNotBlank() && newPersonCount > 0) {
+                                    val left = 30 - allocations.sumOf { it.count }
+                                    // Never more than 30 in total: the picker already stops it, this is the backstop.
+                                    if (newPersonName.isNotBlank() && newPersonCount in 1..left) {
                                         val startPara = totalAssigned + 1
-                                        val endPara = (startPara + newPersonCount - 1).coerceAtMost(30)
-                                        val paras = (startPara..endPara).toList()
+                                        val paras = (startPara until startPara + newPersonCount).toList()
                                         allocations.add(
                                             ParticipantAllocation(
                                                 name = newPersonName.trim(),
@@ -300,12 +305,15 @@ fun CreateEditDistributionScreen(
                                             )
                                         )
                                         newPersonName = ""
-                                        newPersonCount = 1
+                                        newPersonCount = 1.coerceAtMost(left - paras.size)
                                     }
                                 },
                                 onRemoveAllocation = { index ->
                                     if (index in allocations.indices) {
                                         allocations.removeAt(index)
+                                        // Close the gap: everyone after moves up, so paras stay 1..n with no overlaps.
+                                        renumberParas(allocations)
+                                        if (newPersonCount <= 0) newPersonCount = 1
                                     }
                                 },
                                 onCreateRoom = {
@@ -1084,7 +1092,7 @@ private fun LocalOneTimeSetup(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = "$totalAssigned / $totalTarget",
                             fontFamily = FrauncesFontFamily,
@@ -1103,11 +1111,13 @@ private fun LocalOneTimeSetup(
                     }
 
                     Text(
-                        text = "$remaining remaining",
+                        text = "$remaining left",
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         color = colors.mutedText,
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(start = 10.dp, bottom = 6.dp)
                     )
                 }
 
@@ -1238,60 +1248,19 @@ private fun LocalOneTimeSetup(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Quick choice pills: 1 Para, 2 Paras, 3 Paras, 5 Paras, Remaining (X)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(1, 2, 3, 5).forEach { count ->
-                        val isSelected = newPersonCount == count
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(if (isSelected) colors.pine else Color.Transparent)
-                                .border(1.2.dp, if (isSelected) colors.pine else colors.gold, RoundedCornerShape(18.dp))
-                                .clickable { onNewPersonCountChange(count) }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = "$count ${if (count == 1) "Para" else "Paras"}",
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 13.sp,
-                                color = if (isSelected) Color(0xFFF1EBDD) else colors.text
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                if (remaining > 0) {
-                    val isRemainingSelected = newPersonCount == remaining
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(if (isRemainingSelected) colors.pine else Color.Transparent)
-                            .border(1.2.dp, if (isRemainingSelected) colors.pine else colors.gold, RoundedCornerShape(18.dp))
-                            .clickable { onNewPersonCountChange(remaining) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "Remaining ($remaining)",
-                            fontFamily = InterFontFamily,
-                            fontWeight = if (isRemainingSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 13.sp,
-                            color = if (isRemainingSelected) Color(0xFFF1EBDD) else colors.text
-                        )
-                    }
-                }
+                // How many paras: quick picks, the rest, or any number. Never more than what's left.
+                ParaCountPicker(
+                    selected = newPersonCount,
+                    remaining = remaining,
+                    onSelect = onNewPersonCountChange
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Add person to schedule + button (camel/gold pill)
                 Button(
                     onClick = onAddPerson,
-                    enabled = newPersonName.isNotBlank() && remaining > 0,
+                    enabled = newPersonName.isNotBlank() && newPersonCount in 1..remaining,
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.gold,
@@ -1489,7 +1458,7 @@ private fun LocalMonthlySetup(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = "$totalAssigned / $totalTarget",
                             fontFamily = FrauncesFontFamily,
@@ -1508,11 +1477,13 @@ private fun LocalMonthlySetup(
                     }
 
                     Text(
-                        text = "$remaining remaining",
+                        text = "$remaining left",
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         color = colors.mutedText,
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(start = 10.dp, bottom = 6.dp)
                     )
                 }
 
@@ -1640,58 +1611,18 @@ private fun LocalMonthlySetup(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf(1, 2, 3, 5).forEach { count ->
-                        val isSelected = newPersonCount == count
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(if (isSelected) colors.pine else Color.Transparent)
-                                .border(1.2.dp, if (isSelected) colors.pine else colors.gold, RoundedCornerShape(18.dp))
-                                .clickable { onNewPersonCountChange(count) }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = "$count ${if (count == 1) "Para" else "Paras"}",
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 13.sp,
-                                color = if (isSelected) Color(0xFFF1EBDD) else colors.text
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                if (remaining > 0) {
-                    val isRemainingSelected = newPersonCount == remaining
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(if (isRemainingSelected) colors.pine else Color.Transparent)
-                            .border(1.2.dp, if (isRemainingSelected) colors.pine else colors.gold, RoundedCornerShape(18.dp))
-                            .clickable { onNewPersonCountChange(remaining) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "Remaining ($remaining)",
-                            fontFamily = InterFontFamily,
-                            fontWeight = if (isRemainingSelected) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 13.sp,
-                            color = if (isRemainingSelected) Color(0xFFF1EBDD) else colors.text
-                        )
-                    }
-                }
+                // How many paras: quick picks, the rest, or any number. Never more than what's left.
+                ParaCountPicker(
+                    selected = newPersonCount,
+                    remaining = remaining,
+                    onSelect = onNewPersonCountChange
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Button(
                     onClick = onAddPerson,
-                    enabled = newPersonName.isNotBlank() && remaining > 0,
+                    enabled = newPersonName.isNotBlank() && newPersonCount in 1..remaining,
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.gold,
@@ -1938,7 +1869,7 @@ private fun LocalAmalSetup(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = "$totalAssigned / $totalTarget",
                             fontFamily = FrauncesFontFamily,
@@ -1957,11 +1888,13 @@ private fun LocalAmalSetup(
                     }
 
                     Text(
-                        text = "$remaining remaining",
+                        text = "$remaining left",
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         color = colors.mutedText,
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(start = 10.dp, bottom = 6.dp)
                     )
                 }
 
@@ -2137,7 +2070,7 @@ private fun LocalAmalSetup(
 
                 Button(
                     onClick = onAddPerson,
-                    enabled = newPersonName.isNotBlank() && remaining > 0,
+                    enabled = newPersonName.isNotBlank() && newPersonCount in 1..remaining,
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.gold,
@@ -2673,5 +2606,157 @@ private fun TopRightStepBubble(softNeutral: Color) {
             radius = circleRadius,
             center = circleCenter
         )
+    }
+}
+
+/**
+ * Para count for the next person: 1, 2, 3, 5, "Rest (n)" or any other number. Options bigger than
+ * what's left are disabled, and a typed number over the limit says so straight away.
+ */
+@Composable
+private fun ParaCountPicker(
+    selected: Int,
+    remaining: Int,
+    onSelect: (Int) -> Unit
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    val quick = listOf(1, 2, 3, 5)
+    var customOpen by remember { mutableStateOf(false) }
+    var customText by remember { mutableStateOf("") }
+    val customValue = customText.toIntOrNull()
+
+    if (remaining <= 0) {
+        Text(
+            text = "All 30 paras are named. Remove someone to change the split.",
+            fontFamily = InterFontFamily,
+            fontSize = 13.sp,
+            color = colors.mutedText
+        )
+        return
+    }
+
+    @Composable
+    fun Chip(label: String, isSelected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(if (isSelected) colors.pine else Color.Transparent)
+                .border(
+                    1.2.dp,
+                    when {
+                        isSelected -> colors.pine
+                        enabled -> colors.gold
+                        else -> colors.gold.copy(alpha = 0.3f)
+                    },
+                    RoundedCornerShape(18.dp)
+                )
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        ) {
+            Text(
+                text = label,
+                fontFamily = InterFontFamily,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 13.sp,
+                maxLines = 1,
+                softWrap = false,
+                color = when {
+                    isSelected -> Color(0xFFF1EBDD)
+                    enabled -> colors.text
+                    else -> colors.mutedText.copy(alpha = 0.45f)
+                }
+            )
+        }
+    }
+
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        quick.forEach { count ->
+            Chip(
+                label = "$count ${if (count == 1) "Para" else "Paras"}",
+                isSelected = !customOpen && selected == count,
+                enabled = count <= remaining
+            ) { customOpen = false; onSelect(count) }
+        }
+        if (remaining !in quick) {
+            Chip(
+                label = "Rest ($remaining)",
+                isSelected = !customOpen && selected == remaining,
+                enabled = true
+            ) { customOpen = false; onSelect(remaining) }
+        }
+        Chip(label = "Other…", isSelected = customOpen, enabled = true) {
+            customOpen = true
+            customText = ""
+            onSelect(0)
+        }
+    }
+
+    if (customOpen) {
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicTextField(
+                value = customText,
+                onValueChange = { input ->
+                    val digits = input.filter { it.isDigit() }.take(2)
+                    customText = digits
+                    val v = digits.toIntOrNull() ?: 0
+                    onSelect(if (v in 1..remaining) v else 0)
+                },
+                textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 18.sp, color = colors.text),
+                cursorBrush = SolidColor(colors.gold),
+                singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
+                ),
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .border(1.2.dp, colors.gold, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        if (customText.isEmpty()) {
+                            Text("e.g. 4", fontFamily = InterFontFamily, fontSize = 18.sp, color = colors.mutedText.copy(alpha = 0.6f))
+                        }
+                        inner()
+                    }
+                },
+                modifier = Modifier.testTag("custom_para_count")
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "paras (up to $remaining)",
+                fontFamily = InterFontFamily,
+                fontSize = 14.sp,
+                color = colors.mutedText
+            )
+        }
+        if (customValue != null && customValue > remaining) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Only $remaining ${if (remaining == 1) "para is" else "paras are"} left. A khatm is exactly 30 paras, so pick $remaining or fewer.",
+                fontFamily = InterFontFamily,
+                fontSize = 13.sp,
+                color = colors.wineText
+            )
+        } else if (customValue == 0) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("Enter at least 1.", fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.wineText)
+        }
+    }
+}
+
+/** Gives everyone consecutive paras in list order (1-2, 3-5, 6, ...), so there are no gaps or overlaps. */
+private fun renumberParas(allocations: MutableList<ParticipantAllocation>) {
+    var next = 1
+    for (i in allocations.indices) {
+        val a = allocations[i]
+        allocations[i] = a.copy(specificParas = (next until next + a.count).toList())
+        next += a.count
     }
 }

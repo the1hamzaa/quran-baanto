@@ -124,6 +124,8 @@ fun MainScreen() {
 
         // New-version prompt, or a blocking screen when this version is too old.
         com.example.ui.components.UpdateGate()
+        // Optional server-support ad offered after creating or joining an online room.
+        com.example.ui.components.ServerSupportDialogs()
 
         Scaffold(
             bottomBar = {
@@ -325,6 +327,7 @@ fun MainScreen() {
                     JourneyScreen(
                         streakViewModel = streakViewModel,
                         currentBookmarkPage = bookmarkPage,
+                        lastRead = lastBookmark,
                         onContinueReading = { paraNum, surahNum, ayahNum ->
                             quranViewModel.selectPara(
                                 paraNumber = paraNum,

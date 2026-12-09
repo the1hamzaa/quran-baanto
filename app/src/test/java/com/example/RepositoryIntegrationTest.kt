@@ -150,7 +150,8 @@ class RepositoryIntegrationTest {
             cal.get(Calendar.YEAR),
             cal.get(Calendar.MONTH) + 1
         ).flatMap { it.assignedParas }
-        assertEquals(listOf(6, 7, 10), nextMonth)
+        // Everyone moves on by the smallest share (1 here), so nobody ever overlaps.
+        assertEquals(listOf(5, 6, 10), nextMonth)
     }
 
     @Test
@@ -259,6 +260,38 @@ class RepositoryIntegrationTest {
         assertEquals(1, plan.completedDaysCount)
         assertEquals(2, circleMember.pagesReadToday)
         assertTrue(circleMember.hasCompletedToday)
+    }
+
+    @Test
+    fun circleMemberIsDoneOnlyOnceTheCircleDailyGoalIsReached() = runTest {
+        val circleId = streakRepo.createStreakCircle(name = "Fajr", hostName = "Zaid", dailyPages = 2)
+
+        streakRepo.recordAyahRecitation(surahNumber = 2, ayahNumber = 1, paraNumber = 1, surahName = "Al-Baqarah")
+        var me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertEquals(1, me.pagesReadToday)
+        assertFalse(me.hasCompletedToday)
+
+        streakRepo.recordAyahRecitation(surahNumber = 3, ayahNumber = 1, paraNumber = 3, surahName = "Ali 'Imran")
+        me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertTrue(me.hasCompletedToday)
+
+        // Creator raises the goal: no longer done until more pages are read.
+        streakRepo.setCircleDailyPages(circleId, 5)
+        me = streakRepo.getMembersForCircle(circleId).first().first()
+        assertFalse(me.hasCompletedToday)
+        assertEquals(5, db.streakDao().getCircleByIdDirect(circleId)!!.dailyPages)
+    }
+
+    @Test
+    fun noAdGivesOnlyOneFreeFreezeAMonth() = runTest {
+        val dec = java.time.LocalDate.of(2026, 12, 9)
+        assertEquals(com.example.data.FreezeShieldAdResult.ShieldEarned, streakRepo.claimFreeMonthlyFreeze(dec))
+        // Use the shield up, then ask again in the same month: no second free one.
+        val s = streakRepo.streakFlow.first()!!
+        db.streakDao().insertOrUpdateStreak(s.copy(availableFreezeShields = 0))
+        assertEquals(com.example.data.FreezeShieldAdResult.FreeFreezeUsedThisMonth, streakRepo.claimFreeMonthlyFreeze(dec.plusDays(3)))
+        // Next month there's a new one.
+        assertEquals(com.example.data.FreezeShieldAdResult.ShieldEarned, streakRepo.claimFreeMonthlyFreeze(java.time.LocalDate.of(2027, 1, 2)))
     }
 
     @Test

@@ -298,46 +298,45 @@ fun QuranReaderScreen(
         quranViewModel.clearTargetScrollAyah()
     }
 
-    // Automatic Ayah & Page scroll tracker with reader progress tracking & live bookmark sync
-    var initialScrollSettled by remember(isParaMode, selectedParaNumber, selectedSurahNumber) { mutableStateOf(false) }
+    // Where you are (for "continue reading"): follows the top ayah as you move, straight away.
     LaunchedEffect(listState.firstVisibleItemIndex, flattenedItems) {
-        val idx = listState.firstVisibleItemIndex
-        val item = flattenedItems.getOrNull(idx)
-        if (item is FlattenedReaderItem.VerseItem) {
-            val pNum = if (isParaMode) (selectedParaNumber ?: 1) else (surahDetail?.info?.startingPara ?: 1)
-            val pageNum = com.example.data.quran.QuranPageMapper.getPageForAyah(
-                surahNumber = item.surahNumber,
-                ayahNumber = item.ayahNumber,
-                paraNumberHint = pNum
-            )
-            quranViewModel.updateLastRead(
-                surahNumber = item.surahNumber,
-                ayahNumber = item.ayahNumber,
-                paraNumber = pNum,
-                surahName = item.surahNameEnglish,
-                arabicName = item.surahNameArabic
-            )
-            // Short dwell filter on initial open so glancing doesn't falsely log a page,
-            // while actively reading or scrolling records the exact Mushaf page immediately.
-            if (!initialScrollSettled) {
-                kotlinx.coroutines.delay(900)
-                initialScrollSettled = true
-            } else {
-                kotlinx.coroutines.delay(350)
-            }
-            onAyahRead?.invoke(item.surahNumber, item.ayahNumber, pNum, item.surahNameEnglish)
-        } else if (item is FlattenedReaderItem.HeaderItem && !initialScrollSettled) {
-            // If user stays on a short surah header + verses view for >= 1.2s, record its starting verse & page
-            kotlinx.coroutines.delay(1200)
-            initialScrollSettled = true
-            val firstVerse = flattenedItems.firstOrNull { it is FlattenedReaderItem.VerseItem } as? FlattenedReaderItem.VerseItem
-            if (firstVerse != null) {
-                val pNum = if (isParaMode) (selectedParaNumber ?: 1) else (surahDetail?.info?.startingPara ?: 1)
-                onAyahRead?.invoke(firstVerse.surahNumber, firstVerse.ayahNumber, pNum, firstVerse.surahNameEnglish)
-            }
-        }
+        val item = flattenedItems.getOrNull(listState.firstVisibleItemIndex) as? FlattenedReaderItem.VerseItem
+            ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(400) // ignore positions you only flick through
+        val pNum = if (isParaMode) (selectedParaNumber ?: 1) else (surahDetail?.info?.startingPara ?: 1)
+        quranViewModel.updateLastRead(
+            surahNumber = item.surahNumber,
+            ayahNumber = item.ayahNumber,
+            paraNumber = pNum,
+            surahName = item.surahNameEnglish,
+            arabicName = item.surahNameArabic
+        )
     }
 
+    // What counts as a page read (Madinah mushaf pages, 1-604). Opening the reader or jumping
+    // somewhere counts nothing. A page counts when you either
+    //  - stay on it for 30 seconds, or
+    //  - move on past it after at least 12 seconds on it (a quick flick past doesn't count).
+    // Each page counts once per day; streaks, plans and circles all use this.
+    val pageTracker = remember(isParaMode, selectedParaNumber, selectedSurahNumber) { ReaderPageTracker() }
+    val topVerse = flattenedItems.getOrNull(listState.firstVisibleItemIndex) as? FlattenedReaderItem.VerseItem
+        ?: flattenedItems.drop(listState.firstVisibleItemIndex).firstOrNull { it is FlattenedReaderItem.VerseItem } as? FlattenedReaderItem.VerseItem
+    val topParaHint = if (isParaMode) (selectedParaNumber ?: 1) else (surahDetail?.info?.startingPara ?: 1)
+    val topPage = topVerse?.let {
+        com.example.data.quran.QuranPageMapper.getPageForAyah(
+            surahNumber = it.surahNumber, ayahNumber = it.ayahNumber, paraNumberHint = topParaHint
+        )
+    }
+    fun countPage(verse: FlattenedReaderItem.VerseItem) {
+        onAyahRead?.invoke(verse.surahNumber, verse.ayahNumber, topParaHint, verse.surahNameEnglish)
+    }
+    LaunchedEffect(topPage) {
+        val page = topPage ?: return@LaunchedEffect
+        val verse = topVerse ?: return@LaunchedEffect
+        pageTracker.onPageShown(page, verse, System.currentTimeMillis())?.let { left -> countPage(left) }
+        kotlinx.coroutines.delay(ReaderPageTracker.STAY_MS)
+        if (pageTracker.markStayed(page)) countPage(verse)
+    }
 
     // Peaceful, high-legibility palette for each reading environment
     val (backgroundColor, textColor, headerBgColor, markerColor) = when (readingTheme) {
@@ -1234,3 +1233,39 @@ private fun ThemeDot(
 }
 
 private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
+/**
+ * Decides when a page counts as read. Pure logic (no Compose), so it can be tested.
+ */
+internal class ReaderPageTracker {
+    private var currentPage: Int? = null
+    private var currentVerse: Any? = null
+    private var shownSince = 0L
+    private val counted = mutableSetOf<Int>()
+
+    /**
+     * A new page is at the top. Returns the previous page's verse if that page should now count
+     * (you moved forward past it after reading it for long enough).
+     */
+    fun <V> onPageShown(page: Int, verse: V, now: Long): V? {
+        val previous = currentPage
+        @Suppress("UNCHECKED_CAST")
+        val previousVerse = currentVerse as V?
+        val readFor = now - shownSince
+        currentPage = page
+        currentVerse = verse
+        shownSince = now
+        if (previous != null && page > previous && readFor >= PASS_MS && counted.add(previous)) {
+            return previousVerse
+        }
+        return null
+    }
+
+    /** Called after [STAY_MS] on [page]: true if it still is the page and hasn't counted yet. */
+    fun markStayed(page: Int): Boolean = currentPage == page && counted.add(page)
+
+    companion object {
+        const val STAY_MS = 30_000L
+        const val PASS_MS = 12_000L
+    }
+}

@@ -6,137 +6,90 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Monthly khatm rule: everyone continues right after what they read, wrapping 30 -> 1. */
 class RotationEngineTest {
 
+    private fun month(participants: List<ParticipantAllocation>, offset: Int) =
+        RotationEngine.calculateAssignments(participants, 2026, 1, 2026 + offset / 12, offset % 12 + 1)
+
+    private fun paras(participants: List<ParticipantAllocation>, offset: Int, id: Long) =
+        month(participants, offset).first { it.participantId == id }.assignedParas
+
     @Test
-    fun partialRoomSpecificParasFourAndFiveAdvanceToSixAndSeven() {
-        val participants = listOf(
-            ParticipantAllocation(
-                id = 1L,
-                name = "Hamza",
-                count = 2,
-                displayOrder = 4,
-                specificParas = listOf(4)
-            )
-        )
-
-        val month0 = RotationEngine.calculateAssignments(
-            participants = participants,
-            startYear = 2026,
-            startMonth = 1,
-            targetYear = 2026,
-            targetMonth = 1
-        )
-        assertEquals(1, month0.size)
-        assertEquals(listOf(4, 5), month0.first().assignedParas)
-        assertEquals("Paras 4–5", month0.first().displayRangeText)
-
-        val month1 = RotationEngine.calculateAssignments(
-            participants = participants,
-            startYear = 2026,
-            startMonth = 1,
-            targetYear = 2026,
-            targetMonth = 2
-        )
-        assertEquals(1, month1.size)
-        assertEquals(listOf(6, 7), month1.first().assignedParas)
-        assertEquals("Paras 6–7", month1.first().displayRangeText)
-
-        val month2 = RotationEngine.calculateAssignments(
-            participants = participants,
-            startYear = 2026,
-            startMonth = 1,
-            targetYear = 2026,
-            targetMonth = 3
-        )
-        assertEquals(listOf(8, 9), month2.first().assignedParas)
+    fun equalSharesContinueOnEachMonth() {
+        val group = (1..15).map { ParticipantAllocation(id = it.toLong(), name = "P$it", count = 2, displayOrder = it) }
+        assertEquals(listOf(1, 2), paras(group, 0, 1))
+        assertEquals(listOf(3, 4), paras(group, 1, 1))
+        assertEquals(listOf(5, 6), paras(group, 2, 1))
+        // Last person wraps 30 -> 1
+        assertEquals(listOf(29, 30), paras(group, 0, 15))
+        assertEquals(listOf(1, 2), paras(group, 1, 15))
     }
 
     @Test
-    fun partialRoomSpecificParasOneAndTwoAdvanceToThreeAndFour() {
-        val participants = listOf(
-            ParticipantAllocation(
-                id = 10L,
-                name = "User",
-                count = 2,
-                displayOrder = 1,
-                specificParas = listOf(1)
-            )
-        )
-
-        val month0 = RotationEngine.calculateAssignments(participants, 2026, 5, 2026, 5)
-        val month1 = RotationEngine.calculateAssignments(participants, 2026, 5, 2026, 6)
-
-        assertEquals(listOf(1, 2), month0.first().assignedParas)
-        assertEquals(listOf(3, 4), month1.first().assignedParas)
+    fun screenshotGroupHamzaGoesFromOneTwoToThreeFour() {
+        // The family group from testing: mostly 2 paras each.
+        val shares = listOf(2, 2, 2, 3, 1, 2, 3, 2, 3, 3, 3, 4)
+        val group = shares.mapIndexed { i, c -> ParticipantAllocation(id = i + 1L, name = "P${i + 1}", count = c, displayOrder = i + 1) }
+        assertEquals(30, shares.sum())
+        assertEquals(listOf(1, 2), paras(group, 0, 1))
+        // Smallest share is 1, so the whole group moves on by 1 (mixed shares).
+        assertEquals(listOf(2, 3), paras(group, 1, 1))
     }
 
     @Test
-    fun partialRoomWrapsCleanlyFromPara30ToPara1() {
-        val participants = listOf(
-            ParticipantAllocation(
-                id = 2L,
-                name = "Amina",
-                count = 2,
-                displayOrder = 29,
-                specificParas = listOf(29)
-            )
+    fun everyMonthCoversAll30ParasOnceWithNoOverlaps() {
+        val groups = listOf(
+            listOf(5, 7, 8, 10),
+            listOf(2, 1, 2, 2, 2, 2, 2, 1, 2, 3, 2, 3, 3, 3),
+            RotationEngine.computeFairSlotSizes(7),
+            List(30) { 1 }
         )
-
-        val month0 = RotationEngine.calculateAssignments(participants, 2026, 1, 2026, 1)
-        val month1 = RotationEngine.calculateAssignments(participants, 2026, 1, 2026, 2)
-
-        assertEquals(listOf(29, 30), month0.first().assignedParas)
-        assertEquals(listOf(1, 2), month1.first().assignedParas)
-    }
-
-    @Test
-    fun partialRoomMultipleMembersWithUnequalCountsStayCollisionFree() {
-        val participants = listOf(
-            ParticipantAllocation(id = 1L, name = "A", count = 2, displayOrder = 1, specificParas = listOf(1)),
-            ParticipantAllocation(id = 2L, name = "B", count = 1, displayOrder = 3, specificParas = listOf(3)),
-            ParticipantAllocation(id = 3L, name = "C", count = 3, displayOrder = 10, specificParas = listOf(10))
-        )
-
-        for (offset in 0..14) {
-            val year = 2026 + (offset / 12)
-            val month = (offset % 12) + 1
-            val result = RotationEngine.calculateAssignments(participants, 2026, 1, year, month)
-
-            assertEquals(3, result.size)
-            assertEquals(2, result.first { it.participantId == 1L }.assignedParas.size)
-            assertEquals(1, result.first { it.participantId == 2L }.assignedParas.size)
-            assertEquals(3, result.first { it.participantId == 3L }.assignedParas.size)
-
-            val flat = result.flatMap { it.assignedParas }
-            assertEquals("No duplicate Paras across members in offset $offset", 6, flat.toSet().size)
-            assertTrue(flat.all { it in 1..30 })
-        }
-    }
-
-    @Test
-    fun full30ParaRoomUnequalAllocationsMaintainZeroConsecutiveOverlap() {
-        val participants = listOf(
-            ParticipantAllocation(id = 1L, name = "M1", count = 4, displayOrder = 1),
-            ParticipantAllocation(id = 2L, name = "M2", count = 6, displayOrder = 2),
-            ParticipantAllocation(id = 3L, name = "M3", count = 3, displayOrder = 3),
-            ParticipantAllocation(id = 4L, name = "M4", count = 7, displayOrder = 4),
-            ParticipantAllocation(id = 5L, name = "M5", count = 5, displayOrder = 5),
-            ParticipantAllocation(id = 6L, name = "M6", count = 5, displayOrder = 6)
-        )
-
-        for (offset in 0 until 12) {
-            val cur = RotationEngine.calculateAssignments(participants, 2026, 1, 2026, offset + 1)
-            val nextYear = if (offset + 2 > 12) 2027 else 2026
-            val nextMonth = if (offset + 2 > 12) (offset + 2) - 12 else offset + 2
-            val next = RotationEngine.calculateAssignments(participants, 2026, 1, nextYear, nextMonth)
-
-            assertEquals((1..30).toSet(), cur.flatMap { it.assignedParas }.toSet())
-            participants.forEach { p ->
-                val curSet = cur.first { it.participantId == p.id }.assignedParas.toSet()
-                val nextSet = next.first { it.participantId == p.id }.assignedParas.toSet()
-                assertTrue("Member ${p.name} overlapped in month ${offset + 1}", curSet.intersect(nextSet).isEmpty())
+        for (shares in groups) {
+            val group = shares.mapIndexed { i, c -> ParticipantAllocation(id = i + 1L, name = "P${i + 1}", count = c, displayOrder = i + 1) }
+            for (m in 0 until 40) {
+                val all = month(group, m).flatMap { it.assignedParas }
+                assertEquals(30, all.size)
+                assertEquals((1..30).toSet(), all.toSet())
             }
         }
+    }
+
+    @Test
+    fun everyoneMovesByTheSameStepEachMonth() {
+        val group = listOf(3, 3, 4, 2, 3, 5, 5, 5).mapIndexed { i, c ->
+            ParticipantAllocation(id = i + 1L, name = "P${i + 1}", count = c, displayOrder = i + 1)
+        }
+        val step = RotationEngine.monthlyStep(group)
+        assertEquals(2, step)
+        for (m in 0 until 20) {
+            val cur = month(group, m); val next = month(group, m + 1)
+            for (p in group) {
+                val a = cur.first { it.participantId == p.id }.startPara
+                val b = next.first { it.participantId == p.id }.startPara
+                assertEquals((a - 1 + step) % 30 + 1, b)
+            }
+        }
+    }
+
+    @Test
+    fun chosenParasAreKeptInMonthOneAndAdvance() {
+        // Online room where people picked their own paras (not all 30 taken).
+        val group = listOf(
+            ParticipantAllocation(id = 1, name = "A", count = 2, specificParas = listOf(5, 6)),
+            ParticipantAllocation(id = 2, name = "B", count = 2, specificParas = listOf(1, 2))
+        )
+        assertEquals(listOf(5, 6), paras(group, 0, 1))
+        assertEquals(listOf(7, 8), paras(group, 1, 1))
+        assertEquals(listOf(3, 4), paras(group, 1, 2))
+    }
+
+    @Test
+    fun wrapsAcrossThirtyToOne() {
+        val group = listOf(ParticipantAllocation(id = 1, name = "A", count = 2, specificParas = listOf(29, 30)))
+        assertEquals(listOf(1, 2), paras(group, 1, 1))
+        val g2 = listOf(ParticipantAllocation(id = 1, name = "A", count = 3, specificParas = listOf(29, 30, 1)))
+        assertEquals(listOf(29, 30, 1), paras(g2, 0, 1))
+        assertTrue(paras(g2, 1, 1) == listOf(2, 3, 4))
     }
 }

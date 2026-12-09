@@ -31,6 +31,8 @@ data class CircleSnapshot(
     val code: String,
     val name: String,
     val colorIndex: Int,
+    /** Pages a day each member reads to count as done (set by the host; 1 for older circles). */
+    val dailyPages: Int,
     val collectiveStreakDays: Int,
     val lastEvaluatedDate: String,
     val members: List<CircleMemberDto>,
@@ -51,6 +53,8 @@ object CircleCloudSync {
     private const val COLLECTION_CIRCLES = "circles"
     private const val SUBCOLLECTION_MEMBERS = "members"
     private const val CODE_PREFIX = "QBC-"
+    const val MIN_DAILY_PAGES = 1
+    const val MAX_DAILY_PAGES = 604
     private const val CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
     private val secureRandom = SecureRandom()
 
@@ -68,7 +72,7 @@ object CircleCloudSync {
         FirebaseCoreManager.currentUid()?.let { FirebaseCoreManager.ownerHashForRoom(it, circleId) }
 
     /** Creates the circle in the cloud with the caller as host, if it doesn't exist yet. */
-    suspend fun publishCircleIfMissing(code: String, name: String, colorIndex: Int): Boolean {
+    suspend fun publishCircleIfMissing(code: String, name: String, colorIndex: Int, dailyPages: Int = 1): Boolean {
         if (!isSecureCode(code)) return false
         val db = FirebaseCoreManager.firestoreOrNull() ?: return false
         return try {
@@ -80,7 +84,8 @@ object CircleCloudSync {
             ref.set(
                 mapOf(
                     "name" to FirebaseCoreManager.sanitizeInput(name, 60).ifBlank { "Reading Circle" },
-                    "colorIndex" to colorIndex.coerceIn(0, 3),
+                    "colorIndex" to colorIndex.coerceIn(0, 9),
+                    "dailyPages" to dailyPages.coerceIn(MIN_DAILY_PAGES, MAX_DAILY_PAGES),
                     "hostUidHash" to mine,
                     "collectiveStreakDays" to 0,
                     "lastEvaluatedDate" to "",
@@ -150,6 +155,25 @@ object CircleCloudSync {
                 }
                 null
             }.await()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Host changes the circle's daily page goal. */
+    suspend fun updateDailyPages(code: String, dailyPages: Int): Boolean {
+        if (!isSecureCode(code)) return false
+        val db = FirebaseCoreManager.firestoreOrNull() ?: return false
+        return try {
+            FirebaseCoreManager.ensureSignedIn() ?: return false
+            db.collection(COLLECTION_CIRCLES).document(circleDocId(code))
+                .update(
+                    mapOf(
+                        "dailyPages" to dailyPages.coerceIn(MIN_DAILY_PAGES, MAX_DAILY_PAGES),
+                        "updatedAt" to System.currentTimeMillis()
+                    )
+                ).await()
             true
         } catch (_: Exception) {
             false
@@ -283,7 +307,8 @@ object CircleCloudSync {
         return CircleSnapshot(
             code = code.trim().uppercase(),
             name = FirebaseCoreManager.sanitizeInput(circle.getString("name") ?: "Reading Circle", 60),
-            colorIndex = (circle.getLong("colorIndex") ?: 0L).toInt().coerceIn(0, 3),
+            colorIndex = (circle.getLong("colorIndex") ?: 0L).toInt().coerceIn(0, 9),
+            dailyPages = (circle.getLong("dailyPages") ?: 1L).toInt().coerceIn(MIN_DAILY_PAGES, MAX_DAILY_PAGES),
             collectiveStreakDays = (circle.getLong("collectiveStreakDays") ?: 0L).toInt().coerceAtLeast(0),
             lastEvaluatedDate = circle.getString("lastEvaluatedDate") ?: "",
             members = members,

@@ -103,9 +103,17 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                 .collect { (circleId, snapshot) ->
                     val nudgedBy = streakRepository.applyCircleSnapshot(circleId, snapshot)
                     if (nudgedBy != null) {
-                        KhatmNotificationHelper.sendCircleNudgeNotification(
+                        val shown = KhatmNotificationHelper.sendCircleNudgeNotification(
                             getApplication(), circleId, snapshot.name, nudgedBy
                         )
+                        // Notifications turned off: still let them know while the app is open.
+                        if (!shown) {
+                            Toast.makeText(
+                                getApplication(),
+                                "$nudgedBy nudged you in \"${snapshot.name}\". Time to read today's pages!",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
         }
@@ -163,11 +171,22 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         if (activity == null) {
+            _adWatchStatus.value = "Couldn't open the ad. Please try again."
             onAdNotReady()
             return
         }
 
         _adWatchStatus.value = "Loading ad..."
+        viewModelScope.launch {
+        // Give an ad up to 8 seconds to load before treating it as unavailable.
+        if (!ServerSupportAdManager.hasCachedAd()) {
+            ServerSupportAdManager.preloadAd(activity)
+            var waited = 0L
+            while (!ServerSupportAdManager.hasCachedAd() && waited < 8_000L) {
+                kotlinx.coroutines.delay(250L)
+                waited += 250L
+            }
+        }
         ServerSupportAdManager.showRewardedAd(
             activity = activity,
             onUserEarnedReward = { rewardEarned: Boolean ->
@@ -175,9 +194,10 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                     viewModelScope.launch {
                         val result = streakRepository.recordAdWatchedForFreezeShield()
                         _adWatchStatus.value = when (result) {
-                            is FreezeShieldAdResult.Progress -> "Ad watched (${result.adsWatched}/${result.adsNeeded}). Watch ${result.adsNeeded - result.adsWatched} more to unlock a Freeze Pod!"
-                            is FreezeShieldAdResult.ShieldEarned -> "Shield Earned! Your 7-day streak protection pod is activated."
-                            is FreezeShieldAdResult.CooldownActive -> "Cooldown Active: ${result.daysRemaining} days remaining before next freeze pod."
+                            is FreezeShieldAdResult.Progress -> "Thank you! ${result.adsNeeded - result.adsWatched} more ${if (result.adsNeeded - result.adsWatched == 1) "ad" else "ads"} to earn a freeze."
+                            is FreezeShieldAdResult.ShieldEarned -> "Freeze earned. Your streak is protected if you miss a day."
+                            is FreezeShieldAdResult.CooldownActive -> "A freeze was used recently. You can get another in ${result.daysRemaining} days."
+                            is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now. Please try again later."
                         }
                         onSuccess(result)
                     }
@@ -185,8 +205,22 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                     _adWatchStatus.value = "Ad skipped or closed before completion."
                 }
             },
-            onAdDismissed = {}
+            onAdDismissed = {},
+            onNoAdAvailable = {
+                // No ad to show: one free freeze a month, not one every time.
+                viewModelScope.launch {
+                    val result = streakRepository.claimFreeMonthlyFreeze()
+                    _adWatchStatus.value = when (result) {
+                        is FreezeShieldAdResult.ShieldEarned -> "No ad available, so here's your free freeze for this month."
+                        is FreezeShieldAdResult.FreeFreezeUsedThisMonth -> "No ad available right now, and this month's free freeze is used. Please try again later."
+                        is FreezeShieldAdResult.CooldownActive -> "A freeze was used recently. You can get another in ${result.daysRemaining} days."
+                        is FreezeShieldAdResult.Progress -> null
+                    }
+                    if (result is FreezeShieldAdResult.FreeFreezeUsedThisMonth) onAdNotReady() else onSuccess(result)
+                }
+            }
         )
+        }
     }
 
     fun clearAdStatus() {
@@ -277,13 +311,28 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         creatorName: String,
         colorIndex: Int = 0,
         customPasscode: String? = null,
+        dailyPages: Int = 1,
         onCreated: (StreakCircleEntity) -> Unit
     ) {
         viewModelScope.launch {
-            val circleId = streakRepository.createStreakCircle(name, creatorName, colorIndex, customPasscode)
+            val circleId = streakRepository.createStreakCircle(name, creatorName, colorIndex, customPasscode, dailyPages)
             val circle = streakDao.getCircleByIdDirect(circleId)
             if (circle != null) {
                 onCreated(circle)
+            }
+        }
+    }
+
+    /** Creator changes the circle's daily page goal. */
+    fun setCircleDailyPages(circleId: Long, dailyPages: Int) {
+        viewModelScope.launch {
+            val ok = streakRepository.setCircleDailyPages(circleId, dailyPages)
+            if (!ok) {
+                android.widget.Toast.makeText(
+                    getApplication(),
+                    "Saved on this phone. It'll reach the circle when you're back online.",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }

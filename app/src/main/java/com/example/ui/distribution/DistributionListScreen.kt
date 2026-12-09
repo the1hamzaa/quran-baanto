@@ -356,20 +356,38 @@ private fun DistributionRowItem(
         DistributionType.AMAL -> participants.sumOf { it.allocatedCount }
     }
 
-    val myParticipant = participants.firstOrNull { Ownership.isSelf(it, distribution, userProfileName) }
+    // Monthly rooms: this month's progress (the open month in online rooms) and the paras the
+    // user reads in it, after rotation, not the ones picked at the start.
+    val monthProgress = remember(distribution, participants) {
+        if (distribution.type == DistributionType.KHATM) {
+            com.example.domain.MonthGate.currentProgress(distribution, participants)
+        } else null
+    }
+    val myParasThisMonth = remember(distribution, participants, userProfileName, monthProgress) {
+        if (monthProgress == null) emptyList()
+        else {
+            val myIds = participants.filter { Ownership.isSelf(it, distribution, userProfileName) }.map { it.id }.toSet()
+            if (myIds.isEmpty()) emptyList()
+            else com.example.domain.RotationEngine.calculateAssignments(
+                participants = com.example.domain.MonthGate.allocations(participants),
+                startYear = distribution.startYear,
+                startMonth = distribution.startMonth,
+                targetYear = monthProgress.year,
+                targetMonth = monthProgress.month
+            ).filter { it.participantId in myIds }.flatMap { it.assignedParas }
+        }
+    }
 
     val statusText = when (distribution.type) {
         DistributionType.ONE_TIME_KHATM -> "$claimedCount of 30 claimed"
         DistributionType.KHATM -> {
-            if (myParticipant != null && myParticipant.specificParaNumber != null) {
-                if (myParticipant.allocatedCount > 1) {
-                    val end = ((myParticipant.specificParaNumber - 1 + myParticipant.allocatedCount - 1) % 30) + 1
-                    "You have Paras ${myParticipant.specificParaNumber}–$end · $claimedCount of 30 claimed"
-                } else {
-                    "You have Para ${myParticipant.specificParaNumber} · $claimedCount of 30 claimed"
-                }
-            } else {
-                "$claimedCount of 30 claimed"
+            val mine = myParasThisMonth
+            val contiguous = mine.zipWithNext().all { (a, b) -> b == a % 30 + 1 }
+            when {
+                mine.isEmpty() -> "$claimedCount of 30 claimed"
+                mine.size == 1 -> "You have Para ${mine.first()} · $claimedCount of 30 claimed"
+                contiguous -> "You have Paras ${mine.first()}–${mine.last()} · $claimedCount of 30 claimed"
+                else -> "You have Paras ${mine.joinToString(", ")} · $claimedCount of 30 claimed"
             }
         }
         DistributionType.AMAL -> {
@@ -406,10 +424,13 @@ private fun DistributionRowItem(
                     )
                 }
                 DistributionType.KHATM -> {
+                    // This month's read paras (the open month in online rooms).
+                    val done = monthProgress?.doneParas.orEmpty()
                     BeadedCircleVector(
                         modifier = Modifier.size(54.dp),
                         totalBeads = 30,
-                        completedBeads = participants.count { it.isCompleted },
+                        completedBeads = done.size,
+                        completedIndices = done.map { it - 1 }.toSet(),
                         goldColor = colors.gold,
                         pineColor = colors.pine
                     )
@@ -433,8 +454,9 @@ private fun DistributionRowItem(
                 fontWeight = FontWeight.Normal,
                 fontSize = 22.sp,
                 letterSpacing = (-0.2).sp,
+                lineHeight = 27.sp,
                 color = colors.text,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 

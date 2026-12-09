@@ -197,7 +197,8 @@ fun StreakPage(
     onStartStreak: () -> Unit = onReadNow,
     onGoToPlans: () -> Unit,
     onSelectPage: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenFreeze: () -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val bgColor = if (colors.isDark) colors.background else Color(0xFF181611)
@@ -435,6 +436,15 @@ fun StreakPage(
                         fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
                         color = mutedCream
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    StreakFreezeRow(
+                        streak = streak,
+                        cream = cream,
+                        mutedCream = mutedCream,
+                        onOpen = onOpenFreeze
                     )
                 }
             }

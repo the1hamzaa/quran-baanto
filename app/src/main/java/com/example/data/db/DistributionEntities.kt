@@ -77,7 +77,10 @@ data class ParticipantEntity(
     val remoteDocId: String? = null,
     // True when this phone claimed the slot (for itself or for a guest). In online rooms this comes
     // from the server's owner hash, so it never depends on names. Only owned slots can be ticked.
-    @ColumnInfo(defaultValue = "0") val ownedByMe: Boolean = true
+    @ColumnInfo(defaultValue = "0") val ownedByMe: Boolean = true,
+    // Online rooms: the server's owner hash for this slot. Slots with the same key belong to the
+    // same person, whatever names they were given. Null for local rooms.
+    val ownerKey: String? = null
 ) {
     val isGuest: Boolean
         get() = isGuestEntry
@@ -101,5 +104,47 @@ data class ParticipantEntity(
             currentSet.add(key)
         }
         return copy(completedCycleMonthsCsv = currentSet.joinToString(","))
+    }
+
+    // Per-para completion in monthly khatms. Stored in the same CSV: "2026-12" means the whole
+    // share is done that month; "2026-12#5" means only Para 5 is done so far. When every para of
+    // the share is done the entries collapse back to "2026-12", so older versions still read it.
+
+    /** True when [para] is read for that month (the whole share, or that para on its own). */
+    fun isParaDoneForMonth(year: Int, month: Int, para: Int): Boolean {
+        if (completedCycleMonthsCsv.isBlank()) return false
+        val keys = completedCycleMonthsCsv.split(",").map { it.trim() }
+        return "$year-$month" in keys || "$year-$month#$para" in keys
+    }
+
+    /**
+     * Ticks or unticks one para of this month's share ([monthParas]). Keeps only the last few
+     * months so the synced text stays short.
+     */
+    fun withToggledParaCompletion(year: Int, month: Int, para: Int, monthParas: List<Int>): ParticipantEntity {
+        val whole = "$year-$month"
+        val keys = completedCycleMonthsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toMutableList()
+        val doneParas = if (whole in keys) monthParas.toMutableSet()
+            else keys.mapNotNull { k -> k.takeIf { it.startsWith("$whole#") }?.substringAfter('#')?.toIntOrNull() }.toMutableSet()
+        if (para in doneParas) doneParas.remove(para) else doneParas.add(para)
+
+        keys.removeAll { it == whole || it.startsWith("$whole#") }
+        if (monthParas.isNotEmpty() && doneParas.containsAll(monthParas)) {
+            keys.add(whole)
+        } else {
+            doneParas.sorted().forEach { keys.add("$whole#$it") }
+        }
+        return copy(completedCycleMonthsCsv = pruneMonths(keys, keep = 4).joinToString(","))
+    }
+
+    private fun pruneMonths(keys: List<String>, keep: Int): List<String> {
+        fun monthIndex(k: String): Int? {
+            val ym = k.substringBefore('#').split('-')
+            val y = ym.getOrNull(0)?.toIntOrNull() ?: return null
+            val m = ym.getOrNull(1)?.toIntOrNull() ?: return null
+            return y * 12 + m
+        }
+        val recent = keys.mapNotNull { monthIndex(it) }.distinct().sortedDescending().take(keep).toSet()
+        return keys.filter { monthIndex(it) in recent }
     }
 }

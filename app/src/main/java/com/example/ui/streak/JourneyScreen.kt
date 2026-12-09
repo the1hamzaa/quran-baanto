@@ -44,6 +44,8 @@ private sealed interface ProgressSubScreen {
 fun JourneyScreen(
     streakViewModel: StreakViewModel,
     currentBookmarkPage: Int = 1,
+    // Where the reader last was, anywhere in the Quran (null: never read yet -> Al-Fatihah).
+    lastRead: com.example.data.quran.LastReadBookmark? = null,
     onContinueReading: (paraNum: Int, surahNum: Int?, ayahNum: Int?) -> Unit,
     onOpenSurahReader: (surahNum: Int) -> Unit = { onContinueReading(1, it, 1) },
     onDismissOnboarding: () -> Unit = {},
@@ -59,6 +61,29 @@ fun JourneyScreen(
     val circles by streakViewModel.streakCirclesState.collectAsStateWithLifecycle()
     val allCircleMembers by streakViewModel.allCircleMembersState.collectAsStateWithLifecycle()
     val userProfileName by streakViewModel.userProfileName.collectAsStateWithLifecycle()
+
+    // Streak freeze: earned by watching ads (one free a month when no ad can be shown).
+    var showFreezeDialog by remember { mutableStateOf(false) }
+    val adWatchStatus by streakViewModel.adWatchStatus.collectAsStateWithLifecycle()
+    if (showFreezeDialog) {
+        StreakFreezeDialog(
+            streak = streak,
+            adStatus = adWatchStatus,
+            onWatchAd = {
+                var c: android.content.Context = context
+                while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+                streakViewModel.watchRewardedAdForFreeze(
+                    activity = c as? android.app.Activity,
+                    onSuccess = { },
+                    onAdNotReady = { }
+                )
+            },
+            onDismiss = {
+                streakViewModel.clearAdStatus()
+                showFreezeDialog = false
+            }
+        )
+    }
 
     // Circles show everyone's name, so creating or joining one needs a name first.
     var pendingNameAction by remember { mutableStateOf<((String) -> Unit)?>(null) }
@@ -94,14 +119,13 @@ fun JourneyScreen(
     }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
 
+    // "Read now" and "Continue": exactly where the reader stopped, or Al-Fatihah if never.
     val openReaderAtLastPosition: () -> Unit = {
-        val lastPara = streak?.lastReadPara
-        if (lastPara != null && lastPara > 0) {
-            onContinueReading(
-                lastPara,
-                streak?.lastReadSurah?.takeIf { it > 0 },
-                streak?.lastReadAyah?.takeIf { it > 0 }
-            )
+        val bm = lastRead
+        if (bm != null && bm.surahNumber > 0) {
+            val para = if (bm.mode == com.example.data.quran.ReadMode.PARA) bm.id
+                else com.example.data.quran.QuranPageMapper.getJuzForPage(currentBookmarkPage)
+            onContinueReading(para.coerceIn(1, 30), bm.surahNumber, bm.ayahNumber.coerceAtLeast(1))
         } else {
             onContinueReading(1, 1, 1)
         }
@@ -197,12 +221,13 @@ fun JourneyScreen(
             ProgressSubScreen.CreateCircle -> {
                 CreateCircleScreen(
                     generatePasscode = { name -> streakViewModel.generateCirclePasscode(name) },
-                    onCreateCircle = { name, colorIndex, passcode -> withName { creatorName ->
+                    onCreateCircle = { name, colorIndex, passcode, dailyPages -> withName { creatorName ->
                         streakViewModel.createStreakCircle(
                             name = name,
                             creatorName = creatorName,
                             colorIndex = colorIndex,
-                            customPasscode = passcode
+                            customPasscode = passcode,
+                            dailyPages = dailyPages
                         ) { created ->
                             subScreen = ProgressSubScreen.CircleDetail(created.id)
                         }
@@ -241,6 +266,20 @@ fun JourneyScreen(
                     val circleMembers = remember(allCircleMembers, targetCircle.id) {
                         allCircleMembers.filter { it.circleId == targetCircle.id }
                     }
+                    // Nudges arrive as notifications, which Android 13+ only shows once allowed.
+                    // Ask here, since circle users may never open a room or Settings.
+                    val notifContext = LocalContext.current
+                    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+                    ) { }
+                    LaunchedEffect(targetCircle.id) {
+                        if (targetCircle.isOnline &&
+                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                            !com.example.util.KhatmNotificationHelper.hasNotificationPermission(notifContext)
+                        ) {
+                            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
                     CircleDetailScreen(
                         circle = targetCircle,
                         members = circleMembers,
@@ -251,7 +290,8 @@ fun JourneyScreen(
                         onDeleteCircle = {
                             streakViewModel.deleteCircle(targetCircle.id)
                             subScreen = ProgressSubScreen.None
-                        }
+                        },
+                        onChangeGoal = { pages -> streakViewModel.setCircleDailyPages(targetCircle.id, pages) }
                     )
                 }
             }
@@ -276,7 +316,8 @@ fun JourneyScreen(
                             },
                             onSelectPage = { targetPage ->
                                 scope.launch { pagerState.animateScrollToPage(targetPage) }
-                            }
+                            },
+                            onOpenFreeze = { showFreezeDialog = true }
                         )
 
                         1 -> PlansPage(

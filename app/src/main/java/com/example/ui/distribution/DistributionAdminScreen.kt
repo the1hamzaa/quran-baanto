@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -103,6 +104,7 @@ fun DistributionAdminScreen(
     val distributions by distributionViewModel.distributions.collectAsState()
     val participantsByDistribution by distributionViewModel.participantsByDistribution.collectAsState()
     val userProfileName by distributionViewModel.userProfileName.collectAsState()
+    val activeState by distributionViewModel.activeDistributionState.collectAsState()
 
     val dist = distributions.firstOrNull { it.id == distributionId }
     val participants = participantsByDistribution[distributionId].orEmpty()
@@ -144,7 +146,7 @@ fun DistributionAdminScreen(
     ) { isConfirmingDelete ->
         if (isConfirmingDelete) {
             val uniqueMemberCount = participants
-                .map { "${it.name.trim().lowercase()}|${it.isGuestEntry}" }
+                .map { adminMemberKey(it) }
                 .distinct()
                 .size
             DeleteRoomScreen(
@@ -161,8 +163,12 @@ fun DistributionAdminScreen(
         } else {
             val passcode = dist.roomPasscode ?: ""
             val currentCal = remember { Calendar.getInstance() }
-            val currentYear = currentCal.get(Calendar.YEAR)
-            val currentMonth = currentCal.get(Calendar.MONTH) + 1
+            // Monthly rooms: the month people are reading now is the open month, which can be
+            // behind the calendar until everyone finishes.
+            val openYear = activeState.openYear.takeIf { activeState.distribution?.id == dist.id }
+            val openMonth = activeState.openMonth.takeIf { activeState.distribution?.id == dist.id }
+            val currentYear = openYear ?: currentCal.get(Calendar.YEAR)
+            val currentMonth = openMonth ?: (currentCal.get(Calendar.MONTH) + 1)
 
             val currentAssignments = remember(dist, participants, currentYear, currentMonth) {
                 if (dist.type == DistributionType.KHATM) {
@@ -182,7 +188,7 @@ fun DistributionAdminScreen(
                 val assignmentsByParticipantId = currentAssignments.associateBy { it.participantId }
                 val linked = linkedMapOf<String, MutableList<ParticipantEntity>>()
                 for (p in participants) {
-                    val key = "${p.name.trim().lowercase()}|${p.isGuestEntry}"
+                    val key = adminMemberKey(p)
                     linked.getOrPut(key) { mutableListOf() }.add(p)
                 }
 
@@ -507,6 +513,53 @@ fun DistributionAdminScreen(
                             fontSize = 13.sp,
                             color = colors.mutedText
                         )
+
+                        // Remind everyone who still has something left, in one message for the group chat.
+                        val reminder = remember(groupedMembers, currentYear, currentMonth) {
+                            buildGroupReminder(dist, groupedMembers, currentAssignments, currentYear, currentMonth)
+                        }
+                        if (groupedMembers.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = {
+                                    if (reminder == null) {
+                                        Toast.makeText(context, "Everyone has finished. Nothing to remind.", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        val send = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, reminder)
+                                        }
+                                        try {
+                                            context.startActivity(Intent.createChooser(send, "Remind the group"))
+                                        } catch (_: Exception) {
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(26.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.gold,
+                                    contentColor = Color(0xFF1B1B19)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 50.dp)
+                                    .testTag("admin_remind_everyone")
+                            ) {
+                                Text(
+                                    text = "Remind everyone who hasn't finished",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 15.sp
+                                )
+                            }
+                            Text(
+                                text = "Makes one message with each person's name and what they have left, to send to your family group.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.sp,
+                                color = colors.mutedText,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(10.dp))
                     }
@@ -909,5 +962,72 @@ private fun AdminMemberRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * One message for the group chat listing everyone who still has something to read, e.g.
+ * "• Abbas: Paras 3, 4". Returns null when everyone has finished.
+ */
+private fun buildGroupReminder(
+    dist: com.example.data.db.DistributionEntity,
+    members: List<AdminGroupedMember>,
+    assignments: List<com.example.domain.ParaAssignment>,
+    year: Int,
+    month: Int
+): String? {
+    val byId = assignments.associateBy { it.participantId }
+    val lines = members.mapNotNull { m ->
+        val name = m.slots.first().name.trim()
+        val left: String? = when (dist.type) {
+            DistributionType.ONE_TIME_KHATM -> {
+                val paras = m.slots.filter { !it.isCompleted }.mapNotNull { it.specificParaNumber }.sorted()
+                when {
+                    paras.isEmpty() -> null
+                    paras.size == 1 -> "Para ${paras.first()}"
+                    else -> "Paras ${paras.joinToString(", ")}"
+                }
+            }
+            DistributionType.KHATM -> {
+                val paras = m.slots.flatMap { slot ->
+                    byId[slot.id]?.assignedParas.orEmpty().filter { !slot.isParaDoneForMonth(year, month, it) }
+                }.distinct().sorted()
+                when {
+                    paras.isEmpty() -> null
+                    paras.size == 1 -> "Para ${paras.first()}"
+                    else -> "Paras ${paras.joinToString(", ")}"
+                }
+            }
+            DistributionType.AMAL -> {
+                val remaining = m.slots.sumOf { if (it.isCompleted) 0 else (it.allocatedCount - it.completedCount).coerceAtLeast(0) }
+                if (remaining <= 0) null else "${"%,d".format(remaining)} left"
+            }
+        }
+        left?.let { "• $name: $it" }
+    }
+    if (lines.isEmpty()) return null
+    val period = if (dist.type == DistributionType.KHATM) {
+        val monthName = java.text.DateFormatSymbols().months.getOrNull(month - 1) ?: ""
+        " ($monthName $year)"
+    } else ""
+    return buildString {
+        append("Assalamu alaikum! A gentle reminder for \"${dist.name}\"$period:\n\n")
+        lines.forEach { append(it).append('\n') }
+        append("\nJazakAllah khair. Open Quran Baanto to mark yours as read.")
+    }
+}
+
+/**
+ * Which roster entry a slot belongs to. Online slots are grouped by the server's owner key, so
+ * two different people with the same name stay separate; guests one person added for others are
+ * kept apart by name. Local rooms (and slots not synced yet) fall back to the name.
+ */
+internal fun adminMemberKey(p: ParticipantEntity): String {
+    val name = p.name.trim().lowercase()
+    val owner = p.ownerKey
+    return if (owner != null) {
+        if (p.isGuestEntry) "o:$owner|guest|$name" else "o:$owner|self"
+    } else {
+        "$name|${p.isGuestEntry}"
     }
 }

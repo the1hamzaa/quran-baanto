@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,23 +95,23 @@ fun ArchProgress(
                     }
             )
 
-            // Text display: inside pine fill if progress > 0, or on soft neutral arch if 0
-            val isZeroProgress = progress <= 0.05f
-            val textContainerHeightDp = if (isZeroProgress) 72.dp else (height * progress.coerceIn(0.25f, 1f))
-            val textColor = if (isZeroProgress) colors.text else Color(0xFFF6F0E4)
-
+            // The count sits in the middle of the arch, always fully on one colour: dark on the
+            // light arch until the green fill has risen past it, then cream on the green.
+            val clamped = progress.coerceIn(0f, 1f)
+            val textColor = if (clamped >= 0.62f) Color(0xFFF6F0E4) else colors.text
             Box(
-                modifier = Modifier
-                    .size(width = width, height = textContainerHeightDp),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.size(width = width, height = height * 0.84f),
+                contentAlignment = Alignment.BottomCenter
             ) {
                 Text(
                     text = "$pagesRead/$pagesGoal",
                     fontFamily = FrauncesFontFamily,
-                    fontStyle = FontStyle.Italic,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 26.sp,
-                    color = textColor
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 28.sp,
+                    color = textColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(bottom = height * 0.22f)
                 )
             }
         }

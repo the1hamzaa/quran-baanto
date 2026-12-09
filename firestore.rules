@@ -184,10 +184,12 @@ service cloud.firestore {
     // ------------------------------------------------------------------
     function isValidCircle(d) {
       return d.keys().hasOnly([
-          'name', 'colorIndex', 'hostUidHash', 'collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'
+          'name', 'colorIndex', 'dailyPages', 'hostUidHash', 'collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'
         ])
         && isValidString(d.name, 1, 60)
-        && d.colorIndex is int && d.colorIndex >= 0 && d.colorIndex <= 3
+        && d.colorIndex is int && d.colorIndex >= 0 && d.colorIndex <= 9
+        // Pages a day to count as done. Optional: circles made before 4.1.1 don't have it (= 1).
+        && (!('dailyPages' in d) || (d.dailyPages is int && d.dailyPages >= 1 && d.dailyPages <= 604))
         && isValidString(d.hostUidHash, 64, 64)
         && d.collectiveStreakDays is int && d.collectiveStreakDays >= 0 && d.collectiveStreakDays <= 100000
         && isValidString(d.lastEvaluatedDate, 0, 10)

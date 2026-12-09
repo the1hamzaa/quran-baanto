@@ -357,6 +357,7 @@ class DistributionRepository(private val dao: DistributionDao) {
                     isAdmin = dto.isAdmin,
                     remoteDocId = dto.docId,
                     ownedByMe = snapshot.myOwnerHash != null && dto.ownerTokenHash == snapshot.myOwnerHash,
+                    ownerKey = dto.ownerTokenHash.takeIf { it.length == 64 },
                     hasPendingSync = false,
                     lastModifiedTimestamp = now
                 )
@@ -652,6 +653,48 @@ class DistributionRepository(private val dao: DistributionDao) {
      * If a One-Time Qur'an Khatm reaches 30/30 completed Paras, automatically cleans up
      * detailed participant records to save space and closes the room forever.
      */
+    /**
+     * Monthly khatm: ticks one para of a share. In an online room only the share's owner may.
+     * Returns the same result shape as [toggleParticipantCompletion].
+     */
+    suspend fun toggleMonthlyParaCompletion(
+        distributionId: Long,
+        participantId: Long,
+        targetYear: Int,
+        targetMonth: Int,
+        para: Int,
+        monthParas: List<Int>
+    ): CompletionUpdateResult? {
+        val dist = dao.getDistributionById(distributionId) ?: return null
+        if (dist.isClosedForever || dist.type != DistributionType.KHATM) return null
+        val participant = dao.getParticipantById(participantId) ?: return null
+        if (dist.isOnline && !participant.ownedByMe) return null
+        if (para !in monthParas) return null
+
+        val updated = participant.withToggledParaCompletion(targetYear, targetMonth, para, monthParas)
+        dao.updateParticipant(updated)
+        if (dist.isOnline) {
+            val synced = FirebaseCoreManager.upsertSingleParticipantInFirestore(dist, updated)
+            if (!synced) {
+                dao.updateParticipant(updated.copy(hasPendingSync = true, lastModifiedTimestamp = System.currentTimeMillis()))
+                dao.updateDistribution(dist.copy(hasPendingSync = true, lastModifiedTimestamp = System.currentTimeMillis()))
+            } else {
+                dao.updateDistribution(dist.copy(hasPendingSync = false, lastSyncedTimestamp = System.currentTimeMillis()))
+            }
+        }
+        val allAfter = dao.getParticipantsForDistributionList(distributionId)
+        val pendingMembers = allAfter.count { !it.isCompletedForMonth(targetYear, targetMonth) }
+        val completedParasSum = allAfter.filter { it.isCompletedForMonth(targetYear, targetMonth) }.sumOf { it.allocatedCount }
+        return CompletionUpdateResult(
+            wasMarkedComplete = updated.isParaDoneForMonth(targetYear, targetMonth, para),
+            memberName = updated.name,
+            itemLabel = "Para $para",
+            remainingPendingCount = pendingMembers,
+            remainingUnitLabel = if (pendingMembers == 1) "member" else "members",
+            justCompletedFullDistribution = completedParasSum >= 30 && pendingMembers == 0
+        )
+    }
+
     suspend fun toggleParticipantCompletion(
         distributionId: Long,
         participantId: Long,

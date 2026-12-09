@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash screen theme using androidx.core:core-splashscreen API -->
+    <!-- Splash screen (androidx core-splashscreen): the gold emblem on the logo's own green.
+         The icon layer is the launcher foreground, so splash and home-screen icon always match. -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/quran_baanto_logo_circle</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.MyApplication</item>
     </style>
 

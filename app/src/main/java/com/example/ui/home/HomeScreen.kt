@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -114,7 +115,9 @@ fun HomeScreen(
 
     // 2. Hero Section: Exactly matching screenshot format (Page X, Surah · Juz Y, Arabic)
     val hasBookmark = lastBookmark != null
-    val headerKicker = "CONTINUE"
+    val profileName by distributionViewModel.userProfileName.collectAsState()
+    val firstName = profileName.trim().substringBefore(' ')
+    val headerKicker = if (firstName.isNotBlank()) "Assalamu alaikum, $firstName" else "Assalamu alaikum"
     val bookmarkPage = if (hasBookmark) {
         com.example.data.quran.QuranPageMapper.getPageForAyah(
             lastBookmark!!.surahNumber,
@@ -208,11 +211,13 @@ fun HomeScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Upper Content Area
+            // Upper Content Area. Scrolls when large text makes it taller than the space above
+            // the distributions card, so nothing gets hidden behind the card.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
             ) {
                 // Top Header Row: "CONTINUE" and 44dp Settings Button
                 Row(
@@ -227,12 +232,12 @@ fun HomeScreen(
                     Text(
                         text = headerKicker,
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        letterSpacing = 1.2.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
                         color = colors.mutedText,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
                     )
 
                     RoundSettingsButton(
@@ -255,16 +260,17 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(
+                        // Shrinks to fit, so "Page 604" is never cut off by the arch.
+                        FitOneLineText(
                             text = heroTitle,
-                            fontFamily = FrauncesFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 56.sp,
-                            lineHeight = 60.sp,
-                            letterSpacing = (-0.5).sp,
-                            color = colors.text,
-                            maxLines = 1,
-                            softWrap = false
+                            style = androidx.compose.ui.text.TextStyle(
+                                fontFamily = FrauncesFontFamily,
+                                fontWeight = FontWeight.Normal,
+                                letterSpacing = (-0.5).sp,
+                                color = colors.text
+                            ),
+                            maxSize = 56.sp,
+                            minSize = 30.sp
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -556,19 +562,19 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 13.sp,
                                     color = Color(0xFFA29F94),
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             } else {
                                 // Clean Distributions Empty State
                                 Text(
-                                    text = "Start a distribution\nwith family & friends.",
+                                    // Wraps naturally next to the circles instead of cutting off.
+                                    text = "Start a distribution with family & friends.",
                                     fontFamily = FrauncesFontFamily,
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 22.sp,
                                     lineHeight = 28.sp,
-                                    color = Color(0xFFF1EBDD),
-                                    maxLines = 2
+                                    color = Color(0xFFF1EBDD)
                                 )
 
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -579,7 +585,7 @@ fun HomeScreen(
                                     fontWeight = FontWeight.Normal,
                                     fontSize = 13.sp,
                                     color = Color(0xFFA29F94),
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -774,14 +780,43 @@ private fun homeProgressLine(
     DistributionType.ONE_TIME_KHATM ->
         "${participants.count { it.isCompleted }} of 30 paras read."
     DistributionType.KHATM -> {
-        val cal = Calendar.getInstance()
-        val year = cal.get(Calendar.YEAR)
-        val month = cal.get(Calendar.MONTH) + 1
-        val done = participants.filter { it.isCompletedForMonth(year, month) }.sumOf { it.allocatedCount }.coerceAtMost(30)
+        val done = com.example.domain.MonthGate.currentProgress(room, participants).doneParas.size
         "$done of 30 paras read this month."
     }
     DistributionType.AMAL -> {
         val done = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
         "${"%,d".format(done)} of ${"%,d".format(room.totalTarget)} recited."
+    }
+}
+
+/** One line of text at the largest size (between [minSize] and [maxSize]) that fits the width. */
+@Composable
+private fun FitOneLineText(
+    text: String,
+    style: androidx.compose.ui.text.TextStyle,
+    maxSize: androidx.compose.ui.unit.TextUnit,
+    minSize: androidx.compose.ui.unit.TextUnit
+) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val available = constraints.maxWidth
+        val size = remember(text, available, style) {
+            var sp = maxSize.value
+            while (sp > minSize.value) {
+                val w = measurer.measure(
+                    text, style.copy(fontSize = sp.sp), maxLines = 1, softWrap = false
+                ).size.width
+                if (w <= available) break
+                sp -= 2f
+            }
+            sp.coerceAtLeast(minSize.value)
+        }
+        Text(
+            text = text,
+            style = style.copy(fontSize = size.sp, lineHeight = (size + 4).sp),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip
+        )
     }
 }
