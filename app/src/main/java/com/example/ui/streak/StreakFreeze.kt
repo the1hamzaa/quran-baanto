@@ -90,11 +90,19 @@ fun StreakFreezeRow(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "❄",
-                fontSize = 15.sp,
-                color = if (state == FreezeState.Ready) Color(0xFF1B1B19) else colors.gold
-            )
+            // Simple six-armed snowflake in the app's line style.
+            val ink = if (state == FreezeState.Ready) Color(0xFF1B1B19) else colors.gold
+            androidx.compose.foundation.Canvas(modifier = Modifier.size(16.dp)) {
+                val c = center
+                val r = size.minDimension / 2f
+                val w = 1.5.dp.toPx()
+                for (i in 0 until 3) {
+                    val a = Math.toRadians(90.0 + i * 60.0)
+                    val dx = (kotlin.math.cos(a) * r).toFloat()
+                    val dy = (kotlin.math.sin(a) * r).toFloat()
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(c.x - dx, c.y - dy), androidx.compose.ui.geometry.Offset(c.x + dx, c.y + dy), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
