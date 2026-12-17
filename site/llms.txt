@@ -31,5 +31,6 @@ Quran Baanto is made by Muhammad Hamza, an independent developer. It is free, ha
 - [Website](https://quran-baanto.netlify.app/): what the app does, with questions and answers.
 - [Download page](https://quran-baanto.netlify.app/download/): screenshots, install steps, data safety and the APK.
 - [Direct APK download](https://github.com/the1hamzaa/quran-baanto/releases/latest/download/quran-baanto.apk): latest signed release.
+- [Quran Baanto on Uptodown](https://quran-baanto-562323.en.uptodown.com/android): the same signed app, from the Uptodown app store.
 - [Source and releases](https://github.com/the1hamzaa/quran-baanto/releases)
 - Contact: hamzaabbashabib@gmail.com
