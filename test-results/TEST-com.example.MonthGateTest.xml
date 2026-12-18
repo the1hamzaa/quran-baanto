@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.MonthGateTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-16T11:16:50.816Z" hostname="ip-10-0-138-175" time="0.005">
+  <properties/>
+  <testcase name="aLaterTickMeansEarlierMonthsWereFinished" classname="com.example.MonthGateTest" time="0.002"/>
+  <testcase name="partlyReadMonthIsNotFinished" classname="com.example.MonthGateTest" time="0.002"/>
+  <testcase name="nextMonthOpensOnlyWhenEveryoneFinished" classname="com.example.MonthGateTest" time="0.0"/>
+  <testcase name="monthFinishedNeedsEveryAssignedPara" classname="com.example.MonthGateTest" time="0.0"/>
+  <testcase name="noTicksOpensTheStartMonth" classname="com.example.MonthGateTest" time="0.001"/>
+  <testcase name="neverOpensAheadOfTheCalendar" classname="com.example.MonthGateTest" time="0.0"/>
+  <testcase name="indexRoundTrips" classname="com.example.MonthGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

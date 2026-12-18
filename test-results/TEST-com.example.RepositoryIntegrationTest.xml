@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.RepositoryIntegrationTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-16T11:16:50.848Z" hostname="ip-10-0-138-175" time="0.485">
+  <properties/>
+  <testcase name="noAdGivesOnlyOneFreeFreezeAMonth" classname="com.example.RepositoryIntegrationTest" time="0.067"/>
+  <testcase name="circleMemberIsDoneOnlyOnceTheCircleDailyGoalIsReached" classname="com.example.RepositoryIntegrationTest" time="0.072"/>
+  <testcase name="maybeLaterDeclinesStreakAndReadingPagesDoesNotForceStartStreak" classname="com.example.RepositoryIntegrationTest" time="0.038"/>
+  <testcase name="joinAndClaimSpecificParasSplitsBlocksAndRotatesAccurately" classname="com.example.RepositoryIntegrationTest" time="0.034"/>
+  <testcase name="quranPageTrackingCountsDistinctPagesAcrossStreakPlanAndCircle" classname="com.example.RepositoryIntegrationTest" time="0.068"/>
+  <testcase name="oneTimeKhatmCompleting30ParasAutoCleansAndClosesForever" classname="com.example.RepositoryIntegrationTest" time="0.13"/>
+  <testcase name="editDistributionPreservesHostPasscodeAndCoAdminRoles" classname="com.example.RepositoryIntegrationTest" time="0.037"/>
+  <testcase name="amalReopenIncrementsRoundGeneratesNewPasscodeAndResetsProgress" classname="com.example.RepositoryIntegrationTest" time="0.036"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
