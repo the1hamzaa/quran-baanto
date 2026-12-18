@@ -2,6 +2,15 @@
 
 Quran Baanto is a calm, offline-first Android application for organizing Qur'an Khatm and Amal distributions among families and groups, with an integrated Mushaf reader, optional real-time online rooms via Google Cloud Firestore, and a permissionary, non-intrusive server support ad model.
 
+## Download
+
+- **Website:** https://quran-baanto.netlify.app (what the app does, FAQs, install steps)
+- **Download page:** https://quran-baanto.netlify.app/download/
+- **Uptodown:** https://quran-baanto-562323.en.uptodown.com/android
+- **Latest release:** [github.com/the1hamzaa/quran-baanto/releases/latest](https://github.com/the1hamzaa/quran-baanto/releases/latest)
+
+Free, for Android 7.0 and newer. Made by [Hambasy Studios](https://hambasy.netlify.app).
+
 ---
 
 ## Core Features
