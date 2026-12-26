@@ -72,7 +72,22 @@ fun MainScreen() {
     var isProgressFullscreen by remember { mutableStateOf(false) }
     var isProgressOnCharcoal by remember { mutableStateOf(true) }
 
+    val onboardingContext = androidx.compose.ui.platform.LocalContext.current
+    var showOnboarding by remember {
+        mutableStateOf(com.example.ui.onboarding.OnboardingState.shouldShow(onboardingContext))
+    }
+
     QuranBaantoTheme(darkTheme = isDarkTheme) {
+        if (showOnboarding) {
+            val savedName by distributionViewModel.userProfileName.collectAsState()
+            com.example.ui.onboarding.OnboardingScreen(initialName = savedName) { name, wantsStreak ->
+                if (name.isNotBlank()) distributionViewModel.setUserProfileName(name)
+                if (wantsStreak) streakViewModel.optInToStreak()
+                com.example.ui.onboarding.OnboardingState.markDone(onboardingContext)
+                showOnboarding = false
+            }
+            return@QuranBaantoTheme
+        }
         val colors = QuranBaantoDesignSystem.colors
         val navController = rememberNavController()
 
