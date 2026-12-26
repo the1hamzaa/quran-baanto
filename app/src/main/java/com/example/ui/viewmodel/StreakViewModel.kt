@@ -65,8 +65,32 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     val recentLogsState: StateFlow<List<DailyLogEntity>> = streakRepository.recentDailyLogsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val todayLog: StateFlow<DailyLogEntity?> = streakDao.getDailyLog(streakRepository.getTodayKey())
+    /** Today's date. Moves on by itself at midnight and when the app comes back to the front. */
+    private val todayKey = MutableStateFlow(streakRepository.getTodayKey())
+
+    val todayLog: StateFlow<DailyLogEntity?> = todayKey
+        .flatMapLatest { key -> streakDao.getDailyLog(key) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Where the streak stands today (e.g. a freeze can save it). */
+    val streakStatus: StateFlow<com.example.domain.StreakRules.Status> = combine(streakRepository.streakFlow, todayKey) { s, _ ->
+        streakRepository.streakStatus(s)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.domain.StreakRules.Status.None)
+
+    /** Call when the app comes back to the front: picks up a new day and re-checks the streak. */
+    fun onAppResumed() {
+        todayKey.value = streakRepository.getTodayKey()
+        viewModelScope.launch { streakRepository.evaluateStreakRollover() }
+        com.example.util.StreakReminder.schedule(getApplication())
+    }
+
+    fun useStreakFreeze() {
+        viewModelScope.launch { streakRepository.useStreakFreeze() }
+    }
+
+    fun letStreakReset() {
+        viewModelScope.launch { streakRepository.letStreakReset() }
+    }
 
     private val _adWatchStatus = MutableStateFlow<String?>(null)
     val adWatchStatus: StateFlow<String?> = _adWatchStatus.asStateFlow()
@@ -74,6 +98,17 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     init {
         viewModelScope.launch {
             streakRepository.evaluateStreakRollover()
+        }
+        // The app can stay open past midnight: notice the new day.
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(60_000)
+                val now = streakRepository.getTodayKey()
+                if (now != todayKey.value) {
+                    todayKey.value = now
+                    streakRepository.evaluateStreakRollover()
+                }
+            }
         }
         FirebaseCoreManager.initialize(application)
 

@@ -126,6 +126,12 @@ fun MainScreen() {
         com.example.ui.components.UpdateGate()
         // Optional server-support ad offered after creating or joining an online room.
         com.example.ui.components.ServerSupportDialogs()
+        // Back in the app: pick up a new day, re-check the streak, offer the freeze if it can help.
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            streakViewModel.onAppResumed()
+            onPauseOrDispose { }
+        }
+        com.example.ui.streak.StreakFreezePrompt(streakViewModel)
 
         Scaffold(
             bottomBar = {

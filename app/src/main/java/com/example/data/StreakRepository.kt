@@ -10,6 +10,7 @@ import com.example.data.db.StreakEntity
 import com.example.data.firebase.CircleCloudSync
 import com.example.data.firebase.CircleSnapshot
 import com.example.data.quran.QuranPageMapper
+import com.example.domain.StreakRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
@@ -24,7 +25,11 @@ sealed interface FreezeShieldAdResult {
     data object FreeFreezeUsedThisMonth : FreezeShieldAdResult
 }
 
-class StreakRepository(private val dao: StreakDao) {
+class StreakRepository(
+    private val dao: StreakDao,
+    /** Today's date. Tests pass a fixed clock; the app uses the phone's date. */
+    private val clock: () -> LocalDate = { LocalDate.now() }
+) {
 
     val streakFlow: Flow<StreakEntity?> = dao.getStreak()
     val activePlansFlow: Flow<List<ReadingPlanEntity>> = dao.getActivePlans()
@@ -33,8 +38,53 @@ class StreakRepository(private val dao: StreakDao) {
     val allCircleMembersFlow: Flow<List<StreakCircleMemberEntity>> = dao.getAllCircleMembers()
     val recentDailyLogsFlow: Flow<List<DailyLogEntity>> = dao.getRecentLogs(30)
 
-    fun getTodayKey(): String = LocalDate.now().toString()
-    fun getYesterdayKey(): String = LocalDate.now().minusDays(1).toString()
+    fun getTodayKey(): String = clock().toString()
+    fun getYesterdayKey(): String = clock().minusDays(1).toString()
+
+    /** Where the streak stands today. */
+    fun streakStatus(streak: StreakEntity?): StreakRules.Status = if (streak == null) StreakRules.Status.None else
+        StreakRules.status(
+            lastCompletedDate = streak.lastCompletedDate,
+            currentDays = streak.currentStreakDays,
+            freezes = streak.availableFreezeShields,
+            lastFreezeUsed = streak.lastFreezeShieldUsedDate,
+            today = clock()
+        )
+
+    /**
+     * Uses a streak freeze to cover yesterday, so the streak carries on. Only works when
+     * yesterday was missed and a freeze is ready. Returns true if the freeze was used.
+     */
+    suspend fun useStreakFreeze(): Boolean {
+        val streak = getOrCreateStreak()
+        val status = streakStatus(streak) as? StreakRules.Status.FreezeCanSave ?: return false
+        val missed = status.missedDay.toString()
+        dao.insertOrUpdateStreak(
+            streak.copy(
+                availableFreezeShields = (streak.availableFreezeShields - 1).coerceAtLeast(0),
+                lastFreezeShieldUsedDate = missed,
+                lastCompletedDate = missed,
+                consecutiveMissedDays = 0
+            )
+        )
+        val log = dao.getDailyLogDirect(missed)
+        dao.insertOrUpdateDailyLog(
+            (log ?: DailyLogEntity(dateKey = missed)).copy(
+                hasMetGoal = true,
+                freezeShieldUsed = true,
+                completedTimestamp = System.currentTimeMillis()
+            )
+        )
+        return true
+    }
+
+    /** The user chose not to use their freeze: the streak starts again. */
+    suspend fun letStreakReset() {
+        val streak = getOrCreateStreak()
+        if (streakStatus(streak) is StreakRules.Status.FreezeCanSave) {
+            dao.insertOrUpdateStreak(streak.copy(currentStreakDays = 0, consecutiveMissedDays = 2))
+        }
+    }
 
     suspend fun getOrCreateStreak(): StreakEntity {
         val existing = dao.getStreakDirect()
@@ -95,8 +145,7 @@ class StreakRepository(private val dao: StreakDao) {
      */
     suspend fun evaluateStreakRollover(): StreakEntity {
         val streak = getOrCreateStreak()
-        val today = LocalDate.now()
-        val todayKey = today.toString()
+        val todayKey = getTodayKey()
 
         // Reset circle member daily counters if their lastCompletedDate is not today
         val allCircles = dao.getAllCircles().firstOrNull().orEmpty()
@@ -115,55 +164,18 @@ class StreakRepository(private val dao: StreakDao) {
         }
 
         if (!streak.isOptedIn) return streak
-        val lastDateStr = streak.lastCompletedDate
-
-        if (lastDateStr.isBlank()) {
-            return streak
-        }
-
-        val lastDate = try {
-            LocalDate.parse(lastDateStr)
-        } catch (_: Exception) {
-            return streak
-        }
-
-        val daysBetween = ChronoUnit.DAYS.between(lastDate, today)
-
-        if (daysBetween <= 1) {
-            return streak
-        }
-
-        if (daysBetween == 2L) {
-            val canUseShield = streak.availableFreezeShields > 0 && canUseFreezeShieldCooldown(streak.lastFreezeShieldUsedDate)
-            if (canUseShield) {
-                val updated = streak.copy(
-                    availableFreezeShields = (streak.availableFreezeShields - 1).coerceAtLeast(0),
-                    lastFreezeShieldUsedDate = getYesterdayKey(),
-                    consecutiveMissedDays = 1
-                )
-                dao.insertOrUpdateStreak(updated)
-                dao.insertOrUpdateDailyLog(
-                    DailyLogEntity(
-                        dateKey = getYesterdayKey(),
-                        hasMetGoal = true,
-                        freezeShieldUsed = true,
-                        completedTimestamp = System.currentTimeMillis()
-                    )
-                )
-                return updated
-            } else {
-                val updated = streak.copy(consecutiveMissedDays = 1)
-                dao.insertOrUpdateStreak(updated)
-                return updated
+        // A missed day ends the streak, unless a freeze can still save it (the app asks first).
+        return when (val status = streakStatus(streak)) {
+            is StreakRules.Status.Broken -> {
+                val reset = streak.copy(currentStreakDays = 0, consecutiveMissedDays = 2)
+                dao.insertOrUpdateStreak(reset)
+                reset
             }
+            is StreakRules.Status.FreezeCanSave -> streak.copy(consecutiveMissedDays = 1).also {
+                if (streak.consecutiveMissedDays != 1) dao.insertOrUpdateStreak(it)
+            }
+            else -> streak
         }
-
-        val resetStreak = streak.copy(
-            currentStreakDays = 0,
-            consecutiveMissedDays = daysBetween.toInt()
-        )
-        dao.insertOrUpdateStreak(resetStreak)
-        return resetStreak
     }
 
     fun canUseFreezeShieldCooldown(lastUsedDateStr: String): Boolean {
@@ -173,7 +185,7 @@ class StreakRepository(private val dao: StreakDao) {
         } catch (_: Exception) {
             return true
         }
-        val daysSinceLastUse = ChronoUnit.DAYS.between(lastUsed, LocalDate.now())
+        val daysSinceLastUse = ChronoUnit.DAYS.between(lastUsed, clock())
         return daysSinceLastUse >= 7
     }
 
@@ -184,7 +196,7 @@ class StreakRepository(private val dao: StreakDao) {
         } catch (_: Exception) {
             return 0
         }
-        val daysSinceLastUse = ChronoUnit.DAYS.between(lastUsed, LocalDate.now())
+        val daysSinceLastUse = ChronoUnit.DAYS.between(lastUsed, clock())
         return (7 - daysSinceLastUse).coerceAtLeast(0)
     }
 
@@ -218,7 +230,7 @@ class StreakRepository(private val dao: StreakDao) {
      * When no ad can be shown, the user still gets one free freeze a month (instead of a free
      * freeze every time ads are unavailable).
      */
-    suspend fun claimFreeMonthlyFreeze(today: LocalDate = LocalDate.now()): FreezeShieldAdResult {
+    suspend fun claimFreeMonthlyFreeze(today: LocalDate = clock()): FreezeShieldAdResult {
         val streak = getOrCreateStreak()
         val cooldownDays = getDaysUntilNextFreezeShieldAvailable(streak.lastFreezeShieldUsedDate)
         if (cooldownDays > 0) return FreezeShieldAdResult.CooldownActive(cooldownDays)
@@ -249,6 +261,8 @@ class StreakRepository(private val dao: StreakDao) {
         explicitPageNumber: Int? = null
     ): Boolean {
         val today = getTodayKey()
+        // Reading after missing one day, with a freeze ready: the freeze saves the streak.
+        if (streakStatus(getOrCreateStreak()) is StreakRules.Status.FreezeCanSave) useStreakFreeze()
         val streak = getOrCreateStreak()
         val pageNumber = (explicitPageNumber ?: QuranPageMapper.getPageForAyah(surahNumber, ayahNumber, paraNumber))
             .coerceIn(1, 604)
@@ -316,12 +330,7 @@ class StreakRepository(private val dao: StreakDao) {
 
         if (!wasAlreadyMet && isNowMet && !hasExplicitlyDeclinedStreak) {
             justAchievedGoal = true
-            val alreadyIncrementedToday = streak.lastCompletedDate == today
-            val nextStreak = if (alreadyIncrementedToday) {
-                streak.currentStreakDays.coerceAtLeast(1)
-            } else {
-                streak.currentStreakDays + 1
-            }
+            val nextStreak = StreakRules.daysAfterReading(streak.lastCompletedDate, streak.currentStreakDays, clock())
             effectiveStreakDays = nextStreak
             val maxStreak = nextStreak.coerceAtLeast(streak.longestStreakDays)
             val updatedStreak = updatedStreakPosition.copy(
@@ -429,7 +438,7 @@ class StreakRepository(private val dao: StreakDao) {
             totalPagesReadInPlan = 0,
             dailyReminderEnabled = dailyReminderEnabled,
             startDate = today,
-            targetCompletionDate = LocalDate.now().plusDays(cleanDays.toLong()).toString(),
+            targetCompletionDate = clock().plusDays(cleanDays.toLong()).toString(),
             totalDaysCount = cleanDays,
             completedDaysCount = 0,
             isActive = true
@@ -461,7 +470,7 @@ class StreakRepository(private val dao: StreakDao) {
             targetSurahNumber = surahNumber,
             dailyReminderEnabled = dailyReminderEnabled,
             startDate = today,
-            targetCompletionDate = LocalDate.now().plusDays(totalDays.toLong()).toString(),
+            targetCompletionDate = clock().plusDays(totalDays.toLong()).toString(),
             totalDaysCount = totalDays,
             completedDaysCount = 0,
             isActive = true
@@ -487,7 +496,7 @@ class StreakRepository(private val dao: StreakDao) {
             weeklyDayOfWeek = dayOfWeek.coerceIn(1, 7),
             dailyReminderEnabled = dailyReminderEnabled,
             startDate = today,
-            targetCompletionDate = LocalDate.now().plusWeeks(cleanWeeks.toLong()).toString(),
+            targetCompletionDate = clock().plusWeeks(cleanWeeks.toLong()).toString(),
             totalDaysCount = cleanWeeks,
             completedDaysCount = 0,
             isActive = true
@@ -512,7 +521,7 @@ class StreakRepository(private val dao: StreakDao) {
             targetParasCsv = targetParasCsv,
             targetSurahNumber = targetSurahNumber,
             startDate = today,
-            targetCompletionDate = LocalDate.now().plusDays(totalDays.toLong()).toString(),
+            targetCompletionDate = clock().plusDays(totalDays.toLong()).toString(),
             totalDaysCount = totalDays,
             completedDaysCount = 0,
             isActive = true
