@@ -28,11 +28,13 @@ class RoomActivityWorker(appContext: Context, params: WorkerParameters) : Corout
         } catch (_: Exception) {
             true
         }
-        if (!enabled || !KhatmNotificationHelper.hasNotificationPermission(context)) return Result.success()
+        if (!KhatmNotificationHelper.hasNotificationPermission(context)) return Result.success()
 
 
         val dao = AppDatabase.getDatabase(context).distributionDao()
         NewMonthReminder.checkAndNotify(context, DistributionRepository(dao))
+        if (enabled) MonthEndReminder.checkAndNotify(context, dao)
+        if (!enabled && !NotificationSettings.nudgesOn(context)) return Result.success()
         val rooms = dao.getAllDistributions().first().filter { it.isOnline && !it.roomPasscode.isNullOrBlank() && !it.isClosedForever }
         if (rooms.isEmpty()) return Result.success()
 
@@ -44,8 +46,11 @@ class RoomActivityWorker(appContext: Context, params: WorkerParameters) : Corout
             } catch (_: Exception) {
                 null
             } ?: continue
+            RoomNudges.collect(context, room.id, snapshot)?.let {
+                KhatmNotificationHelper.notifyRoomNudge(context, room.id, snapshot.name, it)
+            }
             val events = repository.applySnapshotAndCollectActivity(room.id, snapshot)
-            KhatmNotificationHelper.notifyRoomActivity(context, room.id, snapshot.name, events)
+            if (enabled) KhatmNotificationHelper.notifyRoomActivity(context, room.id, snapshot.name, events)
         }
         return Result.success()
     }

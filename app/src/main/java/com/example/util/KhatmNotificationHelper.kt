@@ -80,7 +80,7 @@ object KhatmNotificationHelper {
             )
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID_NUDGES, "Nudges", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "When a friend in your circle nudges you to read" }
+                    .apply { description = "When a circle friend or a room admin nudges you to read" }
             )
         }
     }
@@ -368,54 +368,6 @@ object KhatmNotificationHelper {
         }
     }
 
-    /**
-     * Dispatches a reminder notification for nudging a member from Admin Powers.
-     * Returns true if notification was posted (permission granted), false otherwise.
-     */
-    fun sendAdminMemberNudgeNotification(
-        context: Context,
-        roomId: Long,
-        roomName: String,
-        memberName: String,
-        portionLabel: String
-    ): Boolean {
-        ensureChannelCreated(context)
-        if (!hasNotificationPermission(context)) return false
-
-        val cleanMember = memberName.trim().ifBlank { "Member" }
-        val notificationId = ((roomId.toInt() and 0x0FFFFFFF) + 9000) + (cleanMember.hashCode() and 0xFF)
-        val title = "$roomName • Nudge for $cleanMember"
-        val message = "Assalamu Alaikum $cleanMember, gentle reminder to complete $portionLabel in \"$roomName\"."
-
-        val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        val contentPendingIntent = PendingIntent.getActivity(
-            context,
-            notificationId,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID_ONLINE_REMAINING)
-            .setSmallIcon(com.example.R.drawable.ic_notification)
-            .setColor(0xFF1F3D36.toInt())
-            .setContentTitle(title)
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(contentPendingIntent)
-            .setAutoCancel(true)
-            .build()
-
-        return try {
-            NotificationManagerCompat.from(context).notify(notificationId, notification)
-            true
-        } catch (_: SecurityException) {
-            false
-        }
-    }
-
     private fun openAppIntent(context: Context, requestCode: Int): PendingIntent = PendingIntent.getActivity(
         context, requestCode,
         Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP },
@@ -427,6 +379,47 @@ object KhatmNotificationHelper {
         true
     } catch (_: SecurityException) {
         false
+    }
+
+    /** Near month end: your own portion in a room isn't finished yet. */
+    fun notifyMonthEndPortion(context: Context, roomId: Long, roomName: String, remaining: String): Boolean {
+        ensureChannelCreated(context)
+        if (!hasNotificationPermission(context)) return false
+        val id = (roomId.toInt() and 0x0FFFFFFF) + 4000
+        val text = "You still have $remaining to read in \"$roomName\" before the month ends."
+        return post(
+            context, id,
+            NotificationCompat.Builder(context, CHANNEL_ID_ONLINE_REMAINING)
+                .setSmallIcon(com.example.R.drawable.ic_notification)
+                .setColor(0xFF1F3D36.toInt())
+                .setContentTitle("A few days left this month")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(openAppIntent(context, id))
+                .setAutoCancel(true)
+                .build()
+        )
+    }
+
+    /** A host/admin in an online room nudged you about your para(s). */
+    fun notifyRoomNudge(context: Context, roomId: Long, roomName: String, nudge: RoomNudges.Nudge): Boolean {
+        ensureChannelCreated(context)
+        if (!NotificationSettings.nudgesOn(context)) return true
+        if (!hasNotificationPermission(context)) return false
+        val id = (roomId.toInt() and 0x0FFFFFFF) + 90000
+        val text = "Gentle reminder to finish ${nudge.portion} in \"$roomName\"."
+        return post(
+            context, id,
+            NotificationCompat.Builder(context, CHANNEL_ID_NUDGES)
+                .setSmallIcon(com.example.R.drawable.ic_notification)
+                .setColor(0xFF1F3D36.toInt())
+                .setContentTitle("${nudge.fromName} nudged you")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(openAppIntent(context, id))
+                .setAutoCancel(true)
+                .build()
+        )
     }
 
     /** The daily "keep your streak" reminder. */

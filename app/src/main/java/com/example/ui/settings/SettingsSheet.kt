@@ -370,7 +370,7 @@ fun SettingsSheet(
 
                     NotificationSettingRow(
                         title = "Room activity",
-                        subtitle = "When someone in your online rooms finishes a para or adds to an amal, and when a new month begins",
+                        subtitle = "When someone in your online rooms finishes a para or adds to an amal, when a new month begins, and on the 28th if your own paras aren't done",
                         checked = notificationsEnabled,
                         testTag = "toggle_room_activity",
                         onCheckedChange = { enabled ->

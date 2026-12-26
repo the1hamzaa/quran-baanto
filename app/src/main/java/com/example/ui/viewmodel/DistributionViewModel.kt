@@ -243,6 +243,9 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                 }
                 .collect { pair ->
                     if (pair != null) {
+                        com.example.util.RoomNudges.collect(appContext, pair.first, pair.second)?.let {
+                            KhatmNotificationHelper.notifyRoomNudge(appContext, pair.first, pair.second.name, it)
+                        }
                         val events = repository.applySnapshotAndCollectActivity(pair.first, pair.second)
                         if (events.isNotEmpty() && preferencesDataStore.userSettingsFlow.first().notificationsEnabled) {
                             KhatmNotificationHelper.notifyRoomActivity(appContext, pair.first, pair.second.name, events)
@@ -685,18 +688,30 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    /**
+     * Nudge from Admin Powers. In an online room it reaches the member's own phone as a
+     * notification (once an hour per person). In a local room it's a message the admin shares.
+     * Calls back with true when sent through the app, false when the share sheet is needed.
+     */
     fun nudgeParticipant(
-        distributionId: Long,
-        roomName: String,
+        dist: DistributionEntity,
+        slots: List<ParticipantEntity>,
         memberName: String,
-        portionLabel: String
-    ): Pair<Boolean, String> {
-        // Room members aren't linked to a specific phone, so a nudge is sent as a message the
-        // admin shares (WhatsApp, SMS...). Previously a notification was also posted, but it
-        // appeared on the admin's OWN phone, which was misleading.
-        val postedNotification = false
-        val shareMessage = "Assalamu Alaikum $memberName, gentle reminder to complete $portionLabel in \"$roomName\" on Quran Baanto."
-        return postedNotification to shareMessage
+        portionLabel: String,
+        onResult: (sentInApp: Boolean, shareMessage: String) -> Unit
+    ) {
+        val shareMessage = "Assalamu Alaikum $memberName, gentle reminder to complete $portionLabel in \"${dist.name}\" on Quran Baanto."
+        val docIds = slots.mapNotNull { it.remoteDocId?.takeIf { id -> id.isNotBlank() } }
+        val code = dist.roomPasscode
+        if (!dist.isOnline || code.isNullOrBlank() || docIds.isEmpty()) {
+            onResult(false, shareMessage)
+            return
+        }
+        viewModelScope.launch {
+            val from = preferencesDataStore.userSettingsFlow.first().userProfileName
+            val sent = FirebaseCoreManager.nudgeRoomSlots(code, docIds, from)
+            onResult(sent > 0, shareMessage)
+        }
     }
 
     fun removeParticipantClaim(participantId: Long) {

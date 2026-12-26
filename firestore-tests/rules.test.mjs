@@ -129,6 +129,15 @@ test('host and admins manage any slot but cannot tick it', async () => {
   await assertSucceeds(updateDoc(slotRef(ADMIN, 'slot_1_admin'), { isCompleted: true, updatedAt: now() }));
 });
 
+test('host and admins can nudge a member once an hour; members cannot', async () => {
+  await assertFails(updateDoc(slotRef(OTHER, 'slot_2_member'), { lastNudgedAt: now(), lastNudgedBy: 'Other' }));
+  await assertSucceeds(updateDoc(slotRef(ADMIN, 'slot_2_member'), { lastNudgedAt: now(), lastNudgedBy: 'Admin' }));
+  // Again within the hour: refused, even by the host.
+  await assertFails(updateDoc(slotRef(HOST, 'slot_2_member'), { lastNudgedAt: now(), lastNudgedBy: 'Host' }));
+  // Not in the future.
+  await assertFails(updateDoc(slotRef(HOST, 'slot_1_admin'), { lastNudgedAt: now() + 3 * 3600000, lastNudgedBy: 'Host' }));
+});
+
 test('only owner, host or admin can delete a slot (anyone once the room is closed)', async () => {
   await assertFails(deleteDoc(slotRef(OTHER, 'slot_2_member')));
   await assertSucceeds(deleteDoc(slotRef(MEMBER, 'slot_2_member')));

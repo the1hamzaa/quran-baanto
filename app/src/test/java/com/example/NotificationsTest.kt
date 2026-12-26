@@ -3,6 +3,9 @@ package com.example
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
 import com.example.data.firebase.FirestoreRoomParticipantDto
+import com.example.data.db.DistributionEntity
+import com.example.data.db.RoomMode
+import com.example.domain.OwnPortion
 import com.example.domain.RoomActivity
 import com.example.domain.StreakRules
 import com.example.util.StreakReminder
@@ -86,5 +89,22 @@ class NotificationsTest {
                 .second.contains("freeze")
         )
         assertNull(StreakReminder.message(StreakRules.Status.Broken(3), optedIn = false))
+    }
+
+    @Test
+    fun monthEndReminderOnlyForWhatsLeft() {
+        val room = DistributionEntity(id = 1, name = "Family", type = DistributionType.ONE_TIME_KHATM, roomMode = RoomMode.ONLINE, startYear = 2026, startMonth = 12)
+        val mine = ParticipantEntity(id = 1, distributionId = 1, name = "Me", allocatedCount = 1, specificParaNumber = 7, ownedByMe = true)
+        val theirs = ParticipantEntity(id = 2, distributionId = 1, name = "Amina", allocatedCount = 1, specificParaNumber = 8, ownedByMe = false)
+        assertEquals("Para 7", OwnPortion.remaining(room, listOf(mine, theirs)))
+        assertNull(OwnPortion.remaining(room, listOf(mine.copy(isCompleted = true), theirs)))
+
+        val amal = room.copy(type = DistributionType.AMAL, totalTarget = 100)
+        assertEquals("27 recitations", OwnPortion.remaining(amal, listOf(mine.copy(allocatedCount = 40, completedCount = 13))))
+
+        val dec28 = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 28, 9, 30, 0) }
+        val dec20 = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 20, 9, 30, 0) }
+        assertTrue(com.example.util.MonthEndReminder.isDue(dec28))
+        assertTrue(!com.example.util.MonthEndReminder.isDue(dec20))
     }
 }
