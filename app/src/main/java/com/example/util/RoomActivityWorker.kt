@@ -24,13 +24,15 @@ class RoomActivityWorker(appContext: Context, params: WorkerParameters) : Corout
     override suspend fun doWork(): Result {
         val context = applicationContext
         val enabled = try {
-            UserPreferencesDataStore(context).userSettingsFlow.first().notificationsEnabled
+            UserPreferencesDataStore.getInstance(context).userSettingsFlow.first().notificationsEnabled
         } catch (_: Exception) {
             true
         }
         if (!enabled || !KhatmNotificationHelper.hasNotificationPermission(context)) return Result.success()
 
+
         val dao = AppDatabase.getDatabase(context).distributionDao()
+        NewMonthReminder.checkAndNotify(context, DistributionRepository(dao))
         val rooms = dao.getAllDistributions().first().filter { it.isOnline && !it.roomPasscode.isNullOrBlank() && !it.isClosedForever }
         if (rooms.isEmpty()) return Result.success()
 

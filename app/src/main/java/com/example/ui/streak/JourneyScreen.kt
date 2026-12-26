@@ -66,9 +66,15 @@ fun JourneyScreen(
     var showFreezeDialog by remember { mutableStateOf(false) }
     val adWatchStatus by streakViewModel.adWatchStatus.collectAsStateWithLifecycle()
     if (showFreezeDialog) {
+        val freezeStatus by streakViewModel.streakStatus.collectAsStateWithLifecycle()
         StreakFreezeDialog(
             streak = streak,
             adStatus = adWatchStatus,
+            canSaveDays = (freezeStatus as? com.example.domain.StreakRules.Status.FreezeCanSave)?.days,
+            onUseFreeze = {
+                streakViewModel.useStreakFreeze()
+                showFreezeDialog = false
+            },
             onWatchAd = {
                 var c: android.content.Context = context
                 while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext

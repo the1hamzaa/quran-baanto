@@ -253,47 +253,7 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private suspend fun checkAndTriggerMonthlyRemindersIfNeeded() {
-        try {
-            val settings = preferencesDataStore.userSettingsFlow.first()
-            if (!settings.notificationsEnabled) return
-            if (!KhatmNotificationHelper.hasNotificationPermission(appContext)) return
-            val allDists = repository.allDistributions.first()
-            val allParts = repository.allParticipants.first().groupBy { it.distributionId }
-
-            val cal = Calendar.getInstance()
-            val year = cal.get(Calendar.YEAR)
-            val month = cal.get(Calendar.MONTH) + 1
-            val stampKey = "$year-$month-NEW-MONTH"
-
-            if (settings.lastMonthlyReminderStamp == stampKey) return
-
-            // For Local Monthly Qur'an Khatms: notify whenever a new month is assigned so user can read & share
-            val localMonthlyKhatms = allDists.filter {
-                !it.isOnline && it.type == DistributionType.KHATM && !it.isClosedForever
-            }
-            var sentAny = false
-            for (khatm in localMonthlyKhatms) {
-                val parts = allParts[khatm.id].orEmpty()
-                if (parts.isEmpty()) continue
-                val monthInfo = HijriDateUtils.getMonthInfo(year, month)
-                KhatmNotificationHelper.notifyLocalNewMonthAssigned(
-                    context = appContext,
-                    roomId = khatm.id,
-                    roomName = khatm.name,
-                    monthLabel = monthInfo.gregorianFullText
-                )
-                KhatmNotificationHelper.scheduleLocalMonthlyAssignmentReminder(
-                    context = appContext,
-                    distributionId = khatm.id,
-                    distributionName = khatm.name
-                )
-                sentAny = true
-            }
-            if (sentAny) {
-                preferencesDataStore.setLastMonthlyReminderStamp(stampKey)
-            }
-        } catch (_: Exception) {
-        }
+        com.example.util.NewMonthReminder.checkAndNotify(appContext, repository)
     }
 
     fun setUserProfileName(name: String) {

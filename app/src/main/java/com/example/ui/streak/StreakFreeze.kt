@@ -142,7 +142,10 @@ fun StreakFreezeDialog(
     streak: StreakEntity?,
     adStatus: String?,
     onWatchAd: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Set when you missed yesterday and the freeze can save this many days. */
+    canSaveDays: Int? = null,
+    onUseFreeze: () -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val state = freezeStateOf(streak)
@@ -194,7 +197,16 @@ fun StreakFreezeDialog(
             }
         },
         confirmButton = {
-            if (state is FreezeState.Earning) {
+            if (canSaveDays != null) {
+                TextButton(onClick = onUseFreeze, modifier = Modifier.testTag("streak_freeze_use_now")) {
+                    Text(
+                        "Use it to save your $canSaveDays-day streak",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.pineText
+                    )
+                }
+            } else if (state is FreezeState.Earning) {
                 TextButton(onClick = onWatchAd, modifier = Modifier.testTag("streak_freeze_watch_ad")) {
                     Text(
                         "Watch an ad (${state.adsWatched}/$FREEZE_ADS_NEEDED)",
@@ -210,7 +222,11 @@ fun StreakFreezeDialog(
             }
         },
         dismissButton = {
-            if (state is FreezeState.Earning) {
+            if (canSaveDays != null) {
+                TextButton(onClick = onDismiss) {
+                    Text("Not now", fontFamily = InterFontFamily, color = colors.mutedText)
+                }
+            } else if (state is FreezeState.Earning) {
                 TextButton(onClick = onDismiss) {
                     Text("Not now", fontFamily = InterFontFamily, color = colors.mutedText)
                 }
