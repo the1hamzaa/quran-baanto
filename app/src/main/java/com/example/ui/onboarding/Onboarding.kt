@@ -161,7 +161,7 @@ fun OnboardingScreen(
                                 .height(6.dp)
                                 .width(if (i == pager.currentPage) 22.dp else 6.dp)
                                 .clip(CircleShape)
-                                .background(if (i == pager.currentPage) colors.pine else colors.rules)
+                                .background(if (i == pager.currentPage) colors.pine else colors.mutedText.copy(alpha = 0.35f))
                         )
                     }
                 }
@@ -227,7 +227,7 @@ private fun NamePage(name: String, onName: (String) -> Unit, wantsStreak: Boolea
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, colors.rules, RoundedCornerShape(14.dp))
+                .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("onboarding_name"),
             decorationBox = { inner ->
@@ -270,7 +270,7 @@ private fun KhatmRingArt(active: Boolean) {
         val filled = (fill.value * 30).toInt()
         for (i in 0 until 30) {
             drawArc(
-                color = if (i < filled) colors.pine else colors.rules,
+                color = if (i < filled) colors.pine else colors.mutedText.copy(alpha = 0.25f),
                 startAngle = -90f + i * per + 1.5f,
                 sweepAngle = per - 3f,
                 useCenter = false,
@@ -325,7 +325,7 @@ private fun RoomCodeArt() {
                     Box(
                         Modifier.size(12.dp).clip(CircleShape)
                             .background(if (done) colors.pine else Color.Transparent)
-                            .border(1.5.dp, if (done) colors.pine else colors.rules, CircleShape)
+                            .border(1.5.dp, if (done) colors.pine else colors.mutedText.copy(alpha = 0.5f), CircleShape)
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(who, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.text, modifier = Modifier.weight(1f))
