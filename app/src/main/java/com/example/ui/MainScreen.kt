@@ -132,6 +132,15 @@ fun MainScreen() {
             onPauseOrDispose { }
         }
         com.example.ui.streak.StreakFreezePrompt(streakViewModel)
+        run {
+            val streakNow by streakViewModel.streakState.collectAsState()
+            val roomsNow by distributionViewModel.distributions.collectAsState()
+            val circlesNow by streakViewModel.streakCirclesState.collectAsState()
+            com.example.ui.components.NotificationAsk(
+                needed = (streakNow?.isOptedIn == true && (streakNow?.currentStreakDays ?: 0) >= 1) ||
+                    roomsNow.any { it.isOnline } || circlesNow.any { it.isOnline }
+            )
+        }
 
         Scaffold(
             bottomBar = {

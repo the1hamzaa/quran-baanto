@@ -28,6 +28,9 @@ object KhatmNotificationHelper {
 
     const val CHANNEL_ID_ONLINE_REMAINING = "khatm_online_remaining_channel"
     const val CHANNEL_ID_LOCAL_MONTHLY = "khatm_local_monthly_channel"
+    const val CHANNEL_ID_STREAK = "streak_reminder_channel"
+    const val CHANNEL_ID_ROOM_ACTIVITY = "room_activity_channel"
+    const val CHANNEL_ID_NUDGES = "nudges_channel"
 
     private const val EXTRA_TITLE = "extra_khatm_title"
     private const val EXTRA_MESSAGE = "extra_khatm_message"
@@ -67,6 +70,18 @@ object KhatmNotificationHelper {
 
             manager.createNotificationChannel(onlineChannel)
             manager.createNotificationChannel(localMonthlyChannel)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_STREAK, "Daily streak reminder", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "One reminder a day if you haven't read yet" }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_ROOM_ACTIVITY, "Room activity", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "When someone in your rooms finishes a para or adds to an amal" }
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID_NUDGES, "Nudges", NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = "When a friend in your circle nudges you to read" }
+            )
         }
     }
 
@@ -298,7 +313,8 @@ object KhatmNotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_LOCAL_MONTHLY)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
+            .setColor(0xFF1F3D36.toInt())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -322,6 +338,7 @@ object KhatmNotificationHelper {
         fromName: String
     ): Boolean {
         ensureChannelCreated(context)
+        if (!NotificationSettings.nudgesOn(context)) return true // turned off: no in-app fallback either
         if (!hasNotificationPermission(context)) return false
         val notificationId = ((circleId.toInt() and 0x0FFFFFFF) + 70000)
         val title = "$fromName nudged you"
@@ -333,8 +350,9 @@ object KhatmNotificationHelper {
             context, notificationId, openAppIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID_ONLINE_REMAINING)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_NUDGES)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
+            .setColor(0xFF1F3D36.toInt())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -380,7 +398,8 @@ object KhatmNotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_ONLINE_REMAINING)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
+            .setColor(0xFF1F3D36.toInt())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -395,6 +414,60 @@ object KhatmNotificationHelper {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    private fun openAppIntent(context: Context, requestCode: Int): PendingIntent = PendingIntent.getActivity(
+        context, requestCode,
+        Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun post(context: Context, id: Int, n: android.app.Notification): Boolean = try {
+        NotificationManagerCompat.from(context).notify(id, n)
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+
+    /** The daily "keep your streak" reminder. */
+    fun notifyStreakReminder(context: Context, title: String, message: String): Boolean {
+        ensureChannelCreated(context)
+        if (!hasNotificationPermission(context)) return false
+        val id = 4400
+        return post(
+            context, id,
+            NotificationCompat.Builder(context, CHANNEL_ID_STREAK)
+                .setSmallIcon(com.example.R.drawable.ic_notification)
+                .setColor(0xFF1F3D36.toInt())
+                .setContentTitle(title)
+                .setContentText(message)
+                .setContentIntent(openAppIntent(context, id))
+                .setAutoCancel(true)
+                .build()
+        )
+    }
+
+    /** "Amina finished Para 12" for someone else's progress in one of your online rooms. */
+    fun notifyRoomActivity(context: Context, roomId: Long, roomName: String, events: List<com.example.domain.RoomActivity.Event>): Boolean {
+        if (events.isEmpty()) return false
+        ensureChannelCreated(context)
+        if (!hasNotificationPermission(context)) return false
+        val id = (roomId.toInt() and 0x0FFFFFFF) + 80000
+        val lines = events.map { it.text }
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID_ROOM_ACTIVITY)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
+            .setColor(0xFF1F3D36.toInt())
+            .setContentTitle(roomName)
+            .setContentText(if (lines.size == 1) lines[0] else "${lines.size} updates · ${lines[0]}")
+            .setContentIntent(openAppIntent(context, id))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+        if (lines.size > 1) {
+            builder.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(6).forEach { st.addLine(it) } })
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(lines[0]))
+        }
+        return post(context, id, builder.build())
     }
 
     private fun forgetSavedAlarm(context: Context, notificationId: Int) {
@@ -445,7 +518,8 @@ object KhatmNotificationHelper {
         )
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(com.example.R.drawable.ic_notification)
+            .setColor(0xFF1F3D36.toInt())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

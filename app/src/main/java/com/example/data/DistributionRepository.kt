@@ -296,6 +296,28 @@ class DistributionRepository(private val dao: DistributionDao) {
         return syncedCount
     }
 
+    /**
+     * Applies a room update and returns what other people did since this phone last looked
+     * (for "Amina finished Para 12" notifications).
+     */
+    suspend fun applySnapshotAndCollectActivity(
+        distributionId: Long,
+        snapshot: FirestoreRoomSnapshot
+    ): List<com.example.domain.RoomActivity.Event> {
+        val dist = dao.getDistributionById(distributionId) ?: return emptyList()
+        val before = dao.getParticipantsForDistributionList(distributionId)
+        val pending = dist.hasPendingSync || before.any { it.hasPendingSync }
+        val events = if (pending) emptyList() else com.example.domain.RoomActivity.diff(
+            type = dist.type,
+            before = before,
+            after = snapshot.participants,
+            myOwnerHash = snapshot.myOwnerHash,
+            totalTarget = dist.totalTarget
+        )
+        applyFirestoreSnapshotToLocalRoom(distributionId, snapshot)
+        return events
+    }
+
     suspend fun applyFirestoreSnapshotToLocalRoom(
         distributionId: Long,
         snapshot: FirestoreRoomSnapshot

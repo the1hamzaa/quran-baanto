@@ -243,7 +243,10 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                 }
                 .collect { pair ->
                     if (pair != null) {
-                        repository.applyFirestoreSnapshotToLocalRoom(pair.first, pair.second)
+                        val events = repository.applySnapshotAndCollectActivity(pair.first, pair.second)
+                        if (events.isNotEmpty() && preferencesDataStore.userSettingsFlow.first().notificationsEnabled) {
+                            KhatmNotificationHelper.notifyRoomActivity(appContext, pair.first, pair.second.name, events)
+                        }
                     }
                 }
         }
