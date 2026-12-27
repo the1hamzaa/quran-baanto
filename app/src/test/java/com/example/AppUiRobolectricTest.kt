@@ -209,15 +209,15 @@ class AppUiRobolectricTest {
         composeRule.onNodeWithTag("rising_create_button").assertIsDisplayed()
 
         // Admin Powers NEVER shown for Local room or non-admin joined Online room
-        composeRule.onNodeWithTag("admin_powers_button_$localId").assertDoesNotExist()
-        composeRule.onNodeWithTag("admin_powers_button_$joinedNonAdminOnlineId").assertDoesNotExist()
+        composeRule.onNodeWithTag("admin_powers_button_$localId", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("admin_powers_button_$joinedNonAdminOnlineId", useUnmergedTree = true).assertDoesNotExist()
 
         // Admin Powers SHOWN for hosted Online room and Co-Admin Online room
         // Rooms you host or co-admin carry a Host tag (it may sit below the fold on a small screen).
         for (id in listOf(hostedOnlineId, coAdminOnlineId)) {
             composeRule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
                 .performScrollToNode(androidx.compose.ui.test.hasTestTag("admin_powers_button_$id"))
-            composeRule.onNodeWithTag("admin_powers_button_$id").assertIsDisplayed()
+            composeRule.onNodeWithTag("admin_powers_button_$id", useUnmergedTree = true).assertIsDisplayed()
         }
     }
 
