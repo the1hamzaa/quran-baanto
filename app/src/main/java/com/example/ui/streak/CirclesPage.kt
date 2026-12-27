@@ -114,8 +114,7 @@ fun CirclesPage(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars),
+                .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Header
@@ -123,17 +122,8 @@ fun CirclesPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 28.dp)
-                    .padding(top = 36.dp)
+                    .padding(top = 20.dp)
             ) {
-                Text(
-                    text = "Circles",
-                    fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 44.sp,
-                    letterSpacing = (-0.6).sp,
-                    color = colors.text
-                )
-                Spacer(modifier = Modifier.height(4.dp))
                 val subtitleText = if (circles.isEmpty()) {
                     "No circles yet"
                 } else {
@@ -254,16 +244,6 @@ fun CirclesPage(
                     fontSize = 13.sp,
                     color = colors.mutedText,
                     modifier = Modifier.padding(horizontal = 28.dp)
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                PagerFooterIndicator(
-                    currentPage = 2,
-                    onSelectPage = onSelectPage,
-                    onCharcoal = false,
-                    leftLabel = "← Plans",
-                    onLeftClick = onGoToPlans
                 )
             }
         }

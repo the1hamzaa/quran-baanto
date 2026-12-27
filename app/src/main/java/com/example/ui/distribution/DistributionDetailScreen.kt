@@ -1624,7 +1624,7 @@ private fun OnlineAmalContent(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }
@@ -1750,7 +1750,7 @@ private fun LocalRoomView(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }
@@ -1763,16 +1763,13 @@ private fun LocalRoomView(
                     .padding(horizontal = 24.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = when {
-                        isMonthly -> "ROTATING ASSIGNMENTS (30 PARAS)"
-                        isOneTime -> "ASSIGNMENTS (30 PARAS)"
-                        else -> "MEMBER ALLOCATIONS"
+                com.example.ui.components.CalmSectionTitle(
+                    title = when {
+                        isMonthly -> "This month"
+                        isOneTime -> "Who reads what"
+                        else -> "Members"
                     },
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = colors.gold,
+                    note = if (isAmal) null else "30 paras"
                 )
 
                 SegmentedAllocationBar(
@@ -1924,7 +1921,7 @@ private fun LocalRoomView(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }

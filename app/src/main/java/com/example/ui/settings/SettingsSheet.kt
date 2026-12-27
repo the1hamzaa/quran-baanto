@@ -211,7 +211,7 @@ fun SettingsSheet(
                             .fillMaxWidth()
                             .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                             .padding(horizontal = 16.dp, vertical = 15.dp)
-                            .testTag("settings_name_field"),
+                            .testTag("settings_profile_name_input"),
                         decorationBox = { inner ->
                             if (localNameDraft.isEmpty()) {
                                 Text("Your name", fontFamily = InterFontFamily, fontSize = 16.sp, color = colors.mutedText)
@@ -304,14 +304,6 @@ fun SettingsSheet(
                             com.example.util.NotificationSettings.setNudgesOn(context, on)
                             if (on) askIfNeeded()
                         }
-                    )
-
-                    // Section Divider
-                    WaveDivider(
-                        color = colors.rules,
-                        strokeWidth = 1.2.dp,
-                        amplitude = 2.dp,
-                        wavelength = 44.dp
                     )
                 }
 
@@ -491,14 +483,6 @@ fun SettingsSheet(
                             modifier = Modifier.padding(horizontal = 14.dp)
                         )
                     }
-
-                    // Section Divider
-                    WaveDivider(
-                        color = colors.rules,
-                        strokeWidth = 1.2.dp,
-                        amplitude = 2.dp,
-                        wavelength = 44.dp
-                    )
                 }
 
                 // ----------------------------------------------------
