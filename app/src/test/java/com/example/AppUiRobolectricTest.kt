@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.db.AppDatabase
 import com.example.data.db.DistributionEntity
@@ -212,8 +213,12 @@ class AppUiRobolectricTest {
         composeRule.onNodeWithTag("admin_powers_button_$joinedNonAdminOnlineId").assertDoesNotExist()
 
         // Admin Powers SHOWN for hosted Online room and Co-Admin Online room
-        composeRule.onNodeWithTag("admin_powers_button_$hostedOnlineId").assertIsDisplayed()
-        composeRule.onNodeWithTag("admin_powers_button_$coAdminOnlineId").assertIsDisplayed()
+        // Rooms you host or co-admin carry a Host tag (it may sit below the fold on a small screen).
+        for (id in listOf(hostedOnlineId, coAdminOnlineId)) {
+            composeRule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                .performScrollToNode(androidx.compose.ui.test.hasTestTag("admin_powers_button_$id"))
+            composeRule.onNodeWithTag("admin_powers_button_$id").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -240,7 +245,7 @@ class AppUiRobolectricTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             dismissedToHome &&
-                composeRule.onAllNodesWithText("No streak active").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Not tracking a streak yet").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("streak_page_begin_button").assertIsDisplayed()
 
