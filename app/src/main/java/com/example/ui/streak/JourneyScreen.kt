@@ -8,7 +8,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -57,6 +63,10 @@ fun JourneyScreen(
 
     val streak by streakViewModel.streakState.collectAsStateWithLifecycle()
     val todayLog by streakViewModel.todayLog.collectAsStateWithLifecycle()
+    val recentLogs by streakViewModel.recentLogsState.collectAsStateWithLifecycle()
+    val weekDays = remember(streak, recentLogs, todayLog) {
+        com.example.ui.components.weekDayItems(streak, recentLogs, todayLog)
+    }
     val activePlans by streakViewModel.activePlansState.collectAsStateWithLifecycle()
     val circles by streakViewModel.streakCirclesState.collectAsStateWithLifecycle()
     val allCircleMembers by streakViewModel.allCircleMembersState.collectAsStateWithLifecycle()
@@ -148,7 +158,7 @@ fun JourneyScreen(
     }
 
     LaunchedEffect(pagerState.currentPage, showStartOnboarding, subScreen) {
-        onCharcoalStateChanged(!showStartOnboarding && subScreen == ProgressSubScreen.None && pagerState.currentPage == 0)
+        onCharcoalStateChanged(false)
     }
 
     BackHandler(enabled = subScreen != ProgressSubScreen.None) {
@@ -289,6 +299,28 @@ fun JourneyScreen(
             }
 
             ProgressSubScreen.None -> {
+              androidx.compose.foundation.layout.Column(
+                  Modifier
+                      .fillMaxSize()
+                      .background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background)
+                      .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
+              ) {
+                androidx.compose.foundation.layout.Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 28.dp)) {
+                    androidx.compose.material3.Text(
+                        "Progress",
+                        fontFamily = com.example.ui.theme.FrauncesFontFamily,
+                        fontSize = 40.sp,
+                        lineHeight = 44.sp,
+                        color = com.example.ui.theme.QuranBaantoDesignSystem.colors.text
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    com.example.ui.components.CalmTabs(
+                        tabs = listOf("Streak", "Plans", "Circles"),
+                        selected = pagerState.currentPage,
+                        onSelect = { scope.launch { pagerState.animateScrollToPage(it) } },
+                        testTagPrefix = "progress_tab"
+                    )
+                }
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -309,7 +341,8 @@ fun JourneyScreen(
                             onSelectPage = { targetPage ->
                                 scope.launch { pagerState.animateScrollToPage(targetPage) }
                             },
-                            onOpenFreeze = { showFreezeDialog = true }
+                            onOpenFreeze = { showFreezeDialog = true },
+                            weekDays = weekDays
                         )
 
                         1 -> PlansPage(
@@ -359,6 +392,7 @@ fun JourneyScreen(
                         )
                     }
                 }
+              }
             }
         }
     }

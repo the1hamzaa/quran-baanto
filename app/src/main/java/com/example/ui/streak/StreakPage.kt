@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -185,9 +186,8 @@ fun StartStreakScreen(
 }
 
 /**
- * Page 0 of the Progress Pager: Daily Streak Screen
- * Matches Streak_48475705.png & Streak___dark_c9f5029c.png precisely.
- * Uses real streak and todayLog.pagesReadCount data with zero draft data.
+ * The Streak tab of Progress (4.1.2): the day count, today, the week, the next milestone and the
+ * streak freeze, on the same cream page as the rest of the app.
  */
 @Composable
 fun StreakPage(
@@ -198,20 +198,14 @@ fun StreakPage(
     onGoToPlans: () -> Unit,
     onSelectPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenFreeze: () -> Unit = {}
+    onOpenFreeze: () -> Unit = {},
+    weekDays: List<com.example.ui.components.DayBubbleItem> = emptyList()
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    val bgColor = if (colors.isDark) colors.background else Color(0xFF181611)
-    val cream = Color(0xFFF1EBDD)
-    val mutedCream = Color(0xFFA29F94)
-    val gold = colors.gold
-    val pineCircleColor = if (colors.isDark) colors.pine else Color(0xFF1F3D36)
     val isOptedIn = streak?.isOptedIn == true
-
     val currentStreak = streak?.currentStreakDays ?: 0
     val pagesReadToday = todayLog?.pagesReadCount ?: 0
     val hasReadToday = pagesReadToday > 0 || (todayLog?.hasMetGoal == true)
-
     val nextMilestone = STREAK_MILESTONES.firstOrNull { it > currentStreak } ?: (currentStreak + 30)
     val daysToGo = (nextMilestone - currentStreak).coerceAtLeast(0)
     val milestoneProgress = (currentStreak.toFloat() / nextMilestone.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
@@ -219,245 +213,101 @@ fun StreakPage(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(bgColor)
-            .windowInsetsPadding(WindowInsets.statusBars),
-        verticalArrangement = Arrangement.SpaceBetween
+            .background(colors.background)
+            .androidx_verticalScroll()
+            .padding(horizontal = 28.dp)
+            .padding(top = 28.dp, bottom = 24.dp)
     ) {
-        // Centerpiece: Concentric Rings + Massive Streak Count
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val c = Offset(size.width / 2f, size.height * 0.49f)
-                val r1 = 108.dp.toPx()
-                val r2 = 148.dp.toPx()
-                val r3 = 192.dp.toPx()
-
-                // Outer faint gold ring
-                drawCircle(
-                    color = gold.copy(alpha = 0.24f),
-                    radius = r3,
-                    center = c,
-                    style = Stroke(width = 1.dp.toPx())
-                )
-                // Middle subtle pine ring
-                drawCircle(
-                    color = pineCircleColor.copy(alpha = 0.55f),
-                    radius = r2,
-                    center = c,
-                    style = Stroke(width = 1.2.dp.toPx())
-                )
-                // Inner gold frame ring
-                drawCircle(
-                    color = gold.copy(alpha = 0.55f),
-                    radius = r1,
-                    center = c,
-                    style = Stroke(width = 1.1.dp.toPx())
-                )
-            }
-
-            // Inner pine circle with streak number (or unstarted indicator if user chose Maybe later)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(bottom = 12.dp)
-            ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = if (isOptedIn) currentStreak.toString() else "0",
+                fontFamily = FrauncesFontFamily,
+                fontSize = 96.sp,
+                lineHeight = 90.sp,
+                color = if (isOptedIn) colors.text else colors.mutedText,
+                modifier = Modifier.testTag("streak_count")
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.padding(bottom = 10.dp)) {
                 Text(
-                    text = if (isOptedIn) "CURRENT STREAK" else "STREAK PAUSED",
+                    text = if (currentStreak == 1) "day streak" else "day streak",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.4.sp,
-                    color = gold
+                    fontSize = 18.sp,
+                    color = colors.text
                 )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(132.dp)
-                        .clip(CircleShape)
-                        .background(if (isOptedIn) pineCircleColor else Color(0xFF23221D)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isOptedIn) currentStreak.toString() else "—",
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = if (currentStreak >= 100) 64.sp else 86.sp,
-                        lineHeight = 88.sp,
-                        color = if (isOptedIn) cream else mutedCream
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = when {
-                        !isOptedIn -> "not started"
-                        currentStreak == 1 -> "day"
-                        else -> "days"
+                        !isOptedIn -> "Not tracking a streak yet"
+                        hasReadToday -> "Today is done, $pagesReadToday ${if (pagesReadToday == 1) "page" else "pages"} read"
+                        else -> "Read a page today to keep it"
                     },
                     fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 15.sp,
-                    color = mutedCream
+                    fontSize = 14.sp,
+                    color = colors.mutedText
                 )
             }
         }
 
-        // Bottom Status, Milestone Wave & Pager Indicator
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 28.dp)) {
-                if (!isOptedIn) {
-                    Text(
-                        text = "No streak active",
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 26.sp,
-                        color = cream
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (pagesReadToday > 0) {
-                            "$pagesReadToday ${if (pagesReadToday == 1) "page" else "pages"} read today are still counted toward your plans and circles."
-                        } else {
-                            "You chose not to track a daily streak yet. Start whenever you're ready."
-                        },
-                        fontFamily = InterFontFamily,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        color = mutedCream
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Box(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(gold)
-                            .clickable { onStartStreak() }
-                            .padding(horizontal = 22.dp, vertical = 12.dp)
-                            .testTag("streak_page_begin_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Start a reading streak →",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            color = Color(0xFF1B1B19)
-                        )
-                    }
-                } else {
-                    // Status row with rising half-dome icon
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (!hasReadToday) onReadNow()
-                        }
-                    ) {
-                        RisingHalfDomeIcon(
-                            fillColor = if (hasReadToday) gold else gold.copy(alpha = 0.35f),
-                            cutoutColor = bgColor
-                        )
-
-                        if (hasReadToday) {
-                            Column {
-                                Text(
-                                    text = "Completed today",
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 23.sp,
-                                    color = cream
-                                )
-                                Text(
-                                    text = "$pagesReadToday ${if (pagesReadToday == 1) "page" else "pages"} read today",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 12.sp,
-                                    color = mutedCream
-                                )
-                            }
-                        } else {
-                            Column {
-                                Text(
-                                    text = "Read 1 page today",
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 23.sp,
-                                    color = cream
-                                )
-                                Text(
-                                    text = "Start reading →",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    textDecoration = TextDecoration.Underline,
-                                    color = gold
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(34.dp))
-
-                    // Next Milestone section
-                    Text(
-                        text = "NEXT MILESTONE · $nextMilestone DAYS",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.3.sp,
-                        color = gold
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    WaveTrack(
-                        progress = milestoneProgress,
-                        pineColor = gold,
-                        trackColor = Color(0xFF393731),
-                        strokeWidth = 2.8.dp
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = "$daysToGo ${if (daysToGo == 1) "day" else "days"} to go",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 14.sp,
-                        color = mutedCream
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    StreakFreezeRow(
-                        streak = streak,
-                        cream = cream,
-                        mutedCream = mutedCream,
-                        onOpen = onOpenFreeze
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            PagerFooterIndicator(
-                currentPage = 0,
-                onSelectPage = onSelectPage,
-                onCharcoal = true,
-                rightLabel = "Plans →",
-                onRightClick = onGoToPlans
-            )
+        if (weekDays.isNotEmpty()) {
+            Spacer(Modifier.height(30.dp))
+            com.example.ui.components.CalmWeekDots(weekDays)
         }
+
+        Spacer(Modifier.height(28.dp))
+        if (!isOptedIn) {
+            Text(
+                text = if (pagesReadToday > 0) {
+                    "The $pagesReadToday ${if (pagesReadToday == 1) "page" else "pages"} you read today still count toward your plans and circles."
+                } else {
+                    "Read one page a day and we'll keep count."
+                },
+                fontFamily = InterFontFamily,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+                color = colors.mutedText
+            )
+            Spacer(Modifier.height(18.dp))
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Start a streak",
+                onClick = onStartStreak,
+                modifier = Modifier.testTag("streak_page_begin_button")
+            )
+        } else {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "Next: $nextMilestone days",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = colors.text,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "$daysToGo ${if (daysToGo == 1) "day" else "days"} to go",
+                    fontFamily = InterFontFamily,
+                    fontSize = 14.sp,
+                    color = colors.mutedText
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            com.example.ui.components.CalmProgressBar(milestoneProgress)
+            if (!hasReadToday) {
+                Spacer(Modifier.height(22.dp))
+                com.example.ui.components.CalmPrimaryButton(
+                    text = "Read now",
+                    onClick = onReadNow,
+                    modifier = Modifier.testTag("streak_read_now")
+                )
+            }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        StreakFreezeCard(streak = streak, onOpen = onOpenFreeze)
     }
 }
+
+@Composable
+private fun Modifier.androidx_verticalScroll(): Modifier =
+    this.then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()))
