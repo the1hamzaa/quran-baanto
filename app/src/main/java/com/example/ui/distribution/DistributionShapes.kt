@@ -552,7 +552,7 @@ fun OnlineArchitecturalHeader(
                     .testTag("room_code_line")
             )
             if (isHost && onOpenAdminPowers != null) {
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.size(width = 10.dp, height = 1.dp))
                 Text(
                     text = roleBadgeText.lowercase().replaceFirstChar { it.uppercase() },
                     fontFamily = InterFontFamily,
