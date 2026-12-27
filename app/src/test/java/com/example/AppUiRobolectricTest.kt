@@ -216,7 +216,7 @@ class AppUiRobolectricTest {
         // Rooms you host or co-admin carry a Host tag (it may sit below the fold on a small screen).
         for (id in listOf(hostedOnlineId, coAdminOnlineId)) {
             composeRule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
-                .performScrollToNode(androidx.compose.ui.test.hasTestTag("admin_powers_button_$id"))
+                .performScrollToNode(androidx.compose.ui.test.hasTestTag("dist_row_$id"))
             composeRule.onNodeWithTag("admin_powers_button_$id", useUnmergedTree = true).assertIsDisplayed()
         }
     }
