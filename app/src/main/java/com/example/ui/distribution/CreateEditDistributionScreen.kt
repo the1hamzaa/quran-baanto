@@ -446,8 +446,6 @@ private fun Step1RoomType(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        TopRightStepBubble(softNeutral = colors.softNeutral)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -481,23 +479,11 @@ private fun Step1RoomType(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
-                    text = "NEW DISTRIBUTION",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Where will it\ntake place?",
+                    text = "Where will it take place?",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
@@ -511,11 +497,12 @@ private fun Step1RoomType(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectMode(RoomMode.ONLINE) }
-                        .padding(vertical = 12.dp),
+                        .border(if (selectedMode == RoomMode.ONLINE) 2.dp else 1.dp, if (selectedMode == RoomMode.ONLINE) colors.pineStrokes else colors.mutedText.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OverlappingCirclesVector(
-                        modifier = Modifier.size(width = 68.dp, height = 54.dp),
+                        modifier = Modifier.size(width = 52.dp, height = 44.dp),
                         colors = colors
                     )
 
@@ -533,7 +520,7 @@ private fun Step1RoomType(
                         Spacer(modifier = Modifier.height(2.dp))
 
                         Text(
-                            text = "Share a code. Friends join from anywhere.",
+                            text = "Share a code. Family joins from anywhere.",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Normal,
                             fontSize = 13.sp,
@@ -553,15 +540,7 @@ private fun Step1RoomType(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                WaveDivider(
-                    color = colors.gold,
-                    strokeWidth = 1.2.dp,
-                    amplitude = 2.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Option: Local room
                 Row(
@@ -571,11 +550,12 @@ private fun Step1RoomType(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectMode(RoomMode.LOCAL) }
-                        .padding(vertical = 12.dp),
+                        .border(if (selectedMode == RoomMode.LOCAL) 2.dp else 1.dp, if (selectedMode == RoomMode.LOCAL) colors.pineStrokes else colors.mutedText.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ArchWindowVector(
-                        modifier = Modifier.size(width = 54.dp, height = 64.dp),
+                        modifier = Modifier.size(width = 44.dp, height = 52.dp),
                         outlineColor = colors.gold,
                         strokeWidth = 1.6.dp
                     )
@@ -594,7 +574,7 @@ private fun Step1RoomType(
                         Spacer(modifier = Modifier.height(2.dp))
 
                         Text(
-                            text = "For a masjid or gathering. Paras are claimed in person.",
+                            text = "For a masjid or gathering. You name who reads what.",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Normal,
                             fontSize = 13.sp,
@@ -611,16 +591,6 @@ private fun Step1RoomType(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                WaveDivider(
-                    color = colors.rules,
-                    strokeWidth = 1.dp,
-                    amplitude = 1.5.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
             // Continue Button
@@ -629,7 +599,7 @@ private fun Step1RoomType(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD)
+                    contentColor = Color(0xFFFFFFFF)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -637,7 +607,7 @@ private fun Step1RoomType(
                     .testTag("step1_continue_button")
             ) {
                 Text(
-                    text = "Continue →",
+                    text = "Continue",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
@@ -668,8 +638,6 @@ private fun Step2DistributionType(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        TopRightStepBubble(softNeutral = colors.softNeutral)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -703,23 +671,11 @@ private fun Step2DistributionType(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
-                    text = "NEW DISTRIBUTION",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "What will you\nrecite?",
+                    text = "What will you recite?",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
@@ -753,11 +709,12 @@ private fun Step2DistributionType(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectType(DistributionType.KHATM) }
-                        .padding(vertical = 10.dp),
+                        .border(if (selectedType == DistributionType.KHATM) 2.dp else 1.dp, if (selectedType == DistributionType.KHATM) colors.pineStrokes else colors.mutedText.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     BeadedCircleVector(
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(48.dp),
                         totalBeads = 30,
                         completedBeads = 0,
                         goldColor = colors.gold,
@@ -768,7 +725,7 @@ private fun Step2DistributionType(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Monthly Quran khatm",
+                            text = "Monthly khatm",
                             fontFamily = FrauncesFontFamily,
                             fontWeight = FontWeight.Normal,
                             fontSize = 21.sp,
@@ -795,16 +752,7 @@ private fun Step2DistributionType(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                WaveDivider(
-                    color = colors.rules,
-                    strokeWidth = 1.dp,
-                    amplitude = 1.5.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -816,7 +764,8 @@ private fun Step2DistributionType(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectType(DistributionType.ONE_TIME_KHATM) }
-                        .padding(vertical = 10.dp),
+                        .border(if (selectedType == DistributionType.ONE_TIME_KHATM) 2.dp else 1.dp, if (selectedType == DistributionType.ONE_TIME_KHATM) colors.pineStrokes else colors.mutedText.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ArchWindowVector(
@@ -829,7 +778,7 @@ private fun Step2DistributionType(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "One-time Quran",
+                            text = "One-time khatm",
                             fontFamily = FrauncesFontFamily,
                             fontWeight = FontWeight.Normal,
                             fontSize = 21.sp,
@@ -856,16 +805,7 @@ private fun Step2DistributionType(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                WaveDivider(
-                    color = colors.gold,
-                    strokeWidth = 1.2.dp,
-                    amplitude = 2.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -877,11 +817,12 @@ private fun Step2DistributionType(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSelectType(DistributionType.AMAL) }
-                        .padding(vertical = 10.dp),
+                        .border(if (selectedType == DistributionType.AMAL) 2.dp else 1.dp, if (selectedType == DistributionType.AMAL) colors.pineStrokes else colors.mutedText.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ConcentricCirclesVector(
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(48.dp),
                         pineColor = colors.pine,
                         strokeColor = colors.gold
                     )
@@ -917,16 +858,7 @@ private fun Step2DistributionType(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                WaveDivider(
-                    color = colors.rules,
-                    strokeWidth = 1.dp,
-                    amplitude = 1.5.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             // Create Room / Continue Button
@@ -935,7 +867,7 @@ private fun Step2DistributionType(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD)
+                    contentColor = Color(0xFFFFFFFF)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -943,7 +875,7 @@ private fun Step2DistributionType(
                     .testTag("step2_continue_button")
             ) {
                 Text(
-                    text = "Create room →",
+                    text = "Create room",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
@@ -1006,11 +938,9 @@ private fun LocalOneTimeSetup(
                     }
 
                     Text(
-                        text = "LOCAL",
+                        text = "2 of 2",
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
+                        fontSize = 13.sp,
                         color = colors.mutedText
                     )
                 }
@@ -1018,24 +948,22 @@ private fun LocalOneTimeSetup(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "Set up the\nassignments",
+                    text = "Who reads what?",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = "ONE-TIME KHATM TITLE",
+                    text = "One-time khatm title",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1133,12 +1061,11 @@ private fun LocalOneTimeSetup(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "ADDED SO FAR",
+                    text = "Added so far",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
             }
 
@@ -1202,12 +1129,11 @@ private fun LocalOneTimeSetup(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "NAME A PERSON",
+                    text = "Name a person",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1298,7 +1224,7 @@ private fun LocalOneTimeSetup(
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD),
+                        contentColor = Color(0xFFFFFFFF),
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -1307,7 +1233,7 @@ private fun LocalOneTimeSetup(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Create room →",
+                        text = "Create room",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -1373,11 +1299,9 @@ private fun LocalMonthlySetup(
                     }
 
                     Text(
-                        text = "LOCAL",
+                        text = "2 of 2",
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
+                        fontSize = 13.sp,
                         color = colors.mutedText
                     )
                 }
@@ -1385,24 +1309,22 @@ private fun LocalMonthlySetup(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "Set up the\nschedule",
+                    text = "Set up the schedule",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = "MONTHLY KHATM TITLE",
+                    text = "Monthly khatm title",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1498,12 +1420,11 @@ private fun LocalMonthlySetup(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "ADDED SO FAR",
+                    text = "Added so far",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
             }
 
@@ -1565,12 +1486,11 @@ private fun LocalMonthlySetup(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "NAME A PERSON",
+                    text = "Name a person",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1659,7 +1579,7 @@ private fun LocalMonthlySetup(
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD),
+                        contentColor = Color(0xFFFFFFFF),
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -1668,7 +1588,7 @@ private fun LocalMonthlySetup(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Create schedule →",
+                        text = "Create schedule",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -1735,11 +1655,9 @@ private fun LocalAmalSetup(
                     }
 
                     Text(
-                        text = "LOCAL",
+                        text = "2 of 2",
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
+                        fontSize = 13.sp,
                         color = colors.mutedText
                     )
                 }
@@ -1750,21 +1668,19 @@ private fun LocalAmalSetup(
                     text = "Set up the\namal list",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = "AMAL TITLE",
+                    text = "Amal title",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1816,12 +1732,11 @@ private fun LocalAmalSetup(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "TOTAL TARGET RECITATIONS",
+                    text = "Total target recitations",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1909,12 +1824,11 @@ private fun LocalAmalSetup(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "ADDED SO FAR",
+                    text = "Added so far",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
             }
 
@@ -1973,12 +1887,11 @@ private fun LocalAmalSetup(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "NAME A PERSON",
+                    text = "Name a person",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -2107,7 +2020,7 @@ private fun LocalAmalSetup(
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD),
+                        contentColor = Color(0xFFFFFFFF),
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2116,7 +2029,7 @@ private fun LocalAmalSetup(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Create room →",
+                        text = "Create room",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -2149,8 +2062,6 @@ private fun OnlineAmalSetup(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        TopRightStepBubble(softNeutral = colors.softNeutral)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -2174,7 +2085,7 @@ private fun OnlineAmalSetup(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "ONLINE",
+                            text = "Online",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
@@ -2194,12 +2105,11 @@ private fun OnlineAmalSetup(
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = "SETUP ONLINE ROOM",
+                    text = "Setup online room",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -2208,9 +2118,8 @@ private fun OnlineAmalSetup(
                     text = "Custom Amal\ntarget",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
@@ -2382,7 +2291,7 @@ private fun OnlineAmalSetup(
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD),
+                        contentColor = Color(0xFFFFFFFF),
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2391,7 +2300,7 @@ private fun OnlineAmalSetup(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Create online room →",
+                        text = "Create online room",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
@@ -2422,8 +2331,6 @@ private fun OnlineKhatmSetup(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        TopRightStepBubble(softNeutral = colors.softNeutral)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -2447,7 +2354,7 @@ private fun OnlineKhatmSetup(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "ONLINE",
+                            text = "Online",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
@@ -2467,12 +2374,11 @@ private fun OnlineKhatmSetup(
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Text(
-                    text = "SETUP ONLINE ROOM",
+                    text = "Setup online room",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                                        color = colors.mutedText
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -2481,9 +2387,8 @@ private fun OnlineKhatmSetup(
                     text = "Name your\nroom",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
                     color = colors.text
                 )
 
@@ -2570,7 +2475,7 @@ private fun OnlineKhatmSetup(
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD),
+                        contentColor = Color(0xFFFFFFFF),
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2579,7 +2484,7 @@ private fun OnlineKhatmSetup(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Create online room →",
+                        text = "Create online room",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
