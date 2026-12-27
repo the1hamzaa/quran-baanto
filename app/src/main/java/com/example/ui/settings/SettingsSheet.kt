@@ -159,8 +159,6 @@ fun SettingsSheet(
                 .fillMaxWidth()
                 .background(colors.background)
         ) {
-            // Decorative background circle cropped at top right
-            TopRightSettingsBubble(isDark = colors.isDark)
 
             Column(
                 modifier = Modifier
@@ -170,63 +168,15 @@ fun SettingsSheet(
                     .padding(bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {
-                // Settings Header
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Arch icon with a pine dot inside
-                        ArchDotIcon(
-                            dotColor = if (colors.isDark) colors.pineText else colors.pine,
-                            strokeColor = colors.text
-                        )
-
-                        Spacer(modifier = Modifier.width(14.dp))
-
-                        Column {
-                            Text(
-                                text = "Settings",
-                                fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 30.sp,
-                                color = colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Profile, rooms & Mushaf typography",
-                                fontFamily = InterFontFamily,
-                                fontSize = 13.sp,
-                                color = colors.mutedText,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    // Version pill (the real app version) in gold / champagne
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (colors.isDark) Color(0xFFC5A77D).copy(alpha = 0.85f) else Color(0xFFC5A77D).copy(alpha = 0.55f))
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "v${com.example.BuildConfig.VERSION_NAME}",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            color = Color(0xFF1B1B19)
-                        )
-                    }
-                }
+                Text(
+                    text = "Settings",
+                    fontFamily = FrauncesFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    color = colors.text,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
 
                 // ----------------------------------------------------
                 // 1. Room Profile & Reminders
@@ -235,82 +185,47 @@ fun SettingsSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Heading with person stroke icon
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        PersonStrokeIcon(strokeColor = colors.text)
-                        Text(
-                            text = "Room Profile & Reminders",
-                            fontFamily = FrauncesFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 21.sp,
-                            color = colors.text,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    com.example.ui.components.CalmSectionTitle("Your name")
 
                     Text(
-                        text = "Your default name in online rooms",
+                        text = "Shown next to your paras in online rooms and circles",
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
-                        color = colors.text,
-                        maxLines = 1
+                        color = colors.mutedText
                     )
 
-                    // Open field with a wave underline (no box around it)
-                    OpenWaveUnderlineField(
+                    androidx.compose.foundation.text.BasicTextField(
                         value = localNameDraft,
                         onValueChange = {
                             localNameDraft = it
                             distributionViewModel?.setUserProfileName(it)
                         },
-                        placeholder = "e.g. Hamza",
-                        waveColor = colors.gold
-                    )
-
-                    val shortUid = firebaseProfile?.uidHash ?: "FC3EF426"
-                    Text(
-                        text = "Firebase Auth & Firestore Secured • ID: $shortUid",
-                        fontFamily = InterFontFamily,
-                        fontSize = 12.sp,
-                        color = colors.mutedText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    // Full-width pill with a wine outline for Delete Cloud Profile. Wraps on large text
-                    // instead of being cut off.
-                    Box(
+                        singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = InterFontFamily,
+                            fontSize = 16.sp,
+                            color = colors.text
+                        ),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.pineStrokes),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 46.dp)
-                            .clip(CircleShape)
-                            .border(1.4.dp, colors.wine, CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                showDeleteProfileConfirm = true
+                            .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 16.dp, vertical = 15.dp)
+                            .testTag("settings_name_field"),
+                        decorationBox = { inner ->
+                            if (localNameDraft.isEmpty()) {
+                                Text("Your name", fontFamily = InterFontFamily, fontSize = 16.sp, color = colors.mutedText)
                             }
-                            .testTag("delete_cloud_profile_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Delete Cloud Profile & Reset Anonymous ID",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = colors.wineText,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                        )
-                    }
+                            inner()
+                        }
+                    )
+                }
 
-                    Spacer(modifier = Modifier.height(2.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    com.example.ui.components.CalmSectionTitle("Notifications")
 
                     // Notification rows: each one can be turned off on its own.
                     fun askIfNeeded() {
@@ -407,14 +322,7 @@ fun SettingsSheet(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text(
-                        text = "Appearance",
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 21.sp,
-                        color = colors.text,
-                        maxLines = 1
-                    )
+                    com.example.ui.components.CalmSectionTitle("Appearance")
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -458,13 +366,11 @@ fun SettingsSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            AaStrokeIcon()
-                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Mushaf Script & Size",
+                                text = "Qur'an text",
                                 fontFamily = FrauncesFontFamily,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 21.sp,
+                                fontSize = 22.sp,
                                 color = colors.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -472,7 +378,7 @@ fun SettingsSheet(
                         }
 
                         Text(
-                            text = "↺ Reset",
+                            text = "Reset",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
@@ -513,7 +419,7 @@ fun SettingsSheet(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Arabic Text Size",
+                            text = "Text size",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
@@ -548,7 +454,7 @@ fun SettingsSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "SURAH AL-FATIHAH · AYAH 1 · ${if (fontStyle == ArabicFontStyle.UTHMANI) "UTHMANI" else "INDO-PAK"}",
+                            text = "Al-Fatihah, ayah 1, ${if (fontStyle == ArabicFontStyle.UTHMANI) "Uthmani" else "Indo-Pak"}",
                             fontFamily = InterFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
@@ -606,12 +512,11 @@ fun SettingsSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        ShieldStrokeIcon(strokeColor = colors.text)
                         Text(
-                            text = "Privacy & Data Safety",
+                            text = "Privacy",
                             fontFamily = FrauncesFontFamily,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 21.sp,
+                            fontSize = 22.sp,
                             color = colors.text,
                             maxLines = 1
                         )
@@ -625,31 +530,27 @@ fun SettingsSheet(
                         color = colors.mutedText
                     )
 
-                    // Full-width pill with gold outline (strictly 1 line)
-                    Box(
+                    Text(
+                        text = "Read the privacy policy",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.pineText,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(CircleShape)
-                            .border(1.4.dp, colors.gold, CircleShape)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                showPrivacyDialog = true
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "View Data Safety & Privacy Policy",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = colors.text,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { showPrivacyDialog = true }
+                            .padding(vertical = 10.dp)
+                    )
+                    Text(
+                        text = "Delete my online profile",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.wineText,
+                        modifier = Modifier
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { showDeleteProfileConfirm = true }
+                            .padding(vertical = 10.dp)
+                            .testTag("delete_cloud_profile_button")
+                    )
 
                     // Required by Google where ad consent applies (EEA/UK/CH): lets users change their choice.
                     val adPrivacyRequired by com.example.util.AdConsentManager.privacyOptionsRequired.collectAsState()
@@ -677,28 +578,34 @@ fun SettingsSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    var showCredits by remember { mutableStateOf(false) }
                     Text(
-                        text = "Quran Baanto • Version ${com.example.BuildConfig.VERSION_NAME}",
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 15.sp,
-                        color = colors.text
+                        text = "Quran Baanto ${com.example.BuildConfig.VERSION_NAME}, by Hambasy Studios",
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        color = colors.mutedText
                     )
                     Text(
-                        text = "Created by Hambasy Studios",
+                        text = if (showCredits) "Hide credits" else "Font and text credits",
                         fontFamily = InterFontFamily,
-                        fontSize = 12.sp,
-                        color = if (colors.isDark) colors.pineText else colors.pine
-                    )
-                    Text(
-                        text = "Indo-Pak text: QUL by Tarteel Inc. Indo-Pak font: DigitalKhatt IndoPak by Amine Anane and Tarteel Inc (SIL Open Font License).",
-                        fontFamily = InterFontFamily,
-                        fontSize = 11.sp,
-                        lineHeight = 15.sp,
+                        fontSize = 13.sp,
                         color = colors.mutedText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp, start = 12.dp, end = 12.dp)
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                        modifier = Modifier
+                            .clickable { showCredits = !showCredits }
+                            .padding(vertical = 8.dp)
                     )
+                    if (showCredits) {
+                        Text(
+                            text = "Indo-Pak text: QUL by Tarteel Inc. Indo-Pak font: DigitalKhatt IndoPak by Amine Anane and Tarteel Inc (SIL Open Font License).",
+                            fontFamily = InterFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = colors.mutedText,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                    }
                 }
             }
         }
@@ -709,7 +616,7 @@ fun SettingsSheet(
             onDismissRequest = { showDeleteProfileConfirm = false },
             title = {
                 Text(
-                    text = "Delete your cloud profile?",
+                    text = "Delete your online profile?",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 20.sp,
