@@ -301,179 +301,48 @@ fun DistributionAdminScreen(
                                 )
                             }
 
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (dist.isHost) colors.gold else colors.pine)
-                                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = if (dist.isHost) "HOST" else "ADMIN",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 1.sp,
-                                    color = if (dist.isHost) Color(0xFF1B1B19) else Color(0xFFF1EBDD)
-                                )
-                            }
+                            com.example.ui.components.HostTag()
                         }
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
                             text = "Admin powers",
                             fontFamily = FrauncesFontFamily,
                             fontWeight = FontWeight.Normal,
-                            fontSize = 36.sp,
-                            letterSpacing = (-0.5).sp,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
                             color = colors.text
                         )
 
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "ONLINE ROOM · $passcode",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.1.sp,
-                                color = colors.mutedText
-                            )
-
-                            Text(
-                                text = "ROUND ${dist.roundNumber}",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.1.sp,
-                                color = colors.pineText
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                            text = dist.name,
-                            fontFamily = FrauncesFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 28.sp,
-                            letterSpacing = (-0.3).sp,
-                            color = colors.text
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        val totalLabel = if (dist.type == DistributionType.AMAL) {
-                            "${dist.totalTarget} total recitations"
-                        } else "30 total portions"
-
-                        Text(
-                            text = "${groupedMembers.size} registered ${if (groupedMembers.size == 1) "member" else "members"} · $totalLabel",
+                            text = "${dist.name}, code $passcode" + if (dist.roundNumber > 1) ", round ${dist.roundNumber}" else "",
                             fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             color = colors.mutedText
                         )
 
                         Spacer(modifier = Modifier.height(20.dp))
 
-                        // Action buttons: Copy code, QR code
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) {
-                                        val clip = ClipData.newPlainText("Room Passcode", passcode)
-                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        cm?.setPrimaryClip(clip)
-                                        Toast.makeText(context, "Room code copied to clipboard", Toast.LENGTH_SHORT).show()
-                                    }
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .border(1.2.dp, colors.gold, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.ContentCopy,
-                                        contentDescription = "Copy code",
-                                        tint = colors.text,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
-                                Text(
-                                    text = "Copy code",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    textDecoration = TextDecoration.Underline,
-                                    color = colors.pineText
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) { showQrDialog = true }
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .border(1.2.dp, colors.gold, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.QrCode2,
-                                        contentDescription = "QR code",
-                                        tint = colors.text,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
-                                Text(
-                                    text = "QR code",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    textDecoration = TextDecoration.Underline,
-                                    color = colors.pineText
-                                )
-                            }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            com.example.ui.components.CalmOutlineButton(
+                                text = "Copy code",
+                                onClick = {
+                                    val clip = ClipData.newPlainText("Room Passcode", passcode)
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                    cm?.setPrimaryClip(clip)
+                                    Toast.makeText(context, "Room code copied", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            com.example.ui.components.CalmOutlineButton(
+                                text = "QR code",
+                                onClick = { showQrDialog = true },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        WaveDivider(
-                            color = colors.rules,
-                            strokeWidth = 1.2.dp,
-                            amplitude = 2.dp,
-                            wavelength = 44.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
 
                     // Member Roster Section
@@ -537,8 +406,8 @@ fun DistributionAdminScreen(
                                 },
                                 shape = RoundedCornerShape(26.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.gold,
-                                    contentColor = Color(0xFF1B1B19)
+                                    containerColor = colors.pine,
+                                    contentColor = Color(0xFFFFFFFF)
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -667,83 +536,23 @@ fun DistributionAdminScreen(
                         item {
                             Spacer(modifier = Modifier.height(14.dp))
 
-                            WaveDivider(
-                                color = colors.rules,
-                                strokeWidth = 1.2.dp,
-                                amplitude = 2.dp,
-                                wavelength = 44.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
                             Text(
-                                text = "DANGER ZONE",
+                                text = "Delete this room",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.1.sp,
-                                color = colors.wineText
+                                fontSize = 15.sp,
+                                color = colors.wineText,
+                                modifier = Modifier
+                                    .clickable(onClickLabel = "Delete this room") { showDeleteConfirmScreen = true }
+                                    .padding(vertical = 10.dp)
+                                    .testTag("admin_delete_room_button")
                             )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
                             Text(
-                                text = "Session controls",
-                                fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 24.sp,
-                                color = colors.text
+                                text = "Removes it for everyone. You'll be asked to confirm.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 13.sp,
+                                color = colors.mutedText
                             )
-
-                            Spacer(modifier = Modifier.height(16.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Delete room session",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = colors.text
-                                    )
-
-                                    Spacer(modifier = Modifier.height(3.dp))
-
-                                    Text(
-                                        text = "Permanently removes this room and its roster records.",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Normal,
-                                        fontSize = 13.sp,
-                                        color = colors.mutedText
-                                    )
-                                }
-
-                                Button(
-                                    onClick = { showDeleteConfirmScreen = true },
-                                    shape = RoundedCornerShape(24.dp),
-                                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = colors.wineFill,
-                                        contentColor = Color(0xFFF1EBDD)
-                                    ),
-                                    modifier = Modifier
-                                        .defaultMinSize(minWidth = 96.dp, minHeight = 48.dp)
-                                        .testTag("admin_delete_room_button")
-                                ) {
-                                    Text(
-                                        text = "Delete",
-                                        fontFamily = InterFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
 
                             Spacer(modifier = Modifier.height(40.dp))
                         }

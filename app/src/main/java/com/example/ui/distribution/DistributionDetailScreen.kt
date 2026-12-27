@@ -1182,12 +1182,11 @@ private fun OnlineMonthlyChooseParasView(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = "ONLINE",
+                    text = "Online",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = colors.gold,
-                    letterSpacing = 1.2.sp
                 )
                 Box(
                     modifier = Modifier
@@ -1206,12 +1205,11 @@ private fun OnlineMonthlyChooseParasView(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 color = colors.gold,
-                letterSpacing = 1.2.sp
             )
             Text(
                 text = "Choose your paras",
                 fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 28.sp,
                 color = colors.text
             )
@@ -1390,80 +1388,15 @@ private fun OnlineAmalContent(
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Section Title & Round Tag
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        com.example.ui.components.RoomStatRow(
+            big = "%,d".format(totalRecited),
+            small = "of ${"%,d".format(totalTarget)} recited" + if (dist.roundNumber > 1) ", round ${dist.roundNumber}" else ""
         ) {
-            Text(
-                text = "Custom Amal Target",
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = colors.text,
-                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
-            )
-
-            Text(
-                text = "ROUND ${dist.roundNumber}",
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
-                color = colors.pine,
-                letterSpacing = 1.2.sp,
-                maxLines = 1,
-                softWrap = false
+            com.example.ui.components.AmalProgressIcon(
+                if (totalTarget > 0) totalRecited.toFloat() / totalTarget else 0f,
+                Modifier.size(64.dp)
             )
         }
-
-        // Large Recitation Counter
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            val recitedText = "%,d".format(totalRecited)
-            // Long counts (e.g. 1,250,000) step down in size so they never get cut off.
-            val counterSize = when {
-                recitedText.length <= 4 -> 72.sp
-                recitedText.length <= 6 -> 60.sp
-                else -> 46.sp
-            }
-            Text(
-                text = recitedText,
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = counterSize,
-                color = colors.text,
-                lineHeight = counterSize,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-
-            Column(modifier = Modifier.padding(bottom = 10.dp)) {
-                Text(
-                    text = "of ${"%,d".format(totalTarget)}",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
-                    color = colors.text
-                )
-                Text(
-                    text = "recited",
-                    fontFamily = InterFontFamily,
-                    fontSize = 14.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-
-        // Wave Progress Track
-        WaveTrack(
-            progress = if (totalTarget > 0) totalRecited.toFloat() / totalTarget.toFloat() else 0f,
-            pineColor = colors.pine,
-            trackColor = colors.gold.copy(alpha = 0.35f)
-        )
 
         // Summary row
         Row(
@@ -1473,7 +1406,7 @@ private fun OnlineAmalContent(
         ) {
             Text(
                 text = if (isRoundComplete) "Round ${dist.roundNumber} complete"
-                       else "${"%,d".format(totalPledged)} pledged · ${"%,d".format(remainingPledge)} left to pledge",
+                       else "${"%,d".format(totalPledged)} pledged, ${"%,d".format(remainingPledge)} still open",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 color = colors.onSurfaceVariant,
@@ -1493,38 +1426,10 @@ private fun OnlineAmalContent(
         // Pill Action Button
         if (isRoundComplete) {
             // Reopen for Round X Pill
-            Button(
-                onClick = onReopenRound,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.gold,
-                    contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Reopen for Round ${dist.roundNumber + 1}",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }
-            }
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Reopen for round ${dist.roundNumber + 1}",
+                onClick = onReopenRound
+            )
             Text(
                 text = "Same members and target. No set-up needed.",
                 fontFamily = InterFontFamily,
@@ -1533,121 +1438,25 @@ private fun OnlineAmalContent(
             )
         } else if (remainingPledge > 0) {
             // Pledge recitations Pill
-            Button(
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Pledge recitations",
                 onClick = onOpenPledge,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Pledge recitations",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }
-            }
+                modifier = Modifier.testTag("pledge_button")
+            )
             Text(
-                text = "For yourself or a guest · ${"%,d".format(remainingPledge)} left",
+                text = "For yourself or a guest. ${"%,d".format(remainingPledge)} left",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant
             )
         }
 
-        // Inline Action Links
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Share room",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onShareRoom() }
-            )
-            Text("•", color = colors.gold)
-            Text(
-                text = "Copy text",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onCopyShareText() }
-            )
-        }
-
-        // Reminder prompt
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onOpenDueReminder() }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(colors.gold.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    tint = colors.gold,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = "Remind me of my remaining share",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
-                    color = colors.text
-                )
-                Text(
-                    text = "Alerts only for your remaining recitations",
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-
         Spacer(modifier = Modifier.height(4.dp))
 
         // Member allocations Header
-        Text(
-            text = if (isRoundComplete) "Final allocations" else "Member allocations",
-            fontFamily = FrauncesFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = colors.text
+        com.example.ui.components.CalmSectionTitle(
+            if (isRoundComplete) "Final shares" else "Members",
+            note = "${participants.size} ${if (participants.size == 1) "person" else "people"}"
         )
 
         Text(
@@ -1805,7 +1614,7 @@ private fun OnlineAmalContent(
                         } else {
                             // Progress Text for other members
                             Text(
-                                text = if (member.isCompleted) "✓ ${member.allocatedCount} / ${member.allocatedCount}"
+                                text = if (member.isCompleted) "Done"
                                        else "$currentRecited / ${member.allocatedCount}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -1865,125 +1674,25 @@ private fun LocalRoomView(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 64.dp)
     ) {
-        // Top Bar
-        item(key = "local_topbar") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = colors.text
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    var showLocalHelp by remember { mutableStateOf(false) }
-                    IconButton(
-                        onClick = { showLocalHelp = true },
-                        modifier = Modifier.size(48.dp).testTag("room_help_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                            contentDescription = "How this room works",
-                            tint = colors.text,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Room",
-                            tint = colors.text,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Room",
-                            tint = colors.text,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Room Header Info
-        item(key = "local_header_info") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = when (dist.type) {
-                            DistributionType.KHATM -> "LOCAL ROOM · MONTHLY KHATM"
-                            DistributionType.ONE_TIME_KHATM -> "LOCAL ROOM · ONE-TIME KHATM"
-                            DistributionType.AMAL -> "LOCAL ROOM · AMAL"
-                        },
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = colors.gold,
-                        letterSpacing = 1.2.sp
-                    )
-
-                    if (isOneTime) {
-                        Text(
-                            text = "ONE-TIME",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp,
-                            color = colors.pine,
-                            letterSpacing = 1.2.sp
-                        )
-                    }
-                }
-
-                Text(
-                    text = dist.name,
-                    fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    color = colors.text
-                )
-
-                Text(
-                    text = if (isAmal) "${participants.size} participants · ${"%,d".format(dist.totalTarget)} total recitations"
-                           else "${participants.size} participants · exactly 30 paras",
-                    fontFamily = InterFontFamily,
-                    fontSize = 13.5.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
+        item(key = "local_header") {
+            var showLocalHelp by remember { mutableStateOf(false) }
+            OnlineArchitecturalHeader(
+                title = dist.name,
+                roomPasscode = null,
+                onBack = onBack,
+                onShowQrCode = {},
+                onOpenDueReminder = {},
+                onCopyCode = onCopyText,
+                onOpenHelp = { showLocalHelp = true },
+                onEdit = onEdit,
+                onShareRoom = onShare,
+                subtitle = when (dist.type) {
+                    DistributionType.KHATM -> "Local, monthly"
+                    DistributionType.ONE_TIME_KHATM -> "Local, one-time"
+                    DistributionType.AMAL -> "Local, amal"
+                } + ". ${participants.size} ${if (participants.size == 1) "person" else "people"}"
+            )
+            if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
         }
 
         // Monthly Switcher (if monthly)
@@ -2017,12 +1726,12 @@ private fun LocalRoomView(
                             Text(
                                 text = "${dateInfo.gregorianMonthName} ${dateInfo.gregorianYear}",
                                 fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Normal,
                                 fontSize = 24.sp,
                                 color = colors.text
                             )
                             Text(
-                                text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear} AH",
+                                text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
                                 color = colors.onSurfaceVariant
@@ -2064,7 +1773,6 @@ private fun LocalRoomView(
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = colors.gold,
-                    letterSpacing = 1.2.sp
                 )
 
                 SegmentedAllocationBar(
@@ -2189,7 +1897,7 @@ private fun LocalRoomView(
                         if (isMonthly) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "NEXT MONTH",
+                                    text = "Next month",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
@@ -2199,14 +1907,14 @@ private fun LocalRoomView(
                                 Text(
                                     text = nextPreviewText,
                                     fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.Normal,
                                     fontSize = 15.sp,
                                     color = colors.text
                                 )
                             }
                         } else if (isOneTime) {
                             Text(
-                                text = "Read →",
+                                text = "Read",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
@@ -2229,58 +1937,22 @@ private fun LocalRoomView(
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Copy text",
-                        textDecoration = TextDecoration.Underline,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = colors.text,
-                        modifier = Modifier.clickable { onCopyText() }
-                    )
-
-                    Button(
-                        onClick = onShare,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.pine,
-                            contentColor = Color(0xFFF1EBDD)
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Share",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "→",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
-                }
+                com.example.ui.components.CalmPrimaryButton(
+                    text = if (isMonthly) "Share this month's list" else "Share the list",
+                    onClick = onShare,
+                    modifier = Modifier.testTag("local_share_button")
+                )
+                com.example.ui.components.CalmOutlineButton(
+                    text = "Copy as text",
+                    onClick = onCopyText,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // If One-Time: Mark room complete button
                 if (isOneTime) {
-                    Button(
+                    com.example.ui.components.CalmOutlineButton(
+                        text = "Mark room complete",
+                        strong = true,
                         onClick = {
                             participants.forEach { p ->
                                 distributionViewModel.toggleParticipantCompletion(
@@ -2289,44 +1961,28 @@ private fun LocalRoomView(
                                 )
                             }
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.gold,
-                            contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Mark room complete",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "→",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Text(
-                        text = "Host only · the room closes when you mark it complete.",
+                        text = "The room closes when you mark it complete.",
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = colors.onSurfaceVariant
                     )
                 }
+
+                Text(
+                    text = "Delete this room",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = colors.wineText,
+                    modifier = Modifier
+                        .clickable(onClickLabel = "Delete this room") { onDelete() }
+                        .padding(vertical = 10.dp)
+                        .testTag("local_delete_room")
+                )
             }
         }
     }
