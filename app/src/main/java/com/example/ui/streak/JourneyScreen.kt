@@ -66,9 +66,15 @@ fun JourneyScreen(
     var showFreezeDialog by remember { mutableStateOf(false) }
     val adWatchStatus by streakViewModel.adWatchStatus.collectAsStateWithLifecycle()
     if (showFreezeDialog) {
+        val freezeStatus by streakViewModel.streakStatus.collectAsStateWithLifecycle()
         StreakFreezeDialog(
             streak = streak,
             adStatus = adWatchStatus,
+            canSaveDays = (freezeStatus as? com.example.domain.StreakRules.Status.FreezeCanSave)?.days,
+            onUseFreeze = {
+                streakViewModel.useStreakFreeze()
+                showFreezeDialog = false
+            },
             onWatchAd = {
                 var c: android.content.Context = context
                 while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
@@ -265,20 +271,6 @@ fun JourneyScreen(
                 } else {
                     val circleMembers = remember(allCircleMembers, targetCircle.id) {
                         allCircleMembers.filter { it.circleId == targetCircle.id }
-                    }
-                    // Nudges arrive as notifications, which Android 13+ only shows once allowed.
-                    // Ask here, since circle users may never open a room or Settings.
-                    val notifContext = LocalContext.current
-                    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-                        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
-                    ) { }
-                    LaunchedEffect(targetCircle.id) {
-                        if (targetCircle.isOnline &&
-                            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                            !com.example.util.KhatmNotificationHelper.hasNotificationPermission(notifContext)
-                        ) {
-                            notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        }
                     }
                     CircleDetailScreen(
                         circle = targetCircle,

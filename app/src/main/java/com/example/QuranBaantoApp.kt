@@ -12,6 +12,8 @@ class QuranBaantoApp : Application() {
         FirebaseCoreManager.initialize(this)
         // Picks up circle nudges while the app is closed (every ~15 minutes, only with internet).
         com.example.util.CircleNudgeWorker.schedule(this)
+        com.example.util.RoomActivityWorker.schedule(this)
+        com.example.util.StreakReminder.schedule(this)
 
         // Ads are initialised by AdConsentManager (from MainActivity) only after the user's
         // consent has been gathered where the law requires it (EEA / UK / Switzerland).

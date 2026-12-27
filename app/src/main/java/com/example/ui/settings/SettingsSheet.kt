@@ -32,6 +32,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -311,52 +312,84 @@ fun SettingsSheet(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    // Reminders row with 40x22 pine toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
+                    // Notification rows: each one can be turned off on its own.
+                    fun askIfNeeded() {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !KhatmNotificationHelper.hasNotificationPermission(context)
                         ) {
-                            BellStrokeIcon(strokeColor = colors.text)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "Room & Monthly Reminders",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                    color = colors.text,
-                                    maxLines = 1
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Notify when members complete Paras or a new month begins",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
-                                    color = colors.mutedText
-                                )
-                            }
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
+                    }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                    var streakReminderOn by remember { mutableStateOf(com.example.util.NotificationSettings.streakReminderOn(context)) }
+                    var streakHour by remember { mutableStateOf(com.example.util.NotificationSettings.streakHour(context)) }
+                    var nudgesOn by remember { mutableStateOf(com.example.util.NotificationSettings.nudgesOn(context)) }
 
-                        Toggle(
-                            checked = notificationsEnabled,
-                            onCheckedChange = { enabled ->
-                                distributionViewModel?.setNotificationsEnabled(enabled)
-                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                    !KhatmNotificationHelper.hasNotificationPermission(context)
+                    NotificationSettingRow(
+                        title = "Daily streak reminder",
+                        subtitle = "Once a day at ${com.example.util.NotificationSettings.hourLabel(streakHour)}, only if you haven't read yet",
+                        checked = streakReminderOn,
+                        testTag = "toggle_streak_reminder",
+                        onCheckedChange = { on ->
+                            streakReminderOn = on
+                            com.example.util.NotificationSettings.setStreakReminderOn(context, on)
+                            com.example.util.StreakReminder.schedule(context)
+                            if (on) askIfNeeded()
+                        }
+                    )
+                    if (streakReminderOn) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(start = 34.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            com.example.util.NotificationSettings.STREAK_HOURS.forEach { h ->
+                                val selected = h == streakHour
+                                Surface(
+                                    onClick = {
+                                        streakHour = h
+                                        com.example.util.NotificationSettings.setStreakHour(context, h)
+                                        com.example.util.StreakReminder.schedule(context)
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (selected) colors.text else Color.Transparent,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) colors.text else colors.rules),
+                                    modifier = Modifier.testTag("streak_hour_$h")
                                 ) {
-                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    Text(
+                                        text = com.example.util.NotificationSettings.hourLabel(h).removeSuffix(":00 pm") + "pm",
+                                        fontFamily = InterFontFamily,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) colors.background else colors.text,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                    )
                                 }
                             }
-                        )
+                        }
                     }
+
+                    NotificationSettingRow(
+                        title = "Room activity",
+                        subtitle = "When someone in your online rooms finishes a para or adds to an amal, when a new month begins, and on the 28th if your own paras aren't done",
+                        checked = notificationsEnabled,
+                        testTag = "toggle_room_activity",
+                        onCheckedChange = { enabled ->
+                            distributionViewModel?.setNotificationsEnabled(enabled)
+                            if (enabled) askIfNeeded()
+                        }
+                    )
+
+                    NotificationSettingRow(
+                        title = "Nudges",
+                        subtitle = "When a friend in your circle nudges you to read",
+                        checked = nudgesOn,
+                        testTag = "toggle_nudges",
+                        onCheckedChange = { on ->
+                            nudgesOn = on
+                            com.example.util.NotificationSettings.setNudgesOn(context, on)
+                            if (on) askIfNeeded()
+                        }
+                    )
 
                     // Section Divider
                     WaveDivider(
@@ -1195,5 +1228,48 @@ private fun GoldMoonWithStarsIcon() {
 
         drawCircle(color = gold, radius = 1.2.dp.toPx(), center = Offset(22.dp.toPx(), 6.dp.toPx()))
         drawCircle(color = gold, radius = 0.9.dp.toPx(), center = Offset(24.dp.toPx(), 14.dp.toPx()))
+    }
+}
+
+@Composable
+private fun NotificationSettingRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    testTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            BellStrokeIcon(strokeColor = colors.text)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = title,
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = colors.text,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    fontFamily = InterFontFamily,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    color = colors.mutedText
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(modifier = Modifier.testTag(testTag)) {
+            Toggle(checked = checked, onCheckedChange = onCheckedChange)
+        }
     }
 }

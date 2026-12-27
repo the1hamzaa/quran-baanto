@@ -58,7 +58,10 @@ data class FirestoreRoomParticipantDto(
     val isCompleted: Boolean = false,
     val completedMonthsCsv: String = "",
     val isAdmin: Boolean = false,
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** When a host/admin last nudged this slot's owner, and who. */
+    val lastNudgedAt: Long = 0L,
+    val lastNudgedBy: String = ""
 )
 
 data class FirestoreRoomSnapshot(
@@ -644,6 +647,35 @@ object FirebaseCoreManager {
     }
 
     /**
+     * Host/admin nudge: marks the member's slots so their own phone shows a notification.
+     * The server allows one nudge per slot per hour. Returns how many slots were nudged.
+     */
+    suspend fun nudgeRoomSlots(passcode: String, slotDocIds: List<String>, fromName: String): Int {
+        val code = passcode.trim().uppercase()
+        if (!isCloudReady || code.isBlank() || slotDocIds.isEmpty()) return 0
+        return try {
+            ensureSignedIn() ?: return 0
+            val db = firebaseFirestore ?: return 0
+            val roomId = roomCapabilityDocId(code)
+            val by = sanitizeInput(fromName, 60).ifBlank { "Your room admin" }
+            var ok = 0
+            for (id in slotDocIds.distinct()) {
+                try {
+                    db.collection(COLLECTION_ROOMS).document(roomId)
+                        .collection(SUBCOLLECTION_PARTICIPANTS).document(id)
+                        .update(mapOf("lastNudgedAt" to System.currentTimeMillis(), "lastNudgedBy" to by))
+                        .awaitResult()
+                    ok++
+                } catch (_: Exception) {
+                }
+            }
+            ok
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    /**
      * Deletes a single unclaimed/removed participant slot from Firestore so removed claims do not
      * remain orphaned in the cloud.
      */
@@ -785,7 +817,9 @@ object FirebaseCoreManager {
             isCompleted = doc.getBoolean("isCompleted") ?: false,
             completedMonthsCsv = sanitizeInput(doc.getString("completedMonthsCsv") ?: "", 400),
             isAdmin = doc.getBoolean("isAdmin") ?: false,
-            updatedAt = doc.getLong("updatedAt") ?: 0L
+            updatedAt = doc.getLong("updatedAt") ?: 0L,
+            lastNudgedAt = doc.getLong("lastNudgedAt") ?: 0L,
+            lastNudgedBy = sanitizeInput(doc.getString("lastNudgedBy") ?: "", 60)
         )
     }
 

@@ -18,6 +18,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,7 +142,10 @@ fun StreakFreezeDialog(
     streak: StreakEntity?,
     adStatus: String?,
     onWatchAd: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** Set when you missed yesterday and the freeze can save this many days. */
+    canSaveDays: Int? = null,
+    onUseFreeze: () -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val state = freezeStateOf(streak)
@@ -157,9 +164,9 @@ fun StreakFreezeDialog(
         },
         text = {
             Column {
-                Line("If you miss a day, a freeze keeps your streak going. It's used by itself the next time you open the app.")
+                Line("If you miss a day, a freeze keeps your streak going. When you come back, the app asks whether to use it. Reading that day uses it automatically.")
                 Line("Watch $FREEZE_ADS_NEEDED short ads to earn one. The ads help keep the app's servers running and the app free.")
-                Line("You can hold one freeze at a time, and use one every 7 days. Miss two days in a row and the streak starts again.")
+                Line("You can hold one freeze at a time, and use one every 7 days. A freeze covers one missed day: miss two in a row and the streak starts again.")
                 Line("If no ad can be shown, you get one free freeze a month.")
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -190,7 +197,16 @@ fun StreakFreezeDialog(
             }
         },
         confirmButton = {
-            if (state is FreezeState.Earning) {
+            if (canSaveDays != null) {
+                TextButton(onClick = onUseFreeze, modifier = Modifier.testTag("streak_freeze_use_now")) {
+                    Text(
+                        "Use it to save your $canSaveDays-day streak",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.pineText
+                    )
+                }
+            } else if (state is FreezeState.Earning) {
                 TextButton(onClick = onWatchAd, modifier = Modifier.testTag("streak_freeze_watch_ad")) {
                     Text(
                         "Watch an ad (${state.adsWatched}/$FREEZE_ADS_NEEDED)",
@@ -206,7 +222,11 @@ fun StreakFreezeDialog(
             }
         },
         dismissButton = {
-            if (state is FreezeState.Earning) {
+            if (canSaveDays != null) {
+                TextButton(onClick = onDismiss) {
+                    Text("Not now", fontFamily = InterFontFamily, color = colors.mutedText)
+                }
+            } else if (state is FreezeState.Earning) {
                 TextButton(onClick = onDismiss) {
                     Text("Not now", fontFamily = InterFontFamily, color = colors.mutedText)
                 }
@@ -214,3 +234,47 @@ fun StreakFreezeDialog(
         }
     )
 }
+
+/**
+ * Shown when you come back after missing yesterday and a freeze can still save your streak.
+ * Asked once per app visit; reading a page also uses the freeze.
+ */
+@Composable
+fun StreakFreezePrompt(viewModel: com.example.ui.viewmodel.StreakViewModel) {
+    val status by viewModel.streakStatus.collectAsState()
+    var dismissedFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val offer = status as? com.example.domain.StreakRules.Status.FreezeCanSave ?: return
+    val key = offer.missedDay.toString()
+    if (dismissedFor == key) return
+    val colors = QuranBaantoDesignSystem.colors
+    AlertDialog(
+        onDismissRequest = { dismissedFor = key },
+        containerColor = colors.background,
+        title = {
+            Text("You missed yesterday", fontFamily = FrauncesFontFamily, fontSize = 24.sp, color = colors.text)
+        },
+        text = {
+            Text(
+                "Use your streak freeze to keep your ${offer.days}-day streak? Otherwise it starts again from today.",
+                fontFamily = InterFontFamily,
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                color = colors.onSurfaceVariant
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { viewModel.useStreakFreeze(); dismissedFor = key },
+                modifier = Modifier.testTag("freeze_use")
+            ) {
+                Text("Use freeze", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, color = colors.pineText)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { viewModel.letStreakReset(); dismissedFor = key }, modifier = Modifier.testTag("freeze_reset")) {
+                Text("Let it reset", fontFamily = InterFontFamily, color = colors.mutedText)
+            }
+        }
+    )
+}
+

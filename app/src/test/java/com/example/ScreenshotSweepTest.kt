@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -290,5 +291,35 @@ class ScreenshotSweepTest(
 
     @Test fun joinCircle() = shoot("17-join-circle") {
         JoinCircleScreen(existingCircles = emptyList(), allMembers = emptyList(), todayPagesRead = 0, onJoinCircle = {}, onBack = {}, initialCode = "QBC-ABCD2345")
+    }
+
+    @Test fun onboarding() {
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                com.example.ui.onboarding.OnboardingScreen(initialName = "") { _, _ -> }
+            }
+        }
+        for (page in 1..3) {
+            composeRule.mainClock.advanceTimeBy(2000)
+            composeRule.waitForIdle()
+            composeRule.onRoot().captureRoboImage(File(outDir, "19-onboarding-$page.png").absolutePath)
+            if (page < 3) {
+                composeRule.onNode(androidx.compose.ui.test.hasTestTag("onboarding_next")).performClick()
+            }
+        }
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun freezeCanSave() {
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                com.example.ui.streak.StreakFreezeDialog(
+                    streak = null, adStatus = null, onWatchAd = {}, onDismiss = {}, canSaveDays = 12, onUseFreeze = {}
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage(File(outDir, "20-freeze-use.png").absolutePath)
     }
 }

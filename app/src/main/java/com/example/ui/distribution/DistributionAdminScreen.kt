@@ -611,26 +611,31 @@ fun DistributionAdminScreen(
                                 viewerIsHost = dist.isHost,
                                 onNudge = {
                                     val cleanMemberName = memberGroup.slots.first().name.trim()
-                                    val (postedNotif, nudgeMsg) = distributionViewModel.nudgeParticipant(
-                                        distributionId = dist.id,
-                                        roomName = dist.name,
+                                    distributionViewModel.nudgeParticipant(
+                                        dist = dist,
+                                        slots = memberGroup.slots,
                                         memberName = cleanMemberName,
                                         portionLabel = memberGroup.portionSummary
-                                    )
-                                    val toastText = if (postedNotif) {
-                                        "Nudge sent to $cleanMemberName"
-                                    } else {
-                                        "Choose an app to send the nudge to $cleanMemberName"
-                                    }
-                                    Toast.makeText(context, toastText, Toast.LENGTH_SHORT).show()
-
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, nudgeMsg)
-                                    }
-                                    try {
-                                        context.startActivity(Intent.createChooser(shareIntent, "Send Nudge"))
-                                    } catch (_: Exception) {
+                                    ) { sentInApp, nudgeMsg ->
+                                        if (sentInApp) {
+                                            Toast.makeText(context, "Nudge sent to $cleanMemberName", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            if (dist.isOnline) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "$cleanMemberName was nudged in the last hour, or you're offline. You can send a message instead.",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, nudgeMsg)
+                                            }
+                                            try {
+                                                context.startActivity(Intent.createChooser(shareIntent, "Send Nudge"))
+                                            } catch (_: Exception) {
+                                            }
+                                        }
                                     }
                                 },
                                 onToggleAdmin = {

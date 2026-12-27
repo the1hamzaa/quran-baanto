@@ -124,7 +124,8 @@ service cloud.firestore {
         return d.keys().hasOnly([
             'docId', 'ownerTokenHash', 'name', 'allocatedCount', 'completedCount',
             'displayOrder', 'specificParaNumber', 'isGuestEntry',
-            'isCompleted', 'completedMonthsCsv', 'isAdmin', 'updatedAt'
+            'isCompleted', 'completedMonthsCsv', 'isAdmin', 'updatedAt',
+            'lastNudgedAt', 'lastNudgedBy'
           ])
           && isValidString(d.name, 1, 60)
           && isValidString(d.ownerTokenHash, 64, 64)
@@ -135,6 +136,8 @@ service cloud.firestore {
           && d.isGuestEntry is bool
           && (!('isAdmin' in d) || d.isAdmin is bool)
           && isValidString(d.completedMonthsCsv, 0, 400)
+          && (!('lastNudgedAt' in d) || d.lastNudgedAt is int)
+          && (!('lastNudgedBy' in d) || isValidString(d.lastNudgedBy, 0, 60))
           && d.updatedAt is int;
       }
 
@@ -163,8 +166,15 @@ service cloud.firestore {
             // Host/admin: may manage anyone's slot (name, allocation, admin badge) but never tick
             // someone else's progress. Only the reader marks their own Para as read.
             || (isManagerOf(roomDoc(roomId), roomId)
-              && !changedKeys().hasAny(['isCompleted', 'completedCount', 'completedMonthsCsv']))
+              && !changedKeys().hasAny(['isCompleted', 'completedCount', 'completedMonthsCsv'])
+              && (!changedKeys().hasAny(['lastNudgedAt']) || nudgeAllowed()))
           );
+
+        // A host/admin nudge: not in the future, at most once an hour per slot.
+        function nudgeAllowed() {
+          return request.resource.data.lastNudgedAt <= request.time.toMillis() + 60000
+            && request.time.toMillis() > resource.data.get('lastNudgedAt', 0) + 3600000;
+        }
 
         allow delete: if isSignedIn()
           && roomId.size() == 64

@@ -72,7 +72,22 @@ fun MainScreen() {
     var isProgressFullscreen by remember { mutableStateOf(false) }
     var isProgressOnCharcoal by remember { mutableStateOf(true) }
 
+    val onboardingContext = androidx.compose.ui.platform.LocalContext.current
+    var showOnboarding by remember {
+        mutableStateOf(com.example.ui.onboarding.OnboardingState.shouldShow(onboardingContext))
+    }
+
     QuranBaantoTheme(darkTheme = isDarkTheme) {
+        if (showOnboarding) {
+            val savedName by distributionViewModel.userProfileName.collectAsState()
+            com.example.ui.onboarding.OnboardingScreen(initialName = savedName) { name, wantsStreak ->
+                if (name.isNotBlank()) distributionViewModel.setUserProfileName(name)
+                if (wantsStreak) streakViewModel.optInToStreak()
+                com.example.ui.onboarding.OnboardingState.markDone(onboardingContext)
+                showOnboarding = false
+            }
+            return@QuranBaantoTheme
+        }
         val colors = QuranBaantoDesignSystem.colors
         val navController = rememberNavController()
 
@@ -126,6 +141,21 @@ fun MainScreen() {
         com.example.ui.components.UpdateGate()
         // Optional server-support ad offered after creating or joining an online room.
         com.example.ui.components.ServerSupportDialogs()
+        // Back in the app: pick up a new day, re-check the streak, offer the freeze if it can help.
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            streakViewModel.onAppResumed()
+            onPauseOrDispose { }
+        }
+        com.example.ui.streak.StreakFreezePrompt(streakViewModel)
+        run {
+            val streakNow by streakViewModel.streakState.collectAsState()
+            val roomsNow by distributionViewModel.distributions.collectAsState()
+            val circlesNow by streakViewModel.streakCirclesState.collectAsState()
+            com.example.ui.components.NotificationAsk(
+                needed = (streakNow?.isOptedIn == true && (streakNow?.currentStreakDays ?: 0) >= 1) ||
+                    roomsNow.any { it.isOnline } || circlesNow.any { it.isOnline }
+            )
+        }
 
         Scaffold(
             bottomBar = {
