@@ -390,3 +390,79 @@ fun CalmIconButton(
 
 /** Padding for a screen's main column, matching the canvas (28dp sides). */
 val CalmScreenPadding = PaddingValues(horizontal = 28.dp)
+
+/** The big number under a room header: its picture, "9 of 30" and what that counts. */
+@Composable
+fun RoomStatRow(big: String, small: String, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+    val colors = QuranBaantoDesignSystem.colors
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.width(18.dp))
+        Column {
+            Text(big, fontFamily = FrauncesFontFamily, fontSize = 26.sp, lineHeight = 32.sp, color = colors.text)
+            Spacer(Modifier.height(2.dp))
+            Text(small, fontFamily = InterFontFamily, fontSize = 14.sp, color = colors.mutedText)
+        }
+    }
+}
+
+/** One of your paras in a room: its name, a link to open it, and one button to mark it read. */
+@Composable
+fun RoomParaRow(
+    para: Int,
+    forName: String?,
+    done: Boolean,
+    onOpen: () -> Unit,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp)
+                .testTag("my_para_row_$para"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClickLabel = "Open Para $para") { onOpen() }
+                    .testTag("open_para_$para")
+            ) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("Para $para", fontFamily = FrauncesFontFamily, fontSize = 20.sp, color = colors.text)
+                    if (forName != null) {
+                        Text(
+                            " for $forName",
+                            fontFamily = InterFontFamily,
+                            fontSize = 14.sp,
+                            color = colors.mutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    "Open to read",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = colors.pineText,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            CalmSmallButton(
+                text = if (done) "Read" else "Mark read",
+                onClick = onToggle,
+                filled = done,
+                leadingCheck = done,
+                modifier = Modifier.testTag("mark_para_$para")
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
+    }
+}

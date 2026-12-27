@@ -434,240 +434,138 @@ val OnlineHeaderWaveShape = GenericShape { size, _ ->
 }
 
 /**
- * Top Architectural Pine Banner for Online Rooms.
- * Matches Online_one-time_room, Online_monthly_room, and Online_amal_room screenshots precisely.
+ * The green room header shared by every room (4.1.2): back, round icons (help, reminders, QR,
+ * share), the room name, one line with its type and code, and a Host tag that opens Admin powers.
  */
 @Composable
 fun OnlineArchitecturalHeader(
     title: String,
     roomPasscode: String?,
     isHost: Boolean = false,
-    roleBadgeText: String = "HOST",
+    roleBadgeText: String = "Host",
     onBack: () -> Unit,
     onShowQrCode: () -> Unit,
     onOpenDueReminder: () -> Unit,
     onCopyCode: () -> Unit,
     onOpenAdminPowers: (() -> Unit)? = null,
     onOpenHelp: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onShareRoom: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null
 ) {
-    val pineBg = Color(0xFF1E3831)
+    val colors = com.example.ui.theme.QuranBaantoDesignSystem.colors
+    val pineBg = if (colors.isDark) Color(0xFF1A342D) else Color(0xFF1F3D36)
     val creamText = Color(0xFFF1EBDD)
-    val goldAccent = Color(0xFFE4C58F)
+    val ring = Color(0x59F1EBDD)
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(OnlineHeaderWaveShape)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(pineBg)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = 14.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
     ) {
-        // Decorative concentric stroke circles in top-right corner
-        Canvas(modifier = Modifier.fillMaxWidth().height(230.dp)) {
-            val w = size.width
-            val center = Offset(w * 0.88f, 30f)
-            drawCircle(
-                color = Color(0x18F1EBDD),
-                radius = 160.dp.toPx(),
-                center = center,
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-            drawCircle(
-                color = Color(0x18F1EBDD),
-                radius = 110.dp.toPx(),
-                center = center,
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-            drawCircle(
-                color = Color(0x18F1EBDD),
-                radius = 60.dp.toPx(),
-                center = center,
-                style = Stroke(width = 1.2.dp.toPx())
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 44.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Top row: Back button & Online / Host badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = creamText,
-                        modifier = Modifier.size(20.dp)
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = creamText,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onOpenHelp != null) {
+                    com.example.ui.components.CalmIconButton(
+                        "How this room works", onOpenHelp, Modifier.testTag("room_help_button"),
+                        tint = creamText, border = ring, draw = com.example.ui.components.CalmIcons.help
                     )
                 }
+                if (onEdit != null) {
+                    com.example.ui.components.CalmIconButton(
+                        "Edit room", onEdit, Modifier.testTag("room_edit_button"),
+                        tint = creamText, border = ring, draw = com.example.ui.components.CalmIcons.edit
+                    )
+                }
+                if (roomPasscode != null) {
+                    com.example.ui.components.CalmIconButton(
+                        "Reminders", onOpenDueReminder, Modifier.testTag("room_reminder_button"),
+                        tint = creamText, border = ring, draw = com.example.ui.components.CalmIcons.bell
+                    )
+                    com.example.ui.components.CalmIconButton(
+                        "Show QR code", onShowQrCode, Modifier.testTag("room_qr_button"),
+                        tint = creamText, border = ring, draw = com.example.ui.components.CalmIcons.qr
+                    )
+                }
+                com.example.ui.components.CalmIconButton(
+                    if (onShareRoom != null) "Share room" else "Copy code",
+                    onShareRoom ?: onCopyCode,
+                    Modifier.testTag("room_share_button"),
+                    tint = creamText, border = ring,
+                    draw = if (onShareRoom != null) com.example.ui.components.CalmIcons.share else com.example.ui.components.CalmIcons.copy
+                )
+            }
+        }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (onOpenHelp != null) {
-                        IconButton(onClick = onOpenHelp, modifier = Modifier.size(44.dp).testTag("room_help_button")) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                                contentDescription = "How this room works",
-                                tint = creamText,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    if (isHost && onOpenAdminPowers != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(goldAccent)
-                                .clickable { onOpenAdminPowers() }
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                                .testTag("admin_powers_button"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = roleBadgeText,
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                color = Color(0xFF15181C),
-                                letterSpacing = 1.sp
-                            )
-                        }
-                    }
+        Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = if (isHost && onOpenAdminPowers != null) {
-                            Modifier.clickable { onOpenAdminPowers() }
-                        } else Modifier
-                    ) {
-                        Text(
-                            text = "ONLINE",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = goldAccent,
-                            letterSpacing = 1.2.sp
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(goldAccent)
-                        )
-                    }
+        Text(
+            text = title,
+            fontFamily = FrauncesFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 30.sp,
+            lineHeight = 35.sp,
+            color = creamText,
+            maxLines = 3,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 6.dp)
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 6.dp)
+        ) {
+            val line = buildString {
+                if (subtitle != null) append(subtitle)
+                if (roomPasscode != null) {
+                    if (isNotEmpty()) append(". ")
+                    append("Code ")
+                    append(roomPasscode)
                 }
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Room Title
             Text(
-                text = title,
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                color = creamText,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // ROOM CODE caption
-            Text(
-                text = "ROOM CODE",
+                text = line,
                 fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.5.sp,
-                color = goldAccent,
-                letterSpacing = 1.4.sp
+                fontSize = 14.sp,
+                color = creamText.copy(alpha = 0.82f),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .clickable(enabled = roomPasscode != null, onClickLabel = "Copy code") { onCopyCode() }
+                    .testTag("room_code_line")
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            // Code & Action icons row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            if (isHost && onOpenAdminPowers != null) {
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    text = roomPasscode.orEmpty(),
+                    text = roleBadgeText.lowercase().replaceFirstChar { it.uppercase() },
                     fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = creamText,
-                    letterSpacing = 1.sp,
-                    modifier = Modifier.weight(1f)
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    color = Color(0xFF1F3D36),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(creamText)
+                        .clickable(onClickLabel = "Open admin powers") { onOpenAdminPowers() }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .testTag("admin_powers_button")
                 )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // QR Code icon button
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, Color(0x44F1EBDD), CircleShape)
-                            .clickable { onShowQrCode() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCode2,
-                            contentDescription = "Show QR Code",
-                            tint = creamText,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-
-                    // Bell / Reminder icon button
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, Color(0x44F1EBDD), CircleShape)
-                            .clickable { onOpenDueReminder() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = "Due reminder",
-                            tint = creamText,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    // Copy Code icon button
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, Color(0x44F1EBDD), CircleShape)
-                            .clickable { onCopyCode() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Copy code",
-                            tint = creamText,
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                }
             }
         }
     }
