@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -346,7 +347,7 @@ fun ArchFillIcon(fraction: Float, modifier: Modifier = Modifier) {
         }
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0f) {
-            androidx.compose.ui.graphics.drawscope.clipPath(arch) {
+            clipPath(arch) {
                 val fillTop = bottom - (bottom - top) * f.coerceAtLeast(0.12f)
                 drawRect(colors.pineStrokes, Offset(left, fillTop), Size(aw, bottom - fillTop))
             }
