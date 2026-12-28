@@ -131,19 +131,19 @@ class TranslationsTest {
         vm.selectSurah(1)
         composeRule.setContent { QuranBaantoTheme(darkTheme = false) { QuranReaderScreen(quranViewModel = vm, onBack = {}) } }
         composeRule.waitForIdle()
-        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
 
         composeRule.onNodeWithTag("meaning_switch_on").performClick()
         composeRule.mainClock.advanceTimeBy(1500)
         composeRule.waitForIdle()
         assertTrue(Translations.showMeaning.value)
-        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithTag("reader_translation_language").assertIsDisplayed()
 
         composeRule.onNodeWithTag("meaning_switch_off").performClick()
         composeRule.mainClock.advanceTimeBy(1500)
         composeRule.waitForIdle()
-        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning").fetchSemanticsNodes().isEmpty())
+        assertTrue(composeRule.onAllNodesWithTag("ayah_meaning", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
     }
 
     @Test
