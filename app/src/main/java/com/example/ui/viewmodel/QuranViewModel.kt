@@ -239,6 +239,15 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         removeBookmark(bookmark.mode, bookmark.id, bookmark.surahNumber, bookmark.ayahNumber)
     }
 
+    /** Puts a removed bookmark back exactly as it was (Undo), in the same place in the list. */
+    fun restoreBookmark(bookmark: LastReadBookmark) {
+        bookmarkManager.addOrUpdateBookmark(bookmark)
+        _allBookmarks.value = bookmarkManager.getAllBookmarks()
+        viewModelScope.launch {
+            preferencesDataStore.addOrUpdateBookmark(bookmark)
+        }
+    }
+
     fun isAyahBookmarked(mode: ReadMode, id: Int, surahNumber: Int, ayahNumber: Int): Boolean {
         return _allBookmarks.value.any { b ->
             if (mode == ReadMode.SURAH) {

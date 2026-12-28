@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,6 +84,9 @@ import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.QuranBaantoDesignSystem
 import com.example.ui.viewmodel.DistributionViewModel
+import com.example.ui.components.showUndo
+import com.example.ui.components.growFrom
+import kotlinx.coroutines.launch
 import com.example.util.KhatmNotificationHelper
 import java.util.Calendar
 
@@ -105,6 +109,9 @@ private enum class OneTimeParaFilter {
  * - Delete Room: Flow connects to DeleteRoomScreen with confirmation text requirement
  * - ZERO mock placeholder names: real database records and empty states only
  */
+/** Shows a short note at the bottom of a room, with Undo when given (4.2). */
+internal val LocalRoomNote = androidx.compose.runtime.staticCompositionLocalOf<(String, (() -> Unit)?) -> Unit> { { _, _ -> } }
+
 @Composable
 fun DistributionDetailScreen(
     distributionId: Long,
@@ -119,6 +126,12 @@ fun DistributionDetailScreen(
 
     val activeState by distributionViewModel.activeDistributionState.collectAsState()
     val savedProfileName by distributionViewModel.userProfileName.collectAsState()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val noteScope = androidx.compose.runtime.rememberCoroutineScope()
+    val note: (String, (() -> Unit)?) -> Unit = remember {
+        { message, undo -> noteScope.launch { snackbar.showUndo(message, undo) } }
+    }
+    val growOrigin = remember { com.example.ui.components.RoomOpenOrigin.take(distributionId) }
 
     var showShareDialog by remember { mutableStateOf(false) }
     var showQrCodeDialog by remember { mutableStateOf(false) }
@@ -157,24 +170,10 @@ fun DistributionDetailScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(colors.background),
-            contentAlignment = Alignment.Center
+                .background(colors.background)
+                .windowInsetsPadding(WindowInsets.statusBars)
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ArchWindowVector(
-                    modifier = Modifier.size(48.dp),
-                    outlineColor = colors.gold
-                )
-                Text(
-                    text = "Loading room schedule...",
-                    fontFamily = InterFontFamily,
-                    fontSize = 14.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
+            com.example.ui.components.RoomLoadingPlaceholder(Modifier.padding(top = 56.dp), pulse = false)
         }
         return
     }
@@ -199,6 +198,12 @@ fun DistributionDetailScreen(
         onBack()
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalRoomNote provides note) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .then(Modifier.growFrom(growOrigin))
+    ) {
     AnimatedContent(
         targetState = detailSubView,
         transitionSpec = {
@@ -206,7 +211,7 @@ fun DistributionDetailScreen(
                 fadeOut(tween(140, easing = FastOutSlowInEasing))
         },
         label = "distribution_detail_subview",
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) { subView ->
@@ -268,13 +273,13 @@ fun DistributionDetailScreen(
                             onCopyCode = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("Room Code", dist.roomPasscode.orEmpty()))
-                                Toast.makeText(context, "Room Code copied", Toast.LENGTH_SHORT).show()
+                                note("Room code copied", null)
                             },
                             onShareRoom = { showShareDialog = true },
                             onCopyShareText = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("Quran Baanto", activeState.shareText))
-                                Toast.makeText(context, "Copied schedule to clipboard", Toast.LENGTH_SHORT).show()
+                                note("Schedule copied", null)
                             },
                             onOpenAdminPowers = {
                                 if (canOpenAdminPowers) {
@@ -312,7 +317,7 @@ fun DistributionDetailScreen(
                             onCopyText = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("Quran Baanto", activeState.shareText))
-                                Toast.makeText(context, "Copied schedule to clipboard", Toast.LENGTH_SHORT).show()
+                                note("Schedule copied", null)
                             },
                             onOpenParaReader = onOpenParaReader
                         )
@@ -320,6 +325,16 @@ fun DistributionDetailScreen(
                 }
             }
         }
+    }
+
+    com.example.ui.components.CalmSnackbarHost(
+        snackbar,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(bottom = 8.dp)
+    )
+    }
     }
 
     // Dialog: One-Time Para Claim
@@ -407,13 +422,13 @@ fun DistributionDetailScreen(
             onSelectPreset = { preset ->
                 val label = distributionViewModel.scheduleOnlineReminderForActiveRoom(preset)
                 activeDueScheduleLabel = label
-                Toast.makeText(context, "Reminder set for $label", Toast.LENGTH_SHORT).show()
+                note("Reminder set for $label", null)
                 showDueReminderDialog = false
             },
             onCancelScheduled = {
                 distributionViewModel.cancelDueReminderForActiveRoom()
                 activeDueScheduleLabel = null
-                Toast.makeText(context, "Reminder cancelled", Toast.LENGTH_SHORT).show()
+                note("Reminder cancelled", null)
                 showDueReminderDialog = false
             },
             onDismiss = { showDueReminderDialog = false }
@@ -449,6 +464,7 @@ fun DistributionDetailScreen(
 // ONLINE ROOM VIEW
 // ─────────────────────────────────────────────────────────────────────────────
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun OnlineRoomView(
     dist: DistributionEntity,
@@ -471,6 +487,22 @@ private fun OnlineRoomView(
     onOpenParaReader: (Int) -> Unit
 ) {
     var showHelp by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    remember { com.example.util.NetworkStatus.start(context) }
+    val online by com.example.util.NetworkStatus.online.collectAsState()
+    val refreshing by distributionViewModel.isRefreshingRoom.collectAsState()
+    val synced by distributionViewModel.syncedRoomIds.collectAsState()
+    val cloud by distributionViewModel.firebaseConnectionStatus.collectAsState()
+    // Placeholders only while a just-opened room with nothing saved yet waits for its first read.
+    var waitedLong by remember(dist.id) { mutableStateOf(false) }
+    LaunchedEffect(dist.id) { kotlinx.coroutines.delay(6_000); waitedLong = true }
+    val showPlaceholder = activeState.participants.isEmpty() && dist.id !in synced && online &&
+        cloud == com.example.data.firebase.FirebaseConnectionStatus.READY && !waitedLong
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        isRefreshing = refreshing,
+        onRefresh = { distributionViewModel.refreshActiveRoom() },
+        modifier = Modifier.fillMaxSize().testTag("room_pull_to_refresh")
+    ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 64.dp)
@@ -497,6 +529,20 @@ private fun OnlineRoomView(
             )
             if (showHelp) RoomHelpDialog(dist = dist, onDismiss = { showHelp = false })
         }
+
+        item(key = "offline_note") {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !online,
+                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
+            ) {
+                com.example.ui.components.OfflineNote(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+            }
+        }
+
+        if (showPlaceholder) {
+            item(key = "room_placeholder") { com.example.ui.components.RoomLoadingPlaceholder() }
+        } else
 
         // Room Content by Type
         when (dist.type) {
@@ -548,6 +594,7 @@ private fun OnlineRoomView(
             }
         }
     }
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -567,6 +614,7 @@ private fun OnlineOneTimeContent(
     onOpenDueReminder: () -> Unit,
     onOpenParaReader: (Int) -> Unit
 ) {
+    val note = LocalRoomNote.current
     val colors = QuranBaantoDesignSystem.colors
 
     val claimsByPara = remember(participants) {
@@ -618,7 +666,12 @@ private fun OnlineOneTimeContent(
                         forName = if (slot.isGuestEntry) slot.name else null,
                         done = slot.isCompleted,
                         onOpen = { onOpenParaReader(para) },
-                        onToggle = { distributionViewModel.toggleParticipantCompletion(dist.id, slot.id) }
+                        onToggle = {
+                            val wasRead = slot.isCompleted
+                            val toggle = { distributionViewModel.toggleParticipantCompletion(dist.id, slot.id) }
+                            toggle()
+                            note(if (wasRead) "Para $para marked not read" else "Para $para marked read", toggle)
+                        }
                     )
                 }
             }
@@ -695,10 +748,15 @@ private fun OnlineOneTimeContent(
                                     if (claim == null) {
                                         onClaimPara(para)
                                     } else if (canTickPara) {
-                                        distributionViewModel.toggleParticipantCompletion(
-                                            distributionId = dist.id,
-                                            participantId = claim.id
-                                        )
+                                        val wasRead = claim.isCompleted
+                                        val toggle = {
+                                            distributionViewModel.toggleParticipantCompletion(
+                                                distributionId = dist.id,
+                                                participantId = claim.id
+                                            )
+                                        }
+                                        toggle()
+                                        note(if (wasRead) "Para $para marked not read" else "Para $para marked read", toggle)
                                     }
                                 }
                             )
@@ -814,6 +872,7 @@ private fun OnlineMonthlyContent(
     onOpenDueReminder: () -> Unit,
     onOpenParaReader: (Int) -> Unit
 ) {
+    val note = LocalRoomNote.current
     val colors = QuranBaantoDesignSystem.colors
 
     val dateInfo = activeState.dateInfo
@@ -1067,12 +1126,16 @@ private fun OnlineMonthlyContent(
                             onOpen = { onOpenParaReader(para) },
                             onToggle = {
                                 if (slot != null) {
-                                    distributionViewModel.toggleMonthlyParaCompletion(
-                                        distributionId = dist.id,
-                                        participantId = slot.id,
-                                        para = para,
-                                        monthParas = assignment.assignedParas
-                                    )
+                                    val toggle = {
+                                        distributionViewModel.toggleMonthlyParaCompletion(
+                                            distributionId = dist.id,
+                                            participantId = slot.id,
+                                            para = para,
+                                            monthParas = assignment.assignedParas
+                                        )
+                                    }
+                                    toggle()
+                                    note(if (read) "Para $para marked not read" else "Para $para marked read", toggle)
                                 }
                             }
                         )
@@ -1370,6 +1433,7 @@ private fun OnlineAmalContent(
     onCopyShareText: () -> Unit,
     onOpenDueReminder: () -> Unit
 ) {
+    val note = LocalRoomNote.current
     val colors = QuranBaantoDesignSystem.colors
 
     val totalTarget = dist.totalTarget
@@ -1596,10 +1660,15 @@ private fun OnlineAmalContent(
                                         .clip(CircleShape)
                                         .border(1.2.dp, colors.gold, CircleShape)
                                         .clickable {
-                                            distributionViewModel.toggleParticipantCompletion(
-                                                distributionId = dist.id,
-                                                participantId = member.id
-                                            )
+                                            val wasDone = member.isCompleted
+                                            val toggle = {
+                                                distributionViewModel.toggleParticipantCompletion(
+                                                    distributionId = dist.id,
+                                                    participantId = member.id
+                                                )
+                                            }
+                                            toggle()
+                                            note(if (wasDone) "Marked not complete" else "Marked complete", toggle)
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {

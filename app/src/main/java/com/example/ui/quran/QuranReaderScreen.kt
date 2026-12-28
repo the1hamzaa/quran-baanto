@@ -116,6 +116,8 @@ import com.example.ui.components.PrimarySanctuaryButton
 import com.example.ui.components.SecondaryEditorialButton
 import com.example.ui.components.parseAyah
 import com.example.ui.viewmodel.QuranViewModel
+import com.example.ui.components.showUndo
+import androidx.compose.ui.platform.testTag
 import com.example.ui.viewmodel.ReadingTheme
 import kotlinx.coroutines.launch
 
@@ -182,6 +184,43 @@ fun QuranReaderScreen(
 
     var showControls by remember { mutableStateOf(true) }
     var showJumpDialog by remember { mutableStateOf(false) }
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    fun note(message: String, onUndo: (() -> Unit)? = null) {
+        coroutineScope.launch { snackbar.showUndo(message, onUndo) }
+    }
+
+    // Translation (4.2): "Arabic | With meaning", one language at a time.
+    remember { com.example.data.quran.Translations.init(context) }
+    val showMeaning by com.example.data.quran.Translations.showMeaning.collectAsState()
+    val translationKey by com.example.data.quran.Translations.activeKey.collectAsState()
+    val translationStates by com.example.data.quran.Translations.states.collectAsState()
+    val translationLang = com.example.data.quran.Translations.language(translationKey)
+    val loadedTranslation by androidx.compose.runtime.produceState<List<List<com.example.data.quran.AyahTranslation>>?>(null, translationKey) {
+        value = translationKey?.let { com.example.data.quran.Translations.load(context, it) }
+    }
+    val meaningOn = showMeaning && loadedTranslation != null
+    var showTranslationSheet by remember { mutableStateOf(false) }
+    // Where the list was when the switch flipped: meanings unfold from there downwards, one by one.
+    var unfoldAnchor by remember { mutableIntStateOf(0) }
+    val motionOn = com.example.ui.components.rememberMotionEnabled()
+    fun setMeaning(on: Boolean) {
+        unfoldAnchor = listState.firstVisibleItemIndex
+        if (on && translationKey == null) {
+            showTranslationSheet = true
+        } else {
+            com.example.data.quran.Translations.setShowMeaning(context, on)
+        }
+    }
+    if (showTranslationSheet) {
+        TranslationPickerSheet(
+            onDismiss = { showTranslationSheet = false },
+            onReady = {
+                showTranslationSheet = false
+                unfoldAnchor = listState.firstVisibleItemIndex
+                com.example.data.quran.Translations.setShowMeaning(context, true)
+            }
+        )
+    }
 
     // Screen Awake handler
     DisposableEffect(keepScreenOn) {
@@ -387,78 +426,82 @@ fun QuranReaderScreen(
     val onToggleControls = remember { { showControls = !showControls } }
     var transportBookmarkIndex by remember(currentChapterBookmarks.size) { mutableIntStateOf(-1) }
 
-    // Quick-Jump to Ayah Dialog
+    // Go to an ayah
     if (showJumpDialog) {
         var jumpInput by remember { mutableStateOf("") }
+        val calm = com.example.ui.theme.QuranBaantoDesignSystem.colors
+        fun jump() {
+            val targetNum = jumpInput.toIntOrNull() ?: return
+            val idx = flattenedItems.indexOfFirst {
+                it is FlattenedReaderItem.VerseItem && it.ayahNumber == targetNum
+            }
+            if (idx >= 0) {
+                coroutineScope.launch { listState.animateScrollToItem(idx) }
+                showJumpDialog = false
+            } else {
+                note("There's no ayah $targetNum here")
+            }
+        }
         Dialog(onDismissRequest = { showJumpDialog = false }) {
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f)),
-                tonalElevation = 8.dp
+                shape = RoundedCornerShape(28.dp),
+                color = calm.background,
+                tonalElevation = 0.dp,
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp)
+                        .padding(horizontal = 24.dp, vertical = 24.dp)
                 ) {
                     Text(
-                        text = "QUICK JUMP TO VERSE",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
-                            fontSize = 10.sp
-                        ),
-                        color = MaterialTheme.colorScheme.secondary
+                        text = "Go to ayah",
+                        fontFamily = com.example.ui.theme.FrauncesFontFamily,
+                        fontSize = 26.sp,
+                        color = calm.text
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Jump to Ayah Number",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = if (isParaMode) "Type an ayah number in this para." else "Type an ayah number in this surah.",
+                        fontFamily = com.example.ui.theme.InterFontFamily,
+                        fontSize = 14.sp,
+                        color = calm.mutedText
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = jumpInput,
-                        onValueChange = { jumpInput = it.filter { ch -> ch.isDigit() } },
-                        placeholder = { Text("Enter Ayah number (e.g. 1, 255)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-keyboardActions = com.example.ui.components.closeKeyboardActions()
-)
-
                     Spacer(modifier = Modifier.height(16.dp))
-
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = jumpInput,
+                        onValueChange = { jumpInput = it.filter { ch -> ch.isDigit() }.take(3) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Go),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { jump() }),
+                        singleLine = true,
+                        textStyle = TextStyle(fontFamily = com.example.ui.theme.InterFontFamily, fontSize = 18.sp, color = calm.text),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(calm.pineStrokes),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, calm.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .padding(horizontal = 16.dp, vertical = 15.dp),
+                        decorationBox = { inner ->
+                            if (jumpInput.isEmpty()) {
+                                Text("For example 255", fontFamily = com.example.ui.theme.InterFontFamily, fontSize = 18.sp, color = calm.mutedText)
+                            }
+                            inner()
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        SecondaryEditorialButton(
+                        com.example.ui.components.CalmOutlineButton(
                             text = "Cancel",
                             onClick = { showJumpDialog = false },
                             modifier = Modifier.weight(1f)
                         )
-                        PrimarySanctuaryButton(
-                            text = "Jump",
-                            onClick = {
-                                val targetNum = jumpInput.toIntOrNull()
-                                if (targetNum != null) {
-                                    val idx = flattenedItems.indexOfFirst {
-                                        it is FlattenedReaderItem.VerseItem && it.ayahNumber == targetNum
-                                    }
-                                    if (idx >= 0) {
-                                        coroutineScope.launch {
-                                            listState.scrollToItem(idx)
-                                        }
-                                        showJumpDialog = false
-                                    } else {
-                                        Toast.makeText(context, "Ayah $targetNum not found in this view", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            },
+                        com.example.ui.components.CalmPrimaryButton(
+                            text = "Go",
+                            onClick = { jump() },
+                            enabled = jumpInput.isNotEmpty(),
+                            height = 50.dp,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -576,11 +619,7 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         if (currentChapterBookmarks.isEmpty()) {
-                                            Toast.makeText(
-                                                context,
-                                                "No bookmarks in this ${if (isParaMode) "Para" else "Surah"} yet.\nTap the bookmark icon on any Ayah to save one.",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                            note("Nothing saved in this ${if (isParaMode) "para" else "surah"} yet. Tap the bookmark beside an ayah to save it.")
                                         } else {
                                             val nextIndex = (transportBookmarkIndex + 1) % currentChapterBookmarks.size
                                             transportBookmarkIndex = nextIndex
@@ -594,12 +633,10 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                                                     listState.animateScrollToItem(targetIdx)
                                                 }
                                             }
-                                            val msg = if (currentChapterBookmarks.size == 1) {
-                                                "Transported to Ayah ${bm.ayahNumber}"
-                                            } else {
-                                                "Transported to Bookmark ${nextIndex + 1} of ${currentChapterBookmarks.size} (Ayah ${bm.ayahNumber})"
-                                            }
-                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                            note(
+                                                if (currentChapterBookmarks.size == 1) "Saved ayah ${bm.ayahNumber}"
+                                                else "Saved ayah ${nextIndex + 1} of ${currentChapterBookmarks.size}: ayah ${bm.ayahNumber}"
+                                            )
                                         }
                                     },
                                     modifier = Modifier.size(40.dp)
@@ -646,6 +683,49 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                                         contentDescription = if (keepScreenOn) "Screen stay awake: ON" else "Screen stay awake: OFF",
                                         tint = if (keepScreenOn) markerColor else textColor.copy(alpha = 0.55f)
                                     )
+                                }
+                            }
+                        }
+                        // Arabic | With meaning
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 12.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MeaningSwitch(
+                                withMeaning = meaningOn,
+                                onChange = { setMeaning(it) },
+                                track = markerColor.copy(alpha = 0.10f),
+                                thumb = markerColor,
+                                onThumb = backgroundColor,
+                                offThumb = textColor.copy(alpha = 0.72f),
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (meaningOn && translationLang != null) {
+                                Spacer(Modifier.width(8.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable(role = Role.Button, onClickLabel = "Change translation") { showTranslationSheet = true }
+                                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                                        .testTag("reader_translation_language")
+                                ) {
+                                    Text(
+                                        translationLang.language,
+                                        fontFamily = com.example.ui.theme.InterFontFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        color = textColor.copy(alpha = 0.8f),
+                                        maxLines = 1
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
+                                        val w = size.width
+                                        drawLine(textColor.copy(alpha = 0.7f), Offset(w * 0.1f, w * 0.35f), Offset(w * 0.5f, w * 0.72f), 1.6.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                                        drawLine(textColor.copy(alpha = 0.7f), Offset(w * 0.5f, w * 0.72f), Offset(w * 0.9f, w * 0.35f), 1.6.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                                    }
                                 }
                             }
                         }
@@ -878,8 +958,8 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(
-                        top = 96.dp,
-                        bottom = 120.dp,
+                        top = 150.dp,
+                        bottom = 140.dp,
                         start = 16.dp,
                         end = 16.dp
                     ),
@@ -890,7 +970,7 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                         items = flattenedItems,
                         key = { _, item -> item.itemKey },
                         contentType = { _, item -> item.contentType }
-                    ) { _, item ->
+                    ) { index, item ->
                         when (item) {
                             is FlattenedReaderItem.HeaderItem -> {
                                 ChapterHeaderBanner(
@@ -918,21 +998,14 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                                     textColor = textColor,
                                     markerColor = markerColor,
                                     isBookmarked = isBookmarked,
+                                    translation = if (translationLang != null) com.example.data.quran.Translations.ayah(loadedTranslation, item.surahNumber, item.ayahNumber) else null,
+                                    translationRtl = translationLang?.rtl == true,
+                                    translationLatin = translationLang != null && !translationLang.rtl && translationLang.isoCode != "hi",
+                                    meaningVisible = meaningOn,
+                                    unfoldDelayMs = if (motionOn) ((index - unfoldAnchor).coerceIn(0, 8) * 45) else 0,
                                     onToggleBookmark = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        if (isBookmarked) {
-                                            quranViewModel.removeBookmark(
-                                                mode = activeMode,
-                                                id = activeChapterId,
-                                                surahNumber = item.surahNumber,
-                                                ayahNumber = item.ayahNumber
-                                            )
-                                            Toast.makeText(
-                                                context,
-                                                "Bookmark removed for Ayah ${item.ayahNumber}",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        } else {
+                                        val save = {
                                             quranViewModel.bookmarkAyah(
                                                 mode = activeMode,
                                                 id = activeChapterId,
@@ -942,11 +1015,21 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                                                 ayahNumber = item.ayahNumber,
                                                 ayahText = item.arabicText
                                             )
-                                            Toast.makeText(
-                                                context,
-                                                "Ayah ${item.ayahNumber} Bookmarked",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                        }
+                                        val unsave = {
+                                            quranViewModel.removeBookmark(
+                                                mode = activeMode,
+                                                id = activeChapterId,
+                                                surahNumber = item.surahNumber,
+                                                ayahNumber = item.ayahNumber
+                                            )
+                                        }
+                                        if (isBookmarked) {
+                                            unsave()
+                                            note("Removed from Saved", onUndo = { save() })
+                                        } else {
+                                            save()
+                                            note("Ayah ${item.ayahNumber} saved", onUndo = { unsave() })
                                         }
                                     },
                                     onToggleControls = onToggleControls
@@ -954,8 +1037,33 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                             }
                         }
                     }
+                    if (meaningOn && translationLang != null) {
+                        item(key = "translation_credit", contentType = "credit") {
+                            val version = (translationStates[translationLang.key] as? com.example.data.quran.TranslationState.Ready)?.version.orEmpty()
+                            Text(
+                                text = "Translation of the meanings: ${translationLang.translator} (${translationLang.language})" +
+                                    "\nFrom QuranEnc.com" + if (version.isNotBlank()) ", version $version" else "",
+                                fontFamily = com.example.ui.theme.InterFontFamily,
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                color = textColor.copy(alpha = 0.55f),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 18.dp, bottom = 8.dp)
+                                    .testTag("translation_credit")
+                            )
+                        }
+                    }
                 }
             }
+            com.example.ui.components.CalmSnackbarHost(
+                snackbar,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = if (showControls) 108.dp else 12.dp)
+            )
         }
     }
 }
@@ -977,7 +1085,12 @@ private fun AyahReaderItem(
     isBookmarked: Boolean,
     onToggleBookmark: () -> Unit,
     onToggleControls: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    translation: com.example.data.quran.AyahTranslation? = null,
+    translationRtl: Boolean = false,
+    translationLatin: Boolean = true,
+    meaningVisible: Boolean = false,
+    unfoldDelayMs: Int = 0
 ) {
     // Indo-Pak marks stack high above and below the line, so it gets a little more room.
     val lineHeightVal = if (fontStyle == ArabicFontStyle.INDO_PAK) (fontSizeSp * 2.2).sp else (fontSizeSp * 1.9).sp
@@ -1079,7 +1192,8 @@ private fun AyahReaderItem(
             }
         }
 
-        // Right Quranic Verse Text Column
+        // Right: the ayah, and its meaning underneath when "With meaning" is on
+        Column(modifier = Modifier.weight(1f)) {
         Text(
             text = annotatedText,
             inlineContent = inlineContentMap,
@@ -1093,8 +1207,104 @@ private fun AyahReaderItem(
                 textDirection = TextDirection.Rtl
             ),
             color = textColor,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.fillMaxWidth()
         )
+        AnimatedVisibility(
+            visible = meaningVisible && translation != null,
+            enter = if (unfoldDelayMs < 0) androidx.compose.animation.EnterTransition.None else
+                androidx.compose.animation.expandVertically(
+                    animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.92f, stiffness = 320f),
+                    expandFrom = Alignment.Top
+                ) + fadeIn(androidx.compose.animation.core.tween(360, delayMillis = unfoldDelayMs + 60)) +
+                    slideInVertically(androidx.compose.animation.core.tween(380, delayMillis = unfoldDelayMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { -it / 5 },
+            exit = fadeOut(androidx.compose.animation.core.tween(140)) +
+                androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(260, delayMillis = 60), shrinkTowards = Alignment.Top)
+        ) {
+            if (translation != null) {
+                AyahMeaning(
+                    translation = translation,
+                    rtl = translationRtl,
+                    latin = translationLatin,
+                    fontSizeSp = fontSizeSp,
+                    textColor = textColor,
+                    markerColor = markerColor
+                )
+            }
+        }
+        }
+    }
+}
+
+/** The meaning of one ayah, under the Arabic. QuranEnc's notes open on tap. */
+@Composable
+private fun AyahMeaning(
+    translation: com.example.data.quran.AyahTranslation,
+    rtl: Boolean,
+    latin: Boolean,
+    fontSizeSp: Int,
+    textColor: Color,
+    markerColor: Color
+) {
+    var notesOpen by remember { mutableStateOf(false) }
+    val size = (fontSizeSp * 0.68f).coerceIn(15f, 26f)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .testTag("ayah_meaning")
+    ) {
+        Box(
+            Modifier
+                .align(if (rtl) Alignment.End else Alignment.Start)
+                .width(28.dp)
+                .height(1.5.dp)
+                .background(markerColor.copy(alpha = 0.45f))
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = translation.text,
+            style = TextStyle(
+                fontFamily = if (latin) com.example.ui.theme.InterFontFamily else FontFamily.Default,
+                fontSize = size.sp,
+                lineHeight = (size * if (rtl) 1.9f else 1.55f).sp,
+                textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr,
+                textAlign = TextAlign.Start
+            ),
+            color = textColor.copy(alpha = 0.82f),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (translation.footnotes.isNotBlank()) {
+            Text(
+                text = if (notesOpen) "Hide notes" else "Notes",
+                fontFamily = com.example.ui.theme.InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp,
+                color = markerColor,
+                modifier = Modifier
+                    .align(if (rtl) Alignment.End else Alignment.Start)
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .clickable(role = Role.Button) { notesOpen = !notesOpen }
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+            )
+            AnimatedVisibility(
+                visible = notesOpen,
+                enter = androidx.compose.animation.expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+            ) {
+                Text(
+                    text = translation.footnotes,
+                    style = TextStyle(
+                        fontFamily = if (latin) com.example.ui.theme.InterFontFamily else FontFamily.Default,
+                        fontSize = (size - 2f).sp,
+                        lineHeight = ((size - 2f) * if (rtl) 1.85f else 1.5f).sp,
+                        textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr
+                    ),
+                    color = textColor.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                )
+            }
+        }
     }
 }
 

@@ -501,6 +501,34 @@ fun SettingsSheet(
                 }
 
                 // ----------------------------------------------------
+                // 3b. Quran translation (4.2)
+                // ----------------------------------------------------
+                LaunchedEffect(Unit) { com.example.data.quran.Translations.checkForUpdates(context) }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_translation_section"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.components.CalmSectionTitle("Quran translation")
+                    Text(
+                        text = "The meaning shown under each ayah when the reader is on With meaning. One language at a time; each works offline once downloaded.",
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        color = colors.mutedText
+                    )
+                    com.example.ui.quran.TranslationLanguageList(allowRemove = true)
+                    Text(
+                        text = "Translations of the meanings from QuranEnc.com, shown unchanged with their translator and version.",
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = colors.mutedText
+                    )
+                }
+
+                // ----------------------------------------------------
                 // 4. Privacy & Data Safety
                 // ----------------------------------------------------
                 Column(

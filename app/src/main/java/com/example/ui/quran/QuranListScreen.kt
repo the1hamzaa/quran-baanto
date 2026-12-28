@@ -60,6 +60,9 @@ import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.QuranBaantoDesignSystem
 import com.example.ui.viewmodel.QuranViewModel
+import com.example.ui.components.showUndo
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Bookmark
 
 /**
  * QURAN LIST SCREEN (Organic Modernism Design)
@@ -77,10 +80,20 @@ fun QuranListScreen(
     quranViewModel: QuranViewModel,
     onOpenParaReader: (Int) -> Unit,
     onOpenSurahReader: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenBookmark: (com.example.data.quran.LastReadBookmark) -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Surah, 1 = Juz
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) } // 0 = Surah, 1 = Juz, 2 = Saved
+    val allBookmarks by quranViewModel.allBookmarks.collectAsState()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    remember { com.example.data.quran.Translations.init(context) }
+    val translationKey by com.example.data.quran.Translations.activeKey.collectAsState()
+    val loadedTranslation by androidx.compose.runtime.produceState<List<List<com.example.data.quran.AyahTranslation>>?>(null, translationKey) {
+        value = translationKey?.let { com.example.data.quran.Translations.load(context, it) }
+    }
     var searchQuery by remember { mutableStateOf("") }
 
     val allSurahs = quranViewModel.surahList
@@ -149,10 +162,10 @@ fun QuranListScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 com.example.ui.components.CalmTabs(
-                    tabs = listOf("Surah", "Juz"),
+                    tabs = listOf("Surah", "Juz", "Saved"),
                     selected = selectedTab,
                     onSelect = { selectedTab = it },
-                    testTags = listOf("quran_tab_surah", "quran_tab_juz")
+                    testTags = listOf("quran_tab_surah", "quran_tab_juz", "quran_tab_saved")
                 )
             }
 
@@ -175,7 +188,11 @@ fun QuranListScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = if (selectedTab == 0) "Search surah, juz or ayah" else "Search juz, surah or meaning",
+                            text = when (selectedTab) {
+                                0 -> "Search surah, juz or ayah"
+                                1 -> "Search juz, surah or meaning"
+                                else -> "Search saved ayahs"
+                            },
                             fontFamily = InterFontFamily,
                             fontSize = 15.sp,
                             color = colors.mutedText,
@@ -203,7 +220,7 @@ fun QuranListScreen(
 
             // Continue where you stopped
             val bm = lastReadBookmark
-            if (bm != null && searchQuery.isBlank()) {
+            if (bm != null && searchQuery.isBlank() && selectedTab != 2) {
                 val surahName = allSurahs.firstOrNull { it.number == bm.surahNumber }?.transliteration ?: "Surah ${bm.surahNumber}"
                 val page = QuranPageMapper.getPageForAyah(bm.surahNumber, bm.ayahNumber, bm.id)
                 Row(
@@ -245,7 +262,65 @@ fun QuranListScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if (selectedTab == 0) {
+                if (selectedTab == 2) {
+                    val saved = remember(allBookmarks, searchQuery) {
+                        val q = searchQuery.trim().lowercase()
+                        allBookmarks.sortedByDescending { it.timestamp }.filter { b ->
+                            if (q.isEmpty()) true else {
+                                val name = allSurahs.firstOrNull { it.number == b.surahNumber }?.transliteration.orEmpty().lowercase()
+                                name.contains(q) || "${b.surahNumber}:${b.ayahNumber}".startsWith(q) || b.surahNumber.toString() == q
+                            }
+                        }
+                    }
+                    if (saved.isEmpty()) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 28.dp, vertical = 36.dp)
+                                .testTag("saved_empty"),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                if (searchQuery.isBlank()) "Nothing saved yet" else "No saved ayah matches",
+                                fontFamily = FrauncesFontFamily,
+                                fontSize = 22.sp,
+                                color = colors.text
+                            )
+                            Text(
+                                if (searchQuery.isBlank()) "In the reader, tap the bookmark beside any ayah. It will wait for you here."
+                                else "Try a surah name, or a number like 2:255.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = colors.mutedText
+                            )
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize().testTag("saved_list")) {
+                            items(saved.size, key = { i -> saved[i].let { "${it.mode}_${it.id}_${it.surahNumber}_${it.ayahNumber}" } }) { i ->
+                                val b = saved[i]
+                                val surah = allSurahs.firstOrNull { it.number == b.surahNumber }
+                                SavedAyahRow(
+                                    bookmark = b,
+                                    surahName = surah?.transliteration ?: "Surah ${b.surahNumber}",
+                                    arabicName = surah?.arabicName.orEmpty(),
+                                    meaning = com.example.data.quran.Translations.ayah(loadedTranslation, b.surahNumber, b.ayahNumber)?.text,
+                                    onOpen = { onOpenBookmark(b) },
+                                    onRemove = {
+                                        quranViewModel.removeBookmark(b)
+                                        scope.launch {
+                                            snackbar.showUndo("Removed ${surah?.transliteration ?: "ayah"} ${b.surahNumber}:${b.ayahNumber}") {
+                                                quranViewModel.restoreBookmark(b)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                            item { Spacer(modifier = Modifier.height(16.dp)) }
+                        }
+                    }
+                } else if (selectedTab == 0) {
                     // Surah List
                     LazyColumn(
                         modifier = Modifier.fillMaxSize()
@@ -290,6 +365,124 @@ fun QuranListScreen(
                         }
                     }
                 }
+            }
+        }
+        com.example.ui.components.CalmSnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+        )
+    }
+}
+
+/**
+ * One saved ayah: where it is, and its meaning if a translation is downloaded. Tap to open
+ * it in the reader at that ayah; swipe it away or tap the bookmark to remove (with Undo).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SavedAyahRow(
+    bookmark: com.example.data.quran.LastReadBookmark,
+    surahName: String,
+    arabicName: String,
+    meaning: String?,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    val latestRemove = androidx.compose.runtime.rememberUpdatedState(onRemove)
+    val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+                latestRemove.value()
+                true
+            } else false
+        },
+        positionalThreshold = { it * 0.4f }
+    )
+    val page = QuranPageMapper.getPageForAyah(bookmark.surahNumber, bookmark.ayahNumber, bookmark.id)
+    androidx.compose.material3.SwipeToDismissBox(
+        state = dismiss,
+        modifier = modifier,
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.softNeutral)
+                    .padding(horizontal = 28.dp),
+                contentAlignment = if (dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                Text("Remove", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.mutedText)
+            }
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .drawBehind {
+                    drawLine(
+                        if (colors.isDark) Color(0xFF2A2F36) else Color(0xFFE9E1D1),
+                        Offset(28.dp.toPx(), size.height),
+                        Offset(size.width - 28.dp.toPx(), size.height),
+                        1.dp.toPx()
+                    )
+                }
+                .clickable(onClickLabel = "Open $surahName ${bookmark.surahNumber}:${bookmark.ayahNumber}") { onOpen() }
+                .padding(start = 28.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
+                .testTag("saved_row_${bookmark.surahNumber}_${bookmark.ayahNumber}"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        surahName,
+                        fontFamily = FrauncesFontFamily,
+                        fontSize = 20.sp,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Text(
+                        "  ${bookmark.surahNumber}:${bookmark.ayahNumber}",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = colors.pineText,
+                        modifier = Modifier.padding(bottom = 2.dp)
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    meaning?.takeIf { it.isNotBlank() } ?: "Juz ${QuranPageMapper.getJuzForPage(page)} · page $page",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = colors.mutedText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            if (arabicName.isNotBlank() && meaning.isNullOrBlank()) {
+                Text(arabicName, fontFamily = AmiriFontFamily, fontSize = 22.sp, color = colors.pineText, maxLines = 1)
+                Spacer(Modifier.width(4.dp))
+            }
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Remove from Saved") { onRemove() }
+                    .testTag("saved_remove_${bookmark.surahNumber}_${bookmark.ayahNumber}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Bookmark,
+                    contentDescription = "Remove from Saved",
+                    tint = colors.pineStrokes,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
