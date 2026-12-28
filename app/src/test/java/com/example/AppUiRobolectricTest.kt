@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.db.AppDatabase
 import com.example.data.db.DistributionEntity
@@ -79,7 +80,7 @@ class AppUiRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("0/10").assertIsDisplayed()
+        composeRule.onNodeWithText("0 of 10 pages").assertIsDisplayed()
         composeRule.onNodeWithTag("start_streak_cta").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Al-Mulk", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("14 days", substring = true).fetchSemanticsNodes().isEmpty())
@@ -208,12 +209,16 @@ class AppUiRobolectricTest {
         composeRule.onNodeWithTag("rising_create_button").assertIsDisplayed()
 
         // Admin Powers NEVER shown for Local room or non-admin joined Online room
-        composeRule.onNodeWithTag("admin_powers_button_$localId").assertDoesNotExist()
-        composeRule.onNodeWithTag("admin_powers_button_$joinedNonAdminOnlineId").assertDoesNotExist()
+        composeRule.onNodeWithTag("admin_powers_button_$localId", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("admin_powers_button_$joinedNonAdminOnlineId", useUnmergedTree = true).assertDoesNotExist()
 
         // Admin Powers SHOWN for hosted Online room and Co-Admin Online room
-        composeRule.onNodeWithTag("admin_powers_button_$hostedOnlineId").assertIsDisplayed()
-        composeRule.onNodeWithTag("admin_powers_button_$coAdminOnlineId").assertIsDisplayed()
+        // Rooms you host or co-admin carry a Host tag (it may sit below the fold on a small screen).
+        for (id in listOf(hostedOnlineId, coAdminOnlineId)) {
+            composeRule.onNode(androidx.compose.ui.test.hasScrollToNodeAction())
+                .performScrollToNode(androidx.compose.ui.test.hasTestTag("dist_row_$id"))
+            composeRule.onNodeWithTag("admin_powers_button_$id", useUnmergedTree = true).assertIsDisplayed()
+        }
     }
 
     @Test
@@ -240,7 +245,7 @@ class AppUiRobolectricTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             dismissedToHome &&
-                composeRule.onAllNodesWithText("No streak active").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Not tracking a streak yet").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("streak_page_begin_button").assertIsDisplayed()
 

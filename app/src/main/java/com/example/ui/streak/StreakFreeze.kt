@@ -65,6 +65,65 @@ private fun statusText(state: FreezeState): String = when (state) {
     is FreezeState.Earning -> "${state.adsWatched} of $FREEZE_ADS_NEEDED ads watched"
 }
 
+/** The streak freeze card on the Streak tab: what it does, where you are, and a button to earn one. */
+@Composable
+fun StreakFreezeCard(streak: StreakEntity?, onOpen: () -> Unit) {
+    val colors = QuranBaantoDesignSystem.colors
+    val state = freezeStateOf(streak)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+            .background(com.example.ui.components.calmCardColor())
+            .clickable(onClick = onOpen)
+            .padding(20.dp)
+            .testTag("streak_freeze_row"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            androidx.compose.foundation.Canvas(Modifier.size(34.dp)) { com.example.ui.components.CalmIcons.shield(this, colors.pineText) }
+            Column(Modifier.weight(1f)) {
+                Text("Streak freeze", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.text)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = when (state) {
+                        FreezeState.Ready -> "You have one. It covers one missed day."
+                        is FreezeState.Cooldown -> "Used recently. Back in ${state.daysLeft} ${if (state.daysLeft == 1L) "day" else "days"}."
+                        is FreezeState.Earning -> "Covers one missed day. You have none yet."
+                    },
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = colors.mutedText
+                )
+            }
+        }
+        if (state is FreezeState.Earning) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(FREEZE_ADS_NEEDED) { i ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(if (i < state.adsWatched) colors.pineStrokes else colors.softNeutral)
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${state.adsWatched} of $FREEZE_ADS_NEEDED short ads watched",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    color = colors.mutedText,
+                    modifier = Modifier.weight(1f)
+                )
+                com.example.ui.components.CalmSmallButton(text = "Watch an ad", onClick = onOpen)
+            }
+        }
+    }
+}
+
 /** One row on the streak page: the shield, its status and a link to get one. */
 @Composable
 fun StreakFreezeRow(

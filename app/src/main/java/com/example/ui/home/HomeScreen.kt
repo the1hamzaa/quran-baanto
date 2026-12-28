@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ fun HomeScreen(
     onOpenParaReader: (Int, Int?, Int?) -> Unit = { _, _, _ -> },
     onOpenSurahReader: (Int, Int?) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
+    onSeeAllRooms: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = QuranBaantoDesignSystem.colors
@@ -128,75 +130,36 @@ fun HomeScreen(
     val heroTitle = "Page $bookmarkPage"
     val heroSubtitle = if (hasBookmark) {
         val juz = com.example.data.quran.QuranPageMapper.getJuzForPage(bookmarkPage)
-        "${lastBookmark!!.title} · Juz $juz"
+        "${lastBookmark!!.title}, Juz $juz"
     } else {
-        "Al-Fatihah · Juz 1"
+        "Al-Fatihah, Juz 1"
     }
     val heroArabic = if (hasBookmark && lastBookmark!!.arabicTitle.isNotBlank()) {
         lastBookmark!!.arabicTitle
     } else {
         "الفَاتِحَة"
     }
-    val resumeActionText = if (hasBookmark) "Resume reading →" else "Start reading →"
+    val resumeActionText = if (hasBookmark) "Continue reading" else "Start reading"
 
     // 3. This Week: 7 Overlapping Bubbles with day-of-week letters
     // - Days prior to today: Wine if user read, Grey if missed
     // - Today: Gold outline (pine if read today)
     // - Future days: Faint soft neutral
     val weekBubbleStates = remember(streak, recentLogs, todayLog) {
-        val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-        val cal = Calendar.getInstance()
-        val dayOfWeekIndex = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Monday = 0 .. Sunday = 6
+        com.example.ui.components.weekDayItems(streak, recentLogs, todayLog)
+    }
 
-        val todayCalendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val mondayCal = Calendar.getInstance().apply {
-            timeInMillis = todayCalendar.timeInMillis
-            add(Calendar.DAY_OF_YEAR, -dayOfWeekIndex)
-        }
-
-        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-        val currentStreak = streak?.currentStreakDays ?: 0
-        val hasReadToday = (todayLog?.pagesReadCount ?: 0) > 0 || (todayLog?.hasMetGoal == true)
-
-        dayLetters.mapIndexed { index, letter ->
-            val bubbleCal = (mondayCal.clone() as Calendar).apply {
-                add(Calendar.DAY_OF_YEAR, index)
-            }
-            val dateKey = dateFormat.format(bubbleCal.time)
-
-            val status = when {
-                index < dayOfWeekIndex -> {
-                    val loggedOnDay = recentLogs.any { it.dateKey == dateKey && (it.pagesReadCount > 0 || it.hasMetGoal) }
-                    val daysAgo = dayOfWeekIndex - index
-                    val withinActiveStreak = currentStreak >= daysAgo
-                    if (loggedOnDay || withinActiveStreak) {
-                        DayBubbleStatus.PAST_READ
-                    } else {
-                        DayBubbleStatus.PAST_MISSED
-                    }
-                }
-                index == dayOfWeekIndex -> {
-                    if (hasReadToday) {
-                        DayBubbleStatus.TODAY_READ
-                    } else {
-                        DayBubbleStatus.TODAY
-                    }
-                }
-                else -> {
-                    DayBubbleStatus.FUTURE
-                }
-            }
-
-            DayBubbleItem(
-                dayLetter = letter,
-                status = status
-            )
+    val hasReadToday = pagesReadToday > 0 || todayLog?.hasMetGoal == true
+    val isOptedIn = streak?.isOptedIn == true
+    val streakDays = streak?.currentStreakDays ?: 0
+    val freezes = streak?.availableFreezeShields ?: 0
+    val todayLine = remember { com.example.util.HijriDateUtils.todayLine() }
+    val greetingName = if (firstName.isNotBlank()) "Assalamu alaikum,\n$firstName" else "Assalamu alaikum"
+    val openReading = {
+        if (hasBookmark) {
+            onOpenSurahReader(lastBookmark!!.surahNumber, lastBookmark!!.ayahNumber)
+        } else {
+            onOpenSurahReader(1, 1)
         }
     }
 
@@ -205,569 +168,357 @@ fun HomeScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Decorative background cropped bubbles at top right
-        TopRightBackgroundBubbles(isDark = colors.isDark)
-
-        Column(
-            modifier = Modifier.fillMaxSize()
+        // The two small brand circles in the top corner.
+        Canvas(
+            Modifier
+                .align(Alignment.TopEnd)
+                .size(width = 120.dp, height = 110.dp)
         ) {
-            // Upper Content Area. Scrolls when large text makes it taller than the space above
-            // the distributions card, so nothing gets hidden behind the card.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
-            ) {
-                // Top Header Row: "CONTINUE" and 44dp Settings Button
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(top = 16.dp, bottom = 8.dp)
-                        .padding(horizontal = 28.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = headerKicker,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        color = colors.mutedText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
-                    )
+            val w = size.width
+            drawCircle(
+                if (colors.isDark) Color(0xFF262B31) else Color(0xFFE9E1D1),
+                radius = 75.dp.toPx(),
+                center = Offset(w - 21.dp.toPx(), 9.dp.toPx())
+            )
+            drawCircle(
+                if (colors.isDark) Color(0xFF2F6B5A) else Color(0xFF1F3D36),
+                radius = 36.dp.toPx(),
+                center = Offset(w + 2.dp.toPx(), (-2).dp.toPx())
+            )
+        }
 
-                    RoundSettingsButton(
-                        onClick = onOpenSettings,
-                        isDark = colors.isDark
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenHeight = maxHeight
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .heightIn(min = screenHeight),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+          Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+            // Date, greeting and settings
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 28.dp, end = 24.dp, top = 28.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(todayLine, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        greetingName,
+                        fontFamily = FrauncesFontFamily,
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        color = colors.text,
+                        modifier = Modifier.testTag("home_greeting")
                     )
                 }
+                com.example.ui.components.CalmIconButton(
+                    description = "Settings",
+                    onClick = onOpenSettings,
+                    background = colors.background,
+                    modifier = Modifier.padding(top = 26.dp).testTag("home_settings_button"),
+                    draw = com.example.ui.components.CalmIcons.gear
+                )
+            }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Hero & Today's Progress Arch Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    // Left Hero Column
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        // Shrinks to fit, so "Page 604" is never cut off by the arch.
+            // Where you are
+            Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 30.dp)) {
+                Text(
+                    if (hasBookmark) "Continue from where you stopped" else "Start where the Qur'an begins",
+                    fontFamily = InterFontFamily,
+                    fontSize = 14.sp,
+                    color = colors.mutedText
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Box(Modifier.weight(1f)) {
                         FitOneLineText(
                             text = heroTitle,
                             style = androidx.compose.ui.text.TextStyle(
                                 fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                letterSpacing = (-0.5).sp,
                                 color = colors.text
                             ),
-                            maxSize = 56.sp,
-                            minSize = 30.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = heroSubtitle,
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 15.sp,
-                            color = colors.text,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Text(
-                            text = heroArabic,
-                            fontFamily = AmiriFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 42.sp,
-                            color = colors.pineText,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Text(
-                            text = resumeActionText,
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp,
-                            textDecoration = TextDecoration.Underline,
-                            color = colors.wineText,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    if (hasBookmark) {
-                                        onOpenSurahReader(lastBookmark!!.surahNumber, lastBookmark!!.ayahNumber)
-                                    } else {
-                                        onOpenSurahReader(1, 1)
-                                    }
-                                }
-                                .testTag("resume_reading_link")
+                            maxSize = 52.sp,
+                            minSize = 34.sp
                         )
                     }
-
-                    // Right: Arch window progress (dynamic: 0/10 when fresh)
-                    ArchProgress(
-                        pagesRead = pagesReadToday,
-                        pagesGoal = pagesGoal,
-                        progress = progress,
-                        width = 120.dp,
-                        height = 176.dp,
-                        modifier = Modifier.padding(start = 12.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // "THIS WEEK" Section
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp)
-                ) {
+                    Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "THIS WEEK",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.1.sp,
-                        color = colors.mutedText,
+                        heroArabic,
+                        fontFamily = AmiriFontFamily,
+                        fontSize = 30.sp,
+                        lineHeight = 40.sp,
+                        color = colors.pineText,
                         maxLines = 1
                     )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(heroSubtitle, fontFamily = InterFontFamily, fontSize = 15.sp, color = colors.text)
+                Spacer(Modifier.height(24.dp))
+                com.example.ui.components.CalmPrimaryButton(
+                    text = resumeActionText,
+                    onClick = openReading,
+                    modifier = Modifier.testTag("resume_reading_link")
+                )
+            }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    BubbleChain(
-                        circleDiameter = 32.dp,
-                        overlap = 10.dp,
-                        days = weekBubbleStates,
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            onNavigateToStreaks()
-                        }
+            // Today and this week
+            Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 34.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        "Today",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = colors.text,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Below the bubble chain: exact days if streak exists, or CTA if no streak
-                    val currentStreakCount = streak?.currentStreakDays ?: 0
-                    if (currentStreakCount > 0) {
-                        val streakText = if (currentStreakCount == 1) "1 day reading streak" else "$currentStreakCount days reading streak"
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onNavigateToStreaks() }
-                        ) {
-                            Text(
-                                text = streakText,
-                                fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 15.sp,
-                                color = colors.text,
-                                maxLines = 1
-                            )
-                            val statusNote = if ((todayLog?.pagesReadCount ?: 0) > 0 || (todayLog?.hasMetGoal == true)) {
-                                "· Completed today"
-                            } else {
-                                "· Read today to continue"
-                            }
-                            Text(
-                                text = statusNote,
-                                fontFamily = InterFontFamily,
-                                fontSize = 12.sp,
-                                color = colors.mutedText,
-                                maxLines = 1
-                            )
+                    Text(
+                        "$pagesReadToday of $pagesGoal ${if (pagesGoal == 1) "page" else "pages"}",
+                        fontFamily = InterFontFamily,
+                        fontSize = 14.sp,
+                        color = colors.mutedText,
+                        modifier = Modifier.testTag("home_pages_today")
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                com.example.ui.components.CalmProgressBar(progress)
+                Spacer(Modifier.height(18.dp))
+                com.example.ui.components.CalmWeekDots(weekBubbleStates)
+                Spacer(Modifier.height(16.dp))
+                val streakText = androidx.compose.ui.text.buildAnnotatedString {
+                    if (!isOptedIn) {
+                        append("Read one page a day to build a streak. ")
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = colors.pineText, fontWeight = FontWeight.SemiBold)) {
+                            append("Start a streak")
                         }
                     } else {
-                        // Clean CTA to prompt to create a streak
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    if (streak?.isOptedIn != true) {
-                                        streakViewModel?.reopenStreakOnboarding()
-                                    }
-                                    onNavigateToStreaks()
-                                }
-                                .testTag("start_streak_cta")
-                        ) {
-                            Text(
-                                text = "Start a reading streak →",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = colors.wineText,
-                                textDecoration = TextDecoration.Underline,
-                                maxLines = 1
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Read 1 page today",
-                                fontFamily = InterFontFamily,
-                                fontSize = 12.sp,
-                                color = colors.mutedText,
-                                maxLines = 1
-                            )
+                        if (streakDays > 0) {
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold)) {
+                                append("$streakDays-day streak. ")
+                            }
                         }
+                        append(if (hasReadToday) "Today is done." else "Read a page today to keep it going.")
+                        if (freezes > 0) append(" One streak freeze ready.")
                     }
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            // Lower Section: Charcoal area with wavy top edge for Distributions (sits flush above shared BottomNav)
-            val hasDistributions = distributions.isNotEmpty()
-            val activeDistribution = distributions.firstOrNull()
-            val distributionParticipants = activeDistribution?.let { participantsByDistribution[it.id].orEmpty() } ?: emptyList()
-
-            // Grows with its text (large font sizes) instead of clipping it.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 176.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                // Wavy top edge with cached Path
-                Spacer(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .drawWithCache {
-                            val w = size.width
-                            val h = size.height
-                            val waveAmp = 18.dp.toPx()
-                            val waveBaseY = 26.dp.toPx()
-
-                            val path = Path().apply {
-                                moveTo(0f, waveBaseY)
-                                cubicTo(
-                                    w * 0.25f, waveBaseY - waveAmp,
-                                    w * 0.70f, waveBaseY + waveAmp,
-                                    w, waveBaseY - waveAmp * 0.35f
-                                )
-                                lineTo(w, h)
-                                lineTo(0f, h)
-                                close()
-                            }
-
-                            onDrawBehind {
-                                drawPath(
-                                    path = path,
-                                    color = colors.deepestSection
-                                )
-                            }
-                        }
-                )
-
-                Column(
+                Text(
+                    streakText,
+                    fontFamily = InterFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = colors.mutedText,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 40.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    // "YOUR DISTRIBUTIONS" block
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 28.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                if (hasDistributions && activeDistribution != null) {
-                                    onOpenDistributionDetail(activeDistribution.id)
-                                } else {
-                                    onCreateNewDistribution(DistributionType.KHATM)
-                                }
-                            },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = "YOUR DISTRIBUTIONS",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.1.sp,
-                                color = colors.gold,
-                                maxLines = 1
-                            )
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            if (hasDistributions && activeDistribution != null) {
-                                Text(
-                                    text = activeDistribution.name,
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 22.sp,
-                                    lineHeight = 28.sp,
-                                    color = Color(0xFFF1EBDD),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = homeProgressLine(activeDistribution, distributionParticipants),
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 22.sp,
-                                    lineHeight = 28.sp,
-                                    color = Color(0xFFF1EBDD),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                val subText = if (distributionParticipants.size > 1) {
-                                    "${distributionParticipants.first().name} and ${distributionParticipants.size - 1} ${if (distributionParticipants.size == 2) "other" else "others"} participating."
-                                } else if (distributionParticipants.isNotEmpty()) {
-                                    "${distributionParticipants.first().name} participating."
-                                } else {
-                                    "Tap to view distribution room."
-                                }
-
-                                Text(
-                                    text = subText,
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 13.sp,
-                                    color = Color(0xFFA29F94),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            } else {
-                                // Clean Distributions Empty State
-                                Text(
-                                    // Wraps naturally next to the circles instead of cutting off.
-                                    text = "Start a distribution with family & friends.",
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 22.sp,
-                                    lineHeight = 28.sp,
-                                    color = Color(0xFFF1EBDD)
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Text(
-                                    text = "Distribute 30 paras & complete Khatm together.",
-                                    fontFamily = InterFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 13.sp,
-                                    color = Color(0xFFA29F94),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-
-                        // Overlapping circles with participant initials or clean empty state
-                        val initial1 = if (hasDistributions) {
-                            distributionParticipants.getOrNull(0)?.name?.trim()?.firstOrNull()?.uppercase() ?: "K"
-                        } else {
-                            "+"
-                        }
-                        val initial2 = if (hasDistributions) {
-                            distributionParticipants.getOrNull(1)?.name?.trim()?.firstOrNull()?.uppercase() ?: "30"
-                        } else {
-                            "30"
-                        }
-
-                        OverlappingInitialsCircles(
-                            initial1 = initial1,
-                            initial2 = initial2,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Top right decorative overlapping circles cropped by screen edge
- */
-@Composable
-private fun TopRightBackgroundBubbles(
-    isDark: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(180.dp)
-    ) {
-        val w = size.width
-
-        val circle1Center = Offset(w - 20.dp.toPx(), 40.dp.toPx())
-        val circle1Radius = 75.dp.toPx()
-        val circle1Color = if (isDark) Color(0xFF3B3934) else Color(0xFFE9E1D1)
-
-        drawCircle(
-            color = circle1Color,
-            radius = circle1Radius,
-            center = circle1Center
-        )
-
-        val circle2Center = Offset(w + 10.dp.toPx(), 0f)
-        val circle2Radius = 55.dp.toPx()
-        val circle2Color = if (isDark) Color(0xFF2F6B5A) else Color(0xFF1F3D36)
-
-        drawCircle(
-            color = circle2Color,
-            radius = circle2Radius,
-            center = circle2Center
-        )
-    }
-}
-
-/**
- * 44dp round settings button containing a stroke gear icon (1.8 stroke width)
- */
-@Composable
-private fun RoundSettingsButton(
-    onClick: () -> Unit,
-    isDark: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val bgColor = if (isDark) Color(0xFF262B31) else Color(0xFFF6F0E4)
-    val borderColor = if (isDark) Color(0xFF4B8F7B) else Color(0xFFC5A77D)
-    val iconColor = if (isDark) Color(0xFFF1EBDD) else Color(0xFF1B1B19)
-
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(bgColor)
-            .border(1.2.dp, borderColor, CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() }
-            .testTag("home_settings_button")
-            .semantics { role = Role.Button },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(24.dp)) {
-            val center = center
-            val outerRadius = 8.5.dp.toPx()
-            val innerRadius = 3.6.dp.toPx()
-            val toothLength = 2.4.dp.toPx()
-            val strokePx = 1.8.dp.toPx()
-
-            drawCircle(
-                color = iconColor,
-                radius = innerRadius,
-                center = center,
-                style = Stroke(width = strokePx)
-            )
-
-            val numTeeth = 8
-            for (i in 0 until numTeeth) {
-                val angle = (i * 2f * PI / numTeeth).toFloat()
-                val startX = center.x + outerRadius * cos(angle)
-                val startY = center.y + outerRadius * sin(angle)
-                val endX = center.x + (outerRadius + toothLength) * cos(angle)
-                val endY = center.y + (outerRadius + toothLength) * sin(angle)
-
-                drawLine(
-                    color = iconColor,
-                    start = Offset(startX, startY),
-                    end = Offset(endX, endY),
-                    strokeWidth = strokePx,
-                    cap = StrokeCap.Round
+                        .clickable(role = Role.Button) { onNavigateToStreaks() }
+                        .testTag(if (isOptedIn) "home_streak_line" else "start_streak_cta")
+                        .padding(vertical = 4.dp)
                 )
             }
 
-            drawCircle(
-                color = iconColor,
-                radius = outerRadius,
-                center = center,
-                style = Stroke(width = strokePx)
+            Spacer(Modifier.height(28.dp))
+          }
+
+            // Your rooms
+            HomeRoomsCard(
+                rooms = distributions.take(2),
+                participantsByDistribution = participantsByDistribution,
+                onOpenRoom = onOpenDistributionDetail,
+                onSeeAll = onSeeAllRooms,
+                onStartRoom = { onCreateNewDistribution(DistributionType.KHATM) }
+            )
+        }
+        }
+    }
+}
+
+@Composable
+private fun HomeRoomsCard(
+    rooms: List<com.example.data.db.DistributionEntity>,
+    participantsByDistribution: Map<Long, List<com.example.data.db.ParticipantEntity>>,
+    onOpenRoom: (Long) -> Unit,
+    onSeeAll: () -> Unit,
+    onStartRoom: () -> Unit
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    Column(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .background(com.example.ui.components.calmCardColor())
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp)
+            .testTag("home_rooms_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Your rooms",
+                fontFamily = FrauncesFontFamily,
+                fontSize = 22.sp,
+                color = colors.text,
+                modifier = Modifier.weight(1f)
+            )
+            if (rooms.isNotEmpty()) {
+                Text(
+                    "See all",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    color = colors.pineText,
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { onSeeAll() }
+                        .padding(vertical = 12.dp, horizontal = 4.dp)
+                        .testTag("home_see_all_rooms")
+                )
+            }
+        }
+        if (rooms.isEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Share a khatm with your family. Everyone takes a para and ticks it when it's read.",
+                fontFamily = InterFontFamily,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = colors.mutedText
+            )
+            Spacer(Modifier.height(14.dp))
+            com.example.ui.components.CalmOutlineButton(
+                text = "Start a room",
+                onClick = onStartRoom,
+                strong = true,
+                modifier = Modifier.fillMaxWidth().testTag("home_start_room")
+            )
+        } else {
+            rooms.forEachIndexed { i, room ->
+                if (i > 0) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(if (colors.isDark) Color(0xFF30363E) else Color(0xFFDCD2BF)))
+                }
+                HomeRoomRow(room, participantsByDistribution[room.id].orEmpty()) { onOpenRoom(room.id) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRoomRow(
+    room: com.example.data.db.DistributionEntity,
+    participants: List<com.example.data.db.ParticipantEntity>,
+    onClick: () -> Unit
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onClick() }
+            .padding(vertical = 14.dp)
+            .testTag("home_room_${room.id}"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RoomProgressIcon(room, participants, Modifier.size(52.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                room.name,
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                homeProgressLine(room, participants),
+                fontFamily = InterFontFamily,
+                fontSize = 13.sp,
+                color = colors.mutedText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        val names = participants.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (names.isNotEmpty()) {
+            Spacer(Modifier.width(8.dp))
+            InitialsStack(names)
+        }
+    }
+}
+
+/** The room's own progress picture: beads for khatms, an arch for one-time, a ring for amal. */
+@Composable
+fun RoomProgressIcon(
+    room: com.example.data.db.DistributionEntity,
+    participants: List<com.example.data.db.ParticipantEntity>,
+    modifier: Modifier = Modifier
+) {
+    when (room.type) {
+        DistributionType.KHATM -> {
+            val done = com.example.domain.MonthGate.currentProgress(room, participants).doneParas
+            com.example.ui.distribution.BeadedCircleVector(
+                modifier = modifier,
+                completedIndices = done.map { it - 1 }.toSet(),
+                pineColor = QuranBaantoDesignSystem.colors.pineStrokes
+            )
+        }
+        DistributionType.ONE_TIME_KHATM -> com.example.ui.components.ArchFillIcon(
+            fraction = participants.count { it.isCompleted } / 30f,
+            modifier = modifier
+        )
+        DistributionType.AMAL -> {
+            val done = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
+            com.example.ui.components.AmalProgressIcon(
+                fraction = if (room.totalTarget > 0) done.toFloat() / room.totalTarget else 0f,
+                modifier = modifier
             )
         }
     }
 }
 
-/**
- * Two overlapping circles with initials:
- * Circle 1: 58dp diameter in gold
- * Circle 2: 40dp diameter in pine, offset to bottom-right
- */
 @Composable
-private fun OverlappingInitialsCircles(
-    initial1: String,
-    initial2: String,
-    modifier: Modifier = Modifier
-) {
+private fun InitialsStack(names: List<String>) {
     val colors = QuranBaantoDesignSystem.colors
-
-    Box(
-        modifier = modifier.size(width = 84.dp, height = 68.dp),
-        contentAlignment = Alignment.TopStart
-    ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .clip(CircleShape)
-                .background(colors.gold),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initial1,
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = if (initial1.length > 1) 16.sp else 21.sp,
-                color = Color(0xFF1B1B19)
-            )
+    val ring = com.example.ui.components.calmCardColor()
+    Row {
+        names.take(2).forEachIndexed { i, n ->
+            Box(
+                Modifier
+                    .padding(start = if (i == 0) 0.dp else 0.dp)
+                    .offset(x = (-8 * i).dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(ring)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(if (i == 0) colors.gold else colors.pine),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    n.first().uppercase(),
+                    fontFamily = if (i == 0) FrauncesFontFamily else InterFontFamily,
+                    fontWeight = if (i == 0) FontWeight.Normal else FontWeight.SemiBold,
+                    fontSize = if (i == 0) 14.sp else 12.sp,
+                    color = if (i == 0) Color(0xFF1B1B19) else Color(0xFFFFFFFF)
+                )
+            }
         }
-
-        Box(
-            modifier = Modifier
-                .offset(x = 40.dp, y = 26.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(colors.pine),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = initial2,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = if (initial2.length > 1) 12.sp else 15.sp,
-                color = Color(0xFFF1EBDD)
-            )
+        if (names.size > 2) {
+            Box(
+                Modifier
+                    .offset(x = (-16).dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(ring)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(colors.background),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("+${names.size - 2}", fontFamily = InterFontFamily, fontSize = 11.sp, color = colors.mutedText)
+            }
         }
     }
 }
@@ -778,14 +529,14 @@ private fun homeProgressLine(
     participants: List<com.example.data.db.ParticipantEntity>
 ): String = when (room.type) {
     DistributionType.ONE_TIME_KHATM ->
-        "${participants.count { it.isCompleted }} of 30 paras read."
+        "${participants.count { it.isCompleted }} of 30 paras read"
     DistributionType.KHATM -> {
         val done = com.example.domain.MonthGate.currentProgress(room, participants).doneParas.size
-        "$done of 30 paras read this month."
+        "$done of 30 paras this month"
     }
     DistributionType.AMAL -> {
         val done = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
-        "${"%,d".format(done)} of ${"%,d".format(room.totalTarget)} recited."
+        "${"%,d".format(done)} of ${"%,d".format(room.totalTarget)} recited"
     }
 }
 

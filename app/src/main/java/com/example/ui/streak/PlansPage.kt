@@ -113,12 +113,9 @@ fun PlansPage(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        TopRightProgressBubble(color = colors.softNeutral)
-
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars),
+                .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
@@ -127,18 +124,8 @@ fun PlansPage(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 28.dp)
-                    .padding(top = 42.dp, bottom = 12.dp)
+                    .padding(top = 24.dp, bottom = 12.dp)
             ) {
-                Text(
-                    text = "YOUR PLANS",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.2.sp,
-                    color = colors.mutedText
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
 
                 if (plans.isEmpty()) {
                     // Clean Empty State (NO draft/fake plans)
@@ -146,8 +133,8 @@ fun PlansPage(
                         text = "No plans yet",
                         fontFamily = FrauncesFontFamily,
                         fontWeight = FontWeight.Normal,
-                        fontSize = 44.sp,
-                        lineHeight = 48.sp,
+                        fontSize = 30.sp,
+                        lineHeight = 36.sp,
                         letterSpacing = (-0.5).sp,
                         color = colors.text
                     )
@@ -364,16 +351,6 @@ fun PlansPage(
                     )
                 }
             }
-
-            PagerFooterIndicator(
-                currentPage = 1,
-                onSelectPage = onSelectPage,
-                onCharcoal = false,
-                leftLabel = "← Streak",
-                onLeftClick = onGoToStreak,
-                rightLabel = "Circles →",
-                onRightClick = onGoToCircles
-            )
         }
     }
 

@@ -93,4 +93,17 @@ object HijriDateUtils {
             dualHeaderDisplay = dualHeaderDisplay
         )
     }
+
+    /** Today's weekday and Hijri date, e.g. "Monday, 18 Rajab 1448". Falls back to the weekday alone. */
+    fun todayLine(date: LocalDate = LocalDate.now()): String {
+        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        return try {
+            val h = HijrahChronology.INSTANCE.date(date)
+            val day = h.get(ChronoField.DAY_OF_MONTH)
+            val month = HIJRI_MONTH_NAMES_EN.getOrElse(h.get(ChronoField.MONTH_OF_YEAR) - 1) { "" }
+            "$weekday, $day $month ${h.get(ChronoField.YEAR)}"
+        } catch (e: Exception) {
+            weekday
+        }
+    }
 }

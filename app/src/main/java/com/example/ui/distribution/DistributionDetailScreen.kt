@@ -481,13 +481,19 @@ private fun OnlineRoomView(
                 title = dist.name,
                 roomPasscode = dist.roomPasscode,
                 isHost = canOpenAdminPowers,
-                roleBadgeText = if (dist.isHost) "HOST" else "ADMIN",
+                roleBadgeText = if (dist.isHost) "Host" else "Admin",
                 onBack = onBack,
                 onShowQrCode = onShowQrCode,
                 onOpenDueReminder = onOpenDueReminder,
                 onCopyCode = onCopyCode,
                 onOpenAdminPowers = if (canOpenAdminPowers) onOpenAdminPowers else null,
-                onOpenHelp = { showHelp = true }
+                onOpenHelp = { showHelp = true },
+                subtitle = when (dist.type) {
+                    DistributionType.ONE_TIME_KHATM -> "Online, one-time"
+                    DistributionType.KHATM -> "Online, monthly"
+                    DistributionType.AMAL -> "Online, amal"
+                },
+                onShareRoom = onShareRoom
             )
             if (showHelp) RoomHelpDialog(dist = dist, onDismiss = { showHelp = false })
         }
@@ -584,65 +590,18 @@ private fun OnlineOneTimeContent(
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Headline
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "One-Time 30-Para Khatm",
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = colors.text
-            )
-            Text(
-                text = "$claimedCount of 30 claimed · $completedCount of 30 completed",
-                fontFamily = InterFontFamily,
-                fontSize = 13.5.sp,
-                color = colors.onSurfaceVariant
-            )
-        }
-
-        // Wave Progress Track
-        WaveTrack(
-            progress = if (claimedCount > 0) completedCount.toFloat() / 30f else 0f,
-            pineColor = colors.pine,
-            trackColor = colors.gold.copy(alpha = 0.35f)
-        )
+        com.example.ui.components.RoomStatRow(
+            big = "$completedCount of 30",
+            small = "paras read, $claimedCount claimed"
+        ) { com.example.ui.components.ArchFillIcon(completedCount / 30f, Modifier.size(64.dp)) }
 
         // Primary Action: Claim Para Pill Button
         if (claimedCount < 30) {
-            Button(
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Claim a para",
                 onClick = onOpenClaimModal,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("claim_para_button")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Claim para (self or guest)",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }
-            }
+                modifier = Modifier.testTag("claim_para_button")
+            )
         }
 
         // Your paras (and any you claimed for a guest): one row each, to open and tick on its own.
@@ -651,147 +610,24 @@ private fun OnlineOneTimeContent(
             .sortedBy { it.specificParaNumber }
         if (myRows.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (myRows.size == 1) "YOUR PARA" else "YOUR PARAS",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = colors.gold,
-                    letterSpacing = 1.2.sp
-                )
+                com.example.ui.components.CalmSectionTitle(if (myRows.size == 1) "Your para" else "Your paras")
                 myRows.forEach { slot ->
                     val para = slot.specificParaNumber ?: return@forEach
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .testTag("my_para_row_$para"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (slot.isGuestEntry) "Para $para · for ${slot.name}" else "Para $para",
-                                fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = colors.text,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Open →",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
-                                color = colors.pineText,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier
-                                    .clickable { onOpenParaReader(para) }
-                                    .padding(vertical = 4.dp)
-                                    .testTag("open_para_$para")
-                            )
-                        }
-                        Button(
-                            onClick = { distributionViewModel.toggleParticipantCompletion(dist.id, slot.id) },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (slot.isCompleted) colors.pine else colors.gold,
-                                contentColor = if (slot.isCompleted) Color(0xFFF1EBDD)
-                                    else if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                            ),
-                            modifier = Modifier
-                                .heightIn(min = 44.dp)
-                                .testTag("mark_para_$para")
-                        ) {
-                            Text(
-                                text = if (slot.isCompleted) "Read ✓" else "Mark read",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                    com.example.ui.components.RoomParaRow(
+                        para = para,
+                        forName = if (slot.isGuestEntry) slot.name else null,
+                        done = slot.isCompleted,
+                        onOpen = { onOpenParaReader(para) },
+                        onToggle = { distributionViewModel.toggleParticipantCompletion(dist.id, slot.id) }
+                    )
                 }
-            }
-        }
-
-        // Inline Action Links: Share room · Copy text
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Share room",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onShareRoom() }
-            )
-            Text("•", color = colors.gold)
-            Text(
-                text = "Copy text",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onCopyShareText() }
-            )
-        }
-
-        // Notification Prompt Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onOpenDueReminder() }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(colors.gold.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    tint = colors.gold,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = "Remind me of my remaining share",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
-                    color = colors.text
-                )
-                Text(
-                    text = "Alerts only for your remaining paras",
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant
-                )
             }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
 
         // Schedule Header & Filter Tabs
-        Text(
-            text = "Schedule · 30 paras",
-            fontFamily = FrauncesFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = colors.text
-        )
+        com.example.ui.components.CalmSectionTitle("All 30 paras")
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -877,7 +713,7 @@ private fun OnlineOneTimeContent(
 
         // Grid Legend
         Text(
-            text = "Open: gold line · Claimed: black · Done: pine · Yours: wine",
+            text = "Open: gold outline. Claimed: dark. Read: green. Yours: wine.",
             fontFamily = InterFontFamily,
             fontSize = 11.5.sp,
             color = colors.onSurfaceVariant,
@@ -1068,20 +904,20 @@ private fun OnlineMonthlyContent(
                 Text(
                     text = "${dateInfo.gregorianMonthName} ${dateInfo.gregorianYear}",
                     fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     fontSize = 24.sp,
                     color = colors.text
                 )
                 Text(
-                    text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear} AH" + when {
-                        activeState.isFinishedMonth -> " · Finished"
-                        activeState.isFutureMonth -> " · Preview"
-                        isCurrentMonth -> " · Current"
-                        activeState.openYear != null -> " · Still open"
+                    text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear}" + when {
+                        activeState.isFinishedMonth -> ", finished"
+                        activeState.isFutureMonth -> ", preview"
+                        isCurrentMonth -> ""
+                        activeState.openYear != null -> ", still open"
                         else -> ""
                     },
                     fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = colors.onSurfaceVariant
                 )
             }
@@ -1098,40 +934,20 @@ private fun OnlineMonthlyContent(
             }
         }
 
-        WaveDivider(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
-
-        // 220dp Beaded Circular Ring
-        Box(
-            modifier = Modifier.size(220.dp),
-            contentAlignment = Alignment.Center
+        com.example.ui.components.RoomStatRow(
+            big = "$completedCount of 30",
+            small = "paras read in ${dateInfo.gregorianMonthName}"
         ) {
             BeadedCircleVector(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.size(64.dp),
                 totalBeads = 30,
                 completedBeads = completedCount,
                 completedIndices = doneParas.map { it - 1 }.toSet(),
                 wineIndices = userWineIndices,
                 goldColor = colors.gold,
-                pineColor = colors.pine,
-                wineColor = colors.wineFill,
-                unclaimedColor = if (colors.isDark) Color(0xFF333842) else Color(0xFFCBD5E1)
+                pineColor = colors.pineStrokes,
+                wineColor = colors.wineFill
             )
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = completedCount.toString(),
-                    fontFamily = FrauncesFontFamily,
-                    fontSize = 54.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.text
-                )
-                Text(
-                    text = "of 30 completed",
-                    fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
         }
 
         // YOUR PARA Section
@@ -1139,14 +955,7 @@ private fun OnlineMonthlyContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "YOUR PARA",
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                color = colors.gold,
-                letterSpacing = 1.2.sp
-            )
+            com.example.ui.components.CalmSectionTitle(if (userParasThisMonth.size == 1) "Your para" else "Your paras")
 
             if (userParasThisMonth.isNotEmpty()) {
                 val thisMonthLabel = if (userAssignments.size == 1) {
@@ -1171,9 +980,9 @@ private fun OnlineMonthlyContent(
                 ) {
                     Text(
                         text = thisMonthLabel,
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 30.sp,
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
                         color = colors.text,
                         modifier = Modifier.weight(1f)
                     )
@@ -1186,11 +995,11 @@ private fun OnlineMonthlyContent(
                             color = colors.onSurfaceVariant
                         )
                         Text(
-                            text = "$nextMonthLabel →",
+                            text = nextMonthLabel,
                             fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = colors.pine
+                            color = colors.pineText
                         )
                     }
                 }
@@ -1217,39 +1026,28 @@ private fun OnlineMonthlyContent(
 
                 myParaRows.forEach { (para, assignment, slot) ->
                     val read = slot?.isParaDoneForMonth(activeState.selectedYear, activeState.selectedMonth, para) == true
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .testTag("my_para_row_$para"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                    if (!activeState.isOpenMonth) {
+                        // View-only month: show where things stand, no ticking.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp)
+                                .testTag("my_para_row_$para"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = "Para $para",
                                 fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
-                                color = colors.text
-                            )
-                            Text(
-                                text = "Open →",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.5.sp,
-                                color = colors.pineText,
-                                textDecoration = TextDecoration.Underline,
+                                color = colors.text,
                                 modifier = Modifier
+                                    .weight(1f)
                                     .clickable { onOpenParaReader(para) }
-                                    .padding(vertical = 4.dp)
                                     .testTag("open_para_$para")
                             )
-                        }
-                        if (!activeState.isOpenMonth) {
-                            // View-only month: show where things stand, no ticking.
                             Text(
                                 text = when {
-                                    read -> "Read ✓"
+                                    read -> "Read"
                                     activeState.isFutureMonth -> "Not open yet"
                                     else -> "Not read"
                                 },
@@ -1260,8 +1058,14 @@ private fun OnlineMonthlyContent(
                                 maxLines = 1,
                                 modifier = Modifier.testTag("para_status_$para")
                             )
-                        } else Button(
-                            onClick = {
+                        }
+                    } else {
+                        com.example.ui.components.RoomParaRow(
+                            para = para,
+                            forName = slot?.takeIf { it.isGuestEntry }?.name,
+                            done = read,
+                            onOpen = { onOpenParaReader(para) },
+                            onToggle = {
                                 if (slot != null) {
                                     distributionViewModel.toggleMonthlyParaCompletion(
                                         distributionId = dist.id,
@@ -1270,61 +1074,17 @@ private fun OnlineMonthlyContent(
                                         monthParas = assignment.assignedParas
                                     )
                                 }
-                            },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (read) colors.pine else colors.gold,
-                                contentColor = if (read) Color(0xFFF1EBDD)
-                                    else if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                            ),
-                            modifier = Modifier
-                                .heightIn(min = 44.dp)
-                                .testTag("mark_para_$para")
-                        ) {
-                            Text(
-                                text = if (read) "Read ✓" else "Mark read",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                maxLines = 1
-                            )
-                        }
+                            }
+                        )
                     }
                 }
             } else {
                 // User hasn't claimed paras yet -> "Choose your paras →"
-                Button(
+                com.example.ui.components.CalmPrimaryButton(
+                    text = "Choose your paras",
                     onClick = onStartChooseParas,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.pine,
-                        contentColor = Color(0xFFF1EBDD)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Choose your paras",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp
-                        )
-                        Text(
-                            text = "→",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp
-                        )
-                    }
-                }
+                    modifier = Modifier.testTag("choose_paras_button")
+                )
 
                 Text(
                     text = "Pick once. When all 30 are claimed, your paras rotate automatically each month.",
@@ -1339,23 +1099,11 @@ private fun OnlineMonthlyContent(
         // Hidden for later months: those only preview your own paras.
         if (assignments.isNotEmpty() && !activeState.isFutureMonth) {
             var showEveryone by remember { mutableStateOf(false) }
-            Button(
+            com.example.ui.components.CalmOutlineButton(
+                text = "See everyone's paras",
                 onClick = { showEveryone = true },
-                shape = CircleShape,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.text),
-                border = androidx.compose.foundation.BorderStroke(1.2.dp, colors.gold),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("see_everyone_paras")
-            ) {
-                Text(
-                    text = "See everyone's paras",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-            }
+                modifier = Modifier.fillMaxWidth().testTag("see_everyone_paras")
+            )
             if (showEveryone) {
                 EveryoneParasDialog(
                     monthTitle = "${dateInfo.gregorianMonthName} ${dateInfo.gregorianYear}",
@@ -1369,31 +1117,13 @@ private fun OnlineMonthlyContent(
             }
         }
 
-        // Inline Action Links
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Share room",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onShareRoom() }
-            )
-            Text("•", color = colors.gold)
-            Text(
-                text = "Copy text",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onCopyShareText() }
-            )
-        }
+        Text(
+            text = "You'll get a reminder on the 28th if your paras aren't done.",
+            fontFamily = InterFontFamily,
+            fontSize = 13.sp,
+            color = colors.mutedText,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -1452,12 +1182,11 @@ private fun OnlineMonthlyChooseParasView(
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = "ONLINE",
+                    text = "Online",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp,
                     color = colors.gold,
-                    letterSpacing = 1.2.sp
                 )
                 Box(
                     modifier = Modifier
@@ -1476,12 +1205,11 @@ private fun OnlineMonthlyChooseParasView(
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 color = colors.gold,
-                letterSpacing = 1.2.sp
             )
             Text(
                 text = "Choose your paras",
                 fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = 28.sp,
                 color = colors.text
             )
@@ -1660,80 +1388,15 @@ private fun OnlineAmalContent(
             .padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Section Title & Round Tag
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        com.example.ui.components.RoomStatRow(
+            big = "%,d".format(totalRecited),
+            small = "of ${"%,d".format(totalTarget)} recited" + if (dist.roundNumber > 1) ", round ${dist.roundNumber}" else ""
         ) {
-            Text(
-                text = "Custom Amal Target",
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = colors.text,
-                modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
-            )
-
-            Text(
-                text = "ROUND ${dist.roundNumber}",
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.5.sp,
-                color = colors.pine,
-                letterSpacing = 1.2.sp,
-                maxLines = 1,
-                softWrap = false
+            com.example.ui.components.AmalProgressIcon(
+                if (totalTarget > 0) totalRecited.toFloat() / totalTarget else 0f,
+                Modifier.size(64.dp)
             )
         }
-
-        // Large Recitation Counter
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            val recitedText = "%,d".format(totalRecited)
-            // Long counts (e.g. 1,250,000) step down in size so they never get cut off.
-            val counterSize = when {
-                recitedText.length <= 4 -> 72.sp
-                recitedText.length <= 6 -> 60.sp
-                else -> 46.sp
-            }
-            Text(
-                text = recitedText,
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = counterSize,
-                color = colors.text,
-                lineHeight = counterSize,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-
-            Column(modifier = Modifier.padding(bottom = 10.dp)) {
-                Text(
-                    text = "of ${"%,d".format(totalTarget)}",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
-                    color = colors.text
-                )
-                Text(
-                    text = "recited",
-                    fontFamily = InterFontFamily,
-                    fontSize = 14.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-
-        // Wave Progress Track
-        WaveTrack(
-            progress = if (totalTarget > 0) totalRecited.toFloat() / totalTarget.toFloat() else 0f,
-            pineColor = colors.pine,
-            trackColor = colors.gold.copy(alpha = 0.35f)
-        )
 
         // Summary row
         Row(
@@ -1743,7 +1406,7 @@ private fun OnlineAmalContent(
         ) {
             Text(
                 text = if (isRoundComplete) "Round ${dist.roundNumber} complete"
-                       else "${"%,d".format(totalPledged)} pledged · ${"%,d".format(remainingPledge)} left to pledge",
+                       else "${"%,d".format(totalPledged)} pledged, ${"%,d".format(remainingPledge)} still open",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 color = colors.onSurfaceVariant,
@@ -1763,38 +1426,10 @@ private fun OnlineAmalContent(
         // Pill Action Button
         if (isRoundComplete) {
             // Reopen for Round X Pill
-            Button(
-                onClick = onReopenRound,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.gold,
-                    contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Reopen for Round ${dist.roundNumber + 1}",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }
-            }
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Reopen for round ${dist.roundNumber + 1}",
+                onClick = onReopenRound
+            )
             Text(
                 text = "Same members and target. No set-up needed.",
                 fontFamily = InterFontFamily,
@@ -1803,121 +1438,25 @@ private fun OnlineAmalContent(
             )
         } else if (remainingPledge > 0) {
             // Pledge recitations Pill
-            Button(
+            com.example.ui.components.CalmPrimaryButton(
+                text = "Pledge recitations",
                 onClick = onOpenPledge,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Pledge recitations",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = "→",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                }
-            }
+                modifier = Modifier.testTag("pledge_button")
+            )
             Text(
-                text = "For yourself or a guest · ${"%,d".format(remainingPledge)} left",
+                text = "For yourself or a guest. ${"%,d".format(remainingPledge)} left",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant
             )
         }
 
-        // Inline Action Links
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Share room",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onShareRoom() }
-            )
-            Text("•", color = colors.gold)
-            Text(
-                text = "Copy text",
-                textDecoration = TextDecoration.Underline,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = colors.text,
-                modifier = Modifier.clickable { onCopyShareText() }
-            )
-        }
-
-        // Reminder prompt
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onOpenDueReminder() }
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(colors.gold.copy(alpha = 0.25f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    tint = colors.gold,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = "Remind me of my remaining share",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.5.sp,
-                    color = colors.text
-                )
-                Text(
-                    text = "Alerts only for your remaining recitations",
-                    fontFamily = InterFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-
         Spacer(modifier = Modifier.height(4.dp))
 
         // Member allocations Header
-        Text(
-            text = if (isRoundComplete) "Final allocations" else "Member allocations",
-            fontFamily = FrauncesFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            color = colors.text
+        com.example.ui.components.CalmSectionTitle(
+            if (isRoundComplete) "Final shares" else "Members",
+            note = "${participants.size} ${if (participants.size == 1) "person" else "people"}"
         )
 
         Text(
@@ -2075,7 +1614,7 @@ private fun OnlineAmalContent(
                         } else {
                             // Progress Text for other members
                             Text(
-                                text = if (member.isCompleted) "✓ ${member.allocatedCount} / ${member.allocatedCount}"
+                                text = if (member.isCompleted) "Done"
                                        else "$currentRecited / ${member.allocatedCount}",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
@@ -2085,7 +1624,7 @@ private fun OnlineAmalContent(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }
@@ -2135,125 +1674,25 @@ private fun LocalRoomView(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 64.dp)
     ) {
-        // Top Bar
-        item(key = "local_topbar") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = colors.text
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    var showLocalHelp by remember { mutableStateOf(false) }
-                    IconButton(
-                        onClick = { showLocalHelp = true },
-                        modifier = Modifier.size(48.dp).testTag("room_help_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                            contentDescription = "How this room works",
-                            tint = colors.text,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
-                    IconButton(
-                        onClick = onEdit,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Room",
-                            tint = colors.text,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Room",
-                            tint = colors.text,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        // Room Header Info
-        item(key = "local_header_info") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = when (dist.type) {
-                            DistributionType.KHATM -> "LOCAL ROOM · MONTHLY KHATM"
-                            DistributionType.ONE_TIME_KHATM -> "LOCAL ROOM · ONE-TIME KHATM"
-                            DistributionType.AMAL -> "LOCAL ROOM · AMAL"
-                        },
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = colors.gold,
-                        letterSpacing = 1.2.sp
-                    )
-
-                    if (isOneTime) {
-                        Text(
-                            text = "ONE-TIME",
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp,
-                            color = colors.pine,
-                            letterSpacing = 1.2.sp
-                        )
-                    }
-                }
-
-                Text(
-                    text = dist.name,
-                    fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    color = colors.text
-                )
-
-                Text(
-                    text = if (isAmal) "${participants.size} participants · ${"%,d".format(dist.totalTarget)} total recitations"
-                           else "${participants.size} participants · exactly 30 paras",
-                    fontFamily = InterFontFamily,
-                    fontSize = 13.5.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
+        item(key = "local_header") {
+            var showLocalHelp by remember { mutableStateOf(false) }
+            OnlineArchitecturalHeader(
+                title = dist.name,
+                roomPasscode = null,
+                onBack = onBack,
+                onShowQrCode = {},
+                onOpenDueReminder = {},
+                onCopyCode = onCopyText,
+                onOpenHelp = { showLocalHelp = true },
+                onEdit = onEdit,
+                onShareRoom = onShare,
+                subtitle = when (dist.type) {
+                    DistributionType.KHATM -> "Local, monthly"
+                    DistributionType.ONE_TIME_KHATM -> "Local, one-time"
+                    DistributionType.AMAL -> "Local, amal"
+                } + ". ${participants.size} ${if (participants.size == 1) "person" else "people"}"
+            )
+            if (showLocalHelp) RoomHelpDialog(dist = dist, onDismiss = { showLocalHelp = false })
         }
 
         // Monthly Switcher (if monthly)
@@ -2287,12 +1726,12 @@ private fun LocalRoomView(
                             Text(
                                 text = "${dateInfo.gregorianMonthName} ${dateInfo.gregorianYear}",
                                 fontFamily = FrauncesFontFamily,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Normal,
                                 fontSize = 24.sp,
                                 color = colors.text
                             )
                             Text(
-                                text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear} AH",
+                                text = "${dateInfo.hijriMonthName} ${dateInfo.hijriYear}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
                                 color = colors.onSurfaceVariant
@@ -2311,7 +1750,7 @@ private fun LocalRoomView(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }
@@ -2324,17 +1763,13 @@ private fun LocalRoomView(
                     .padding(horizontal = 24.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = when {
-                        isMonthly -> "ROTATING ASSIGNMENTS (30 PARAS)"
-                        isOneTime -> "ASSIGNMENTS (30 PARAS)"
-                        else -> "MEMBER ALLOCATIONS"
+                com.example.ui.components.CalmSectionTitle(
+                    title = when {
+                        isMonthly -> "This month"
+                        isOneTime -> "Who reads what"
+                        else -> "Members"
                     },
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = colors.gold,
-                    letterSpacing = 1.2.sp
+                    note = if (isAmal) null else "30 paras"
                 )
 
                 SegmentedAllocationBar(
@@ -2459,7 +1894,7 @@ private fun LocalRoomView(
                         if (isMonthly) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "NEXT MONTH",
+                                    text = "Next month",
                                     fontFamily = InterFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
@@ -2469,14 +1904,14 @@ private fun LocalRoomView(
                                 Text(
                                     text = nextPreviewText,
                                     fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.Normal,
                                     fontSize = 15.sp,
                                     color = colors.text
                                 )
                             }
                         } else if (isOneTime) {
                             Text(
-                                text = "Read →",
+                                text = "Read",
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp,
@@ -2486,7 +1921,7 @@ private fun LocalRoomView(
                         }
                     }
 
-                    WaveDivider(modifier = Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
                 }
             }
         }
@@ -2499,58 +1934,22 @@ private fun LocalRoomView(
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Copy text",
-                        textDecoration = TextDecoration.Underline,
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        color = colors.text,
-                        modifier = Modifier.clickable { onCopyText() }
-                    )
-
-                    Button(
-                        onClick = onShare,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.pine,
-                            contentColor = Color(0xFFF1EBDD)
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Share",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "→",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
-                }
+                com.example.ui.components.CalmPrimaryButton(
+                    text = if (isMonthly) "Share this month's list" else "Share the list",
+                    onClick = onShare,
+                    modifier = Modifier.testTag("local_share_button")
+                )
+                com.example.ui.components.CalmOutlineButton(
+                    text = "Copy as text",
+                    onClick = onCopyText,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // If One-Time: Mark room complete button
                 if (isOneTime) {
-                    Button(
+                    com.example.ui.components.CalmOutlineButton(
+                        text = "Mark room complete",
+                        strong = true,
                         onClick = {
                             participants.forEach { p ->
                                 distributionViewModel.toggleParticipantCompletion(
@@ -2559,44 +1958,28 @@ private fun LocalRoomView(
                                 )
                             }
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.gold,
-                            contentColor = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Mark room complete",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = "→",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp
-                            )
-                        }
-                    }
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Text(
-                        text = "Host only · the room closes when you mark it complete.",
+                        text = "The room closes when you mark it complete.",
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         color = colors.onSurfaceVariant
                     )
                 }
+
+                Text(
+                    text = "Delete this room",
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = colors.wineText,
+                    modifier = Modifier
+                        .clickable(onClickLabel = "Delete this room") { onDelete() }
+                        .padding(vertical = 10.dp)
+                        .testTag("local_delete_room")
+                )
             }
         }
     }

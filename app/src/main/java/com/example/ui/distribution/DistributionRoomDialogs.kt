@@ -825,7 +825,7 @@ fun RoomQrCodeDialog(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "ROOM QR INVITE",
+                                text = "Room qr invite",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
@@ -921,7 +921,7 @@ fun RoomQrCodeDialog(
                     ) {
                         Column {
                             Text(
-                                text = "PASSCODE",
+                                text = "Passcode",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,

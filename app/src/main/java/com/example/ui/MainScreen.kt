@@ -100,14 +100,14 @@ fun MainScreen() {
             !(currentRoute == BottomNavItem.Streaks.route && isProgressFullscreen)
 
         val onCharcoalBottomBar = when (currentRoute) {
-            BottomNavItem.Home.route -> true
+            BottomNavItem.Home.route -> false
             BottomNavItem.Streaks.route -> isProgressOnCharcoal
             else -> false
         }
         val streakCharcoalBg = if (colors.isDark) colors.background else Color(0xFF181611)
         val bottomBarContainerColor by animateColorAsState(
             targetValue = when (currentRoute) {
-                BottomNavItem.Home.route -> colors.deepestSection
+                BottomNavItem.Home.route -> colors.background
                 BottomNavItem.Streaks.route -> if (isProgressOnCharcoal) streakCharcoalBg else colors.background
                 else -> colors.background
             },
@@ -247,6 +247,7 @@ fun MainScreen() {
                         quranViewModel = quranViewModel,
                         streakViewModel = streakViewModel,
                         onNavigateToStreaks = { navigateTopLevelTab(BottomNavItem.Streaks.route) },
+                        onSeeAllRooms = { navigateTopLevelTab(BottomNavItem.Distributions.route) },
                         onCreateNewDistribution = { type ->
                             navController.navigate("create_edit_distribution?type=${type.name}")
                         },

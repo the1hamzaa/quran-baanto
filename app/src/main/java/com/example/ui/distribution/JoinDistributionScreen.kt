@@ -97,9 +97,6 @@ fun JoinDistributionScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Soft neutral circle cropped at top right
-        TopRightJoinBubble(softNeutral = colors.softNeutral)
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -125,30 +122,36 @@ fun JoinDistributionScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "JOIN",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.1.sp,
-                    color = colors.mutedText
+                    text = "Enter the room code",
+                    fontFamily = FrauncesFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    color = colors.text
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Enter the\nroom code",
-                    fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 36.sp,
-                    lineHeight = 42.sp,
-                    letterSpacing = (-0.5).sp,
-                    color = colors.text
+                    text = "Codes aren't case-sensitive.",
+                    fontFamily = InterFontFamily,
+                    fontSize = 15.sp,
+                    color = colors.mutedText
                 )
 
-                Spacer(modifier = Modifier.height(36.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    text = "Room code",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    color = colors.mutedText
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Big bold code input with wave underline
                 BasicTextField(
@@ -156,39 +159,21 @@ fun JoinDistributionScreen(
                     onValueChange = { codeInput = it.uppercase() },
                     textStyle = TextStyle(
                         fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
-                        letterSpacing = 2.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 20.sp,
+                        letterSpacing = 1.sp,
                         color = colors.text
                     ),
-                    cursorBrush = SolidColor(colors.gold),
+                    cursorBrush = SolidColor(colors.pineStrokes),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
                         .testTag("join_room_code_input")
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
-
-                WaveDivider(
-                    color = colors.gold,
-                    strokeWidth = 1.6.dp,
-                    amplitude = 2.dp,
-                    wavelength = 44.dp,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
                 Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Codes are not case-sensitive.",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
-                    color = colors.mutedText
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
 
                 // Scan QR code instead button
                 Row(
@@ -211,59 +196,40 @@ fun JoinDistributionScreen(
                             }
                         }
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .border(1.2.dp, colors.gold, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.QrCodeScanner,
-                            contentDescription = "Scan QR Code",
-                            tint = colors.text,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.QrCodeScanner,
+                        contentDescription = null,
+                        tint = colors.pineText,
+                        modifier = Modifier.size(20.dp)
+                    )
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
                     Text(
                         text = "Scan a QR code instead",
                         fontFamily = InterFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
-                        textDecoration = TextDecoration.Underline,
-                        color = colors.text
+                        color = colors.pineText,
+                        modifier = Modifier.padding(vertical = 12.dp)
                     )
                 }
 
                 // ROOM FOUND Section
                 if (matchedLocalRoom != null || isValidCodeFormat) {
-                    Spacer(modifier = Modifier.height(40.dp))
-
-                    Text(
-                        text = "ROOM FOUND",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.1.sp,
-                        color = colors.mutedText
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     val previewTitle = matchedLocalRoom?.name ?: when {
-                        normalizedCode.startsWith("QBO-") -> "One-Time Khatm Room"
-                        normalizedCode.startsWith("QBM-") -> "Monthly Khatm Room"
-                        normalizedCode.startsWith("QBA-") -> "Amal Recitation Room"
-                        else -> "Shared Room ($normalizedCode)"
+                        normalizedCode.startsWith("QBO-") -> "One-time khatm room"
+                        normalizedCode.startsWith("QBM-") -> "Monthly khatm room"
+                        normalizedCode.startsWith("QBA-") -> "Amal room"
+                        else -> "Room $normalizedCode"
                     }
 
                     val previewType = when (matchedLocalRoom?.type) {
-                        DistributionType.AMAL -> "Online · Amal recitation"
-                        DistributionType.KHATM -> "Online · Monthly khatm"
-                        else -> "Online · One-time khatm"
+                        DistributionType.AMAL -> "Online, amal"
+                        DistributionType.KHATM -> "Online, monthly khatm"
+                        else -> "Online, one-time khatm"
                     }
 
                     val previewStatus = if (matchedLocalRoom != null) {
@@ -274,18 +240,32 @@ fun JoinDistributionScreen(
                     } else "Ready to join"
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(com.example.ui.components.calmCardColor())
+                            .padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        ArchWindowVector(
-                            modifier = Modifier.size(width = 44.dp, height = 52.dp),
-                            outlineColor = colors.gold,
-                            strokeWidth = 1.4.dp
-                        )
+                        when (matchedLocalRoom?.type ?: when {
+                            normalizedCode.startsWith("QBM-") -> DistributionType.KHATM
+                            normalizedCode.startsWith("QBA-") -> DistributionType.AMAL
+                            else -> DistributionType.ONE_TIME_KHATM
+                        }) {
+                            DistributionType.KHATM -> BeadedCircleVector(Modifier.size(48.dp), pineColor = colors.pineStrokes)
+                            DistributionType.AMAL -> com.example.ui.components.AmalProgressIcon(0f, Modifier.size(48.dp))
+                            DistributionType.ONE_TIME_KHATM -> com.example.ui.components.ArchFillIcon(0f, Modifier.size(48.dp))
+                        }
 
-                        Spacer(modifier = Modifier.width(18.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
 
                         Column {
+                            Text(
+                                text = if (matchedLocalRoom != null) "Room found" else "Ready to join",
+                                fontFamily = InterFontFamily,
+                                fontSize = 13.sp,
+                                color = colors.mutedText
+                            )
                             Text(
                                 text = previewTitle,
                                 fontFamily = FrauncesFontFamily,
@@ -306,7 +286,7 @@ fun JoinDistributionScreen(
 
                             Spacer(modifier = Modifier.height(2.dp))
 
-                            Text(
+                            if (matchedLocalRoom != null) Text(
                                 text = previewStatus,
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Normal,
@@ -316,15 +296,6 @@ fun JoinDistributionScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    WaveDivider(
-                        color = colors.rules,
-                        strokeWidth = 1.dp,
-                        amplitude = 1.5.dp,
-                        wavelength = 40.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
 
@@ -347,9 +318,9 @@ fun JoinDistributionScreen(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFF1EBDD),
-                    disabledContainerColor = colors.pine.copy(alpha = 0.35f),
-                    disabledContentColor = Color(0xFFF1EBDD).copy(alpha = 0.45f)
+                    contentColor = Color(0xFFFFFFFF),
+                    disabledContainerColor = colors.softNeutral,
+                    disabledContentColor = colors.mutedText
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -357,10 +328,10 @@ fun JoinDistributionScreen(
                     .testTag("join_room_submit_button")
             ) {
                 Text(
-                    text = "Join room →",
+                    text = "Join room",
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
+                    fontSize = 16.sp
                 )
             }
         }

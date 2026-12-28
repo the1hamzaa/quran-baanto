@@ -55,7 +55,7 @@ fun BottomNav(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onCharcoal: Boolean = (currentRoute == "home"),
+    onCharcoal: Boolean = false,
     tabs: List<NavTabItem> = MainNavTabs
 ) {
     val colors = QuranBaantoDesignSystem.colors

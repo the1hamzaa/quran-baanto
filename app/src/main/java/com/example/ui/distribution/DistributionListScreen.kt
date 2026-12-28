@@ -170,79 +170,29 @@ fun DistributionListScreen(
                         .fillMaxSize()
                         .background(colors.background)
                 ) {
-                    // Soft neutral circle cropped at top right
-                    TopRightDistributionsBubble(softNeutral = colors.softNeutral)
-
                     Column(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        // Upper Header Area
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(horizontal = 28.dp, vertical = 16.dp)
+                                .padding(start = 28.dp, end = 28.dp, top = 28.dp)
                         ) {
-                            Spacer(modifier = Modifier.height(14.dp))
-
                             Text(
                                 text = "Distributions",
                                 fontFamily = FrauncesFontFamily,
                                 fontWeight = FontWeight.Normal,
-                                fontSize = 44.sp,
-                                letterSpacing = (-0.5).sp,
+                                fontSize = 40.sp,
+                                lineHeight = 44.sp,
                                 color = colors.text
                             )
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            // Sub-tabs: All, Local, Online
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                listOf("All", "Local", "Online").forEachIndexed { index, tabName ->
-                                    val isSelected = selectedFilterTab == index
-                                    Column(
-                                        modifier = Modifier.clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) { selectedFilterTab = index }
-                                    ) {
-                                        Text(
-                                            text = tabName,
-                                            fontFamily = InterFontFamily,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 16.sp,
-                                            color = if (isSelected) colors.text else colors.mutedText
-                                        )
-
-                                        Spacer(modifier = Modifier.height(4.dp))
-
-                                        if (isSelected) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(if (index == 0) 24.dp else if (index == 1) 36.dp else 42.dp)
-                                                    .height(2.5.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.pineText)
-                                            )
-                                        } else {
-                                            Spacer(modifier = Modifier.height(2.5.dp))
-                                        }
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(24.dp))
-
-                            Text(
-                                text = "YOUR DISTRIBUTIONS",
-                                fontFamily = InterFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.1.sp,
-                                color = colors.mutedText
+                            Spacer(modifier = Modifier.height(10.dp))
+                            com.example.ui.components.CalmTabs(
+                                tabs = listOf("All", "Local", "Online"),
+                                selected = selectedFilterTab,
+                                onSelect = { selectedFilterTab = it },
+                                testTagPrefix = "dist_filter"
                             )
                         }
 
@@ -260,29 +210,31 @@ fun DistributionListScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
                                 ) {
-                                    ArchWindowVector(
-                                        modifier = Modifier.size(width = 54.dp, height = 66.dp),
-                                        outlineColor = colors.gold,
-                                        strokeWidth = 1.6.dp
+                                    BeadedCircleVector(
+                                        modifier = Modifier.size(96.dp),
+                                        goldColor = colors.gold,
+                                        pineColor = colors.pineStrokes
                                     )
 
                                     Spacer(modifier = Modifier.height(18.dp))
 
                                     Text(
-                                        text = "No distributions yet",
+                                        text = if (selectedFilterTab == 0) "Share a khatm" else "Nothing here yet",
                                         fontFamily = FrauncesFontFamily,
                                         fontWeight = FontWeight.Normal,
-                                        fontSize = 22.sp,
+                                        fontSize = 24.sp,
                                         color = colors.text
                                     )
 
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = "Create or join a room below to share recitations.",
+                                        text = "Make a room for your family, or join one with a code someone sent you.",
                                         fontFamily = InterFontFamily,
-                                        fontSize = 13.sp,
-                                        color = colors.mutedText
+                                        fontSize = 15.sp,
+                                        lineHeight = 22.sp,
+                                        color = colors.mutedText,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                     )
 
                                     Spacer(modifier = Modifier.height(80.dp))
@@ -302,19 +254,16 @@ fun DistributionListScreen(
                                             onAdminClick = { adminDistributionId = dist.id }
                                         )
 
-                                        WaveDivider(
-                                            color = colors.rules,
-                                            strokeWidth = 1.2.dp,
-                                            amplitude = 2.dp,
-                                            wavelength = 44.dp,
-                                            modifier = Modifier
+                                        Box(
+                                            Modifier
                                                 .fillMaxWidth()
-                                                .padding(vertical = 12.dp)
+                                                .height(1.dp)
+                                                .background(colors.softNeutral)
                                         )
                                     }
 
                                     item {
-                                        Spacer(modifier = Modifier.height(110.dp))
+                                        Spacer(modifier = Modifier.height(90.dp))
                                     }
                                 }
                             }
@@ -322,11 +271,33 @@ fun DistributionListScreen(
                     }
 
                     // Bottom Decorative Rising Semicircle Buttons (Join on Left, Create on Right)
-                    BottomRisingActions(
-                        onJoinClick = { showJoinScreen = true },
-                        onCreateClick = { onCreateNewDistribution(DistributionType.KHATM, RoomMode.ONLINE) },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(colors.background)
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            com.example.ui.components.CalmOutlineButton(
+                                text = "Join with code",
+                                onClick = { showJoinScreen = true },
+                                strong = true,
+                                modifier = Modifier.weight(1f).testTag("rising_join_button")
+                            )
+                            com.example.ui.components.CalmPrimaryButton(
+                                text = "Create",
+                                onClick = { onCreateNewDistribution(DistributionType.KHATM, RoomMode.ONLINE) },
+                                height = 50.dp,
+                                modifier = Modifier.weight(1f).testTag("rising_create_button")
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -347,7 +318,7 @@ private fun DistributionRowItem(
     val typeStr = when (distribution.type) {
         DistributionType.ONE_TIME_KHATM -> "One-time khatm"
         DistributionType.KHATM -> "Monthly khatm"
-        DistributionType.AMAL -> "Amal recitation"
+        DistributionType.AMAL -> "Amal"
     }
 
     val claimedCount = when (distribution.type) {
@@ -379,15 +350,15 @@ private fun DistributionRowItem(
     }
 
     val statusText = when (distribution.type) {
-        DistributionType.ONE_TIME_KHATM -> "$claimedCount of 30 claimed"
+        DistributionType.ONE_TIME_KHATM -> "${participants.count { it.isCompleted }} of 30 read, $claimedCount claimed"
         DistributionType.KHATM -> {
             val mine = myParasThisMonth
             val contiguous = mine.zipWithNext().all { (a, b) -> b == a % 30 + 1 }
             when {
                 mine.isEmpty() -> "$claimedCount of 30 claimed"
-                mine.size == 1 -> "You have Para ${mine.first()} · $claimedCount of 30 claimed"
-                contiguous -> "You have Paras ${mine.first()}–${mine.last()} · $claimedCount of 30 claimed"
-                else -> "You have Paras ${mine.joinToString(", ")} · $claimedCount of 30 claimed"
+                mine.size == 1 -> "You have Para ${mine.first()}"
+                contiguous -> "You have Paras ${mine.first()}–${mine.last()}"
+                else -> "You have Paras ${mine.joinToString(", ")}"
             }
         }
         DistributionType.AMAL -> {
@@ -395,127 +366,53 @@ private fun DistributionRowItem(
             "${"%,d".format(totalRecited)} of ${"%,d".format(distribution.totalTarget)} recited"
         }
     }
-
-    // Admin powers ONLY show in an online room created by user OR where user was assigned Co-Admin
-    // Server-verified (rooms/{id}.adminHashes), so typing an admin's name doesn't grant admin powers.
-    val isAssignedCoAdmin = distribution.isCoAdmin
-    val canShowAdminPowers = distribution.isOnline && (distribution.isHost || isAssignedCoAdmin)
+    val isHostOrAdmin = distribution.isOnline && (distribution.isHost || distribution.isCoAdmin)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onClick() }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.Top
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
+            .padding(vertical = 16.dp)
+            .testTag("dist_row_${distribution.id}"),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(width = 54.dp, height = 66.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            when (distribution.type) {
-                DistributionType.ONE_TIME_KHATM -> {
-                    ArchWindowVector(
-                        modifier = Modifier.size(width = 46.dp, height = 58.dp),
-                        outlineColor = colors.gold,
-                        strokeWidth = 1.6.dp
-                    )
-                }
-                DistributionType.KHATM -> {
-                    // This month's read paras (the open month in online rooms).
-                    val done = monthProgress?.doneParas.orEmpty()
-                    BeadedCircleVector(
-                        modifier = Modifier.size(54.dp),
-                        totalBeads = 30,
-                        completedBeads = done.size,
-                        completedIndices = done.map { it - 1 }.toSet(),
-                        goldColor = colors.gold,
-                        pineColor = colors.pine
-                    )
-                }
-                DistributionType.AMAL -> {
-                    ConcentricCirclesVector(
-                        modifier = Modifier.size(54.dp),
-                        pineColor = colors.pine,
-                        strokeColor = colors.gold
-                    )
-                }
-            }
-        }
+        com.example.ui.home.RoomProgressIcon(distribution, participants, Modifier.size(52.dp))
 
-        Spacer(modifier = Modifier.width(18.dp))
+        Spacer(modifier = Modifier.width(16.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = distribution.name,
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 22.sp,
-                letterSpacing = (-0.2).sp,
-                lineHeight = 27.sp,
+                fontSize = 20.sp,
+                lineHeight = 25.sp,
                 color = colors.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(3.dp))
-
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "$modeStr · $typeStr",
+                text = "$modeStr, ${typeStr.replaceFirstChar { it.lowercase() }}",
                 fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Normal,
                 fontSize = 13.sp,
                 color = colors.mutedText
             )
-
             Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = statusText,
+                fontFamily = InterFontFamily,
+                fontSize = 13.sp,
+                color = colors.pineText
+            )
+        }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = statusText,
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
-                    color = colors.pineText
-                )
-
-                if (distribution.type == DistributionType.ONE_TIME_KHATM && claimedCount < 30) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "· Claim a para →",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = colors.wineText,
-                        modifier = Modifier.clickable { onClick() }
-                    )
-                }
-            }
-
-            if (canShowAdminPowers) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (colors.isDark) Color(0xFF262B31) else Color(0xFF1B1B19))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) { onAdminClick() }
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                        .testTag("admin_powers_button_${distribution.id}")
-                ) {
-                    Text(
-                        text = "Admin powers",
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp,
-                        color = Color(0xFFF1EBDD)
-                    )
-                }
+        Spacer(modifier = Modifier.width(10.dp))
+        if (isHostOrAdmin) {
+            com.example.ui.components.HostTag(Modifier.testTag("admin_powers_button_${distribution.id}"))
+        } else {
+            androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+                com.example.ui.components.CalmIcons.chevronRight(this, colors.mutedText)
             }
         }
     }
