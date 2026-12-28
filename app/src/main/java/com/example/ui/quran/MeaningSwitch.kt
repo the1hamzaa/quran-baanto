@@ -99,6 +99,20 @@ fun MeaningSwitch(
             }
             .testTag("meaning_switch")
     ) {
+        // Both labels share one size, shrunk just enough that "With meaning" fits on small
+        // phones with large text (it never gets cut to "With").
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight()) {
+        val half = constraints.maxWidth / 2 - with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+        val labelSize = remember(half) {
+            var sp = 14f
+            while (sp > 9f) {
+                val style = androidx.compose.ui.text.TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = sp.sp)
+                if (measurer.measure("With meaning", style, maxLines = 1, softWrap = false).size.width <= half) break
+                sp -= 0.5f
+            }
+            sp
+        }
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             listOf(false to "Arabic", true to "With meaning").forEach { (value, label) ->
                 val on = value == withMeaning
@@ -129,12 +143,14 @@ fun MeaningSwitch(
                         label,
                         fontFamily = InterFontFamily,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 14.sp,
+                        fontSize = labelSize.sp,
                         color = color,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
+        }
         }
     }
 }

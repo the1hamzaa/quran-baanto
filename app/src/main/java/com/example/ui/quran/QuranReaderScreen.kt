@@ -1246,7 +1246,8 @@ private fun AyahMeaning(
     markerColor: Color
 ) {
     var notesOpen by remember { mutableStateOf(false) }
-    val size = (fontSizeSp * 0.68f).coerceIn(15f, 26f)
+    // Urdu and Farsi read better a little larger than Latin text.
+    val size = (fontSizeSp * if (rtl) 0.76f else 0.68f).coerceIn(15f, 28f)
     Column(
         modifier = Modifier
             .fillMaxWidth()

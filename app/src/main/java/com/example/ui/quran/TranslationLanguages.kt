@@ -149,8 +149,9 @@ private fun TranslationLanguageRow(
                 if (latin) lang.translator else "${lang.language} · ${lang.translator}",
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
+                lineHeight = 18.sp,
                 color = colors.mutedText,
-                maxLines = 1
+                maxLines = 2
             )
             val status: Pair<String, Color>? = when {
                 state is TranslationState.Failed -> state.message to colors.wineText
