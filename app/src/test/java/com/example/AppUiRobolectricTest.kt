@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.db.AppDatabase
@@ -80,8 +81,8 @@ class AppUiRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("0 of 10 pages").assertIsDisplayed()
-        composeRule.onNodeWithTag("start_streak_cta").assertIsDisplayed()
+        composeRule.onNodeWithText("0 of 10 today", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("start_streak_cta").performScrollTo().assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Al-Mulk", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("14 days", substring = true).fetchSemanticsNodes().isEmpty())
 

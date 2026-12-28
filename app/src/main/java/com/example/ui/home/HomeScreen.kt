@@ -256,12 +256,6 @@ fun HomeScreen(
                     .testTag(if (isOptedIn) "home_streak_line" else "start_streak_cta")
                     .padding(vertical = 6.dp)
             )
-            Text(
-                "$pagesReadToday of $pagesGoal ${if (pagesGoal == 1) "page" else "pages"} today",
-                fontSize = 1.sp,
-                color = Color.Transparent,
-                modifier = Modifier.height(0.dp).testTag("home_pages_today")
-            )
           }
 
             // Your rooms
