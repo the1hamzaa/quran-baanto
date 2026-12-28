@@ -827,8 +827,10 @@ fun CreatePlanScreen(
                             ),
                             cursorBrush = SolidColor(colors.gold),
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                            modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
                         Spacer(modifier = Modifier.height(6.dp))
                         WaveDivider(color = colors.gold, strokeWidth = 1.4.dp)
 

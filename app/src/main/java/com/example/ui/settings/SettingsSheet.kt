@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,7 +124,17 @@ fun SettingsSheet(
     val firebaseProfile by distributionViewModel?.firebaseUserProfile?.collectAsState()
         ?: remember { mutableStateOf(null) }
 
-    var localNameDraft by remember(savedProfileName) { mutableStateOf(savedProfileName) }
+    // The draft is the source of truth while the sheet is open. It is filled once from the saved
+    // name and never overwritten by it again, so a slow save can't eat the last letter typed.
+    var localNameDraft by remember { mutableStateOf(savedProfileName) }
+    var nameTouched by remember { mutableStateOf(false) }
+    LaunchedEffect(savedProfileName) { if (!nameTouched) localNameDraft = savedProfileName }
+    LaunchedEffect(localNameDraft) {
+        if (nameTouched) {
+            kotlinx.coroutines.delay(600)
+            if (localNameDraft.trim() != savedProfileName) distributionViewModel?.setUserProfileName(localNameDraft.trim())
+        }
+    }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showDeleteProfileConfirm by remember { mutableStateOf(false) }
     var deleteProfileStatus by remember { mutableStateOf<String?>(null) }
@@ -197,9 +208,13 @@ fun SettingsSheet(
                     androidx.compose.foundation.text.BasicTextField(
                         value = localNameDraft,
                         onValueChange = {
-                            localNameDraft = it
-                            distributionViewModel?.setUserProfileName(it)
+                            nameTouched = true
+                            localNameDraft = it.take(40)
                         },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                        ),
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
                             fontFamily = InterFontFamily,
@@ -660,7 +675,7 @@ fun SettingsSheet(
             onDismissRequest = { showPrivacyDialog = false },
             title = {
                 Text(
-                    text = "Privacy & Data Safety",
+                    text = "Privacy",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 20.sp,
@@ -669,6 +684,9 @@ fun SettingsSheet(
             },
             text = {
                 Text(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
                     text = "Your reading, bookmarks, streaks and local rooms are stored only on this phone.\n\nOnline rooms and reading circles sync the names, assignments and progress that members can see, protected by Firestore security rules. Ads are provided by Google AdMob and only play when you choose to watch one.",
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
@@ -741,8 +759,10 @@ private fun OpenWaveUnderlineField(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("settings_profile_name_input")
-        )
+                .testTag("settings_profile_name_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
         WaveDivider(
             color = waveColor,

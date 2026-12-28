@@ -233,8 +233,9 @@ private fun NamePage(name: String, onName: (String) -> Unit, wantsStreak: Boolea
             decorationBox = { inner ->
                 if (name.isEmpty()) Text("Your name", fontFamily = InterFontFamily, fontSize = 20.sp, color = colors.mutedText)
                 inner()
-            }
-        )
+            },
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
         Spacer(Modifier.height(32.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

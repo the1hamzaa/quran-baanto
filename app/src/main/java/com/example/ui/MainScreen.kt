@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -77,6 +79,7 @@ fun MainScreen() {
         mutableStateOf(com.example.ui.onboarding.OnboardingState.shouldShow(onboardingContext))
     }
 
+    val keyboardFocus = androidx.compose.ui.platform.LocalFocusManager.current
     QuranBaantoTheme(darkTheme = isDarkTheme) {
         if (showOnboarding) {
             val savedName by distributionViewModel.userProfileName.collectAsState()
@@ -175,7 +178,12 @@ fun MainScreen() {
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                // Tapping anywhere that isn't a button or field closes the keyboard.
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { keyboardFocus.clearFocus() })
+                }
         ) { innerPadding ->
             NavHost(
                 navController = navController,

@@ -426,8 +426,9 @@ fun QuranReaderScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
 
                     Spacer(modifier = Modifier.height(16.dp))
 

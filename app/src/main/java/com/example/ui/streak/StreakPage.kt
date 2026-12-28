@@ -220,7 +220,7 @@ fun StreakPage(
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = if (isOptedIn) currentStreak.toString() else "0",
+                text = com.example.ui.components.countUpText(if (isOptedIn) currentStreak.toString() else "0"),
                 fontFamily = FrauncesFontFamily,
                 fontSize = 96.sp,
                 lineHeight = 90.sp,

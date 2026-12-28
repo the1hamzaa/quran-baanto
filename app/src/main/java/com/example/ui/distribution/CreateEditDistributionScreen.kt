@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -445,6 +446,7 @@ private fun Step1RoomType(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
@@ -637,6 +639,7 @@ private fun Step2DistributionType(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
@@ -990,8 +993,10 @@ private fun LocalOneTimeSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -1159,8 +1164,10 @@ private fun LocalOneTimeSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -1351,8 +1358,10 @@ private fun LocalMonthlySetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -1516,8 +1525,10 @@ private fun LocalMonthlySetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -1707,8 +1718,10 @@ private fun LocalAmalSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -1917,8 +1930,10 @@ private fun LocalAmalSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -2186,8 +2201,10 @@ private fun OnlineAmalSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -2444,8 +2461,10 @@ private fun OnlineKhatmSetup(
                         }
                         innerTextField()
                     },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 
@@ -2631,8 +2650,9 @@ private fun ParaCountPicker(
                         inner()
                     }
                 },
-                modifier = Modifier.testTag("custom_para_count")
-            )
+                modifier = Modifier.testTag("custom_para_count"),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = "paras (up to $remaining)",
