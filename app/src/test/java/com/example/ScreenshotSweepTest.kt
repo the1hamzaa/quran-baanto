@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.background
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -321,5 +322,21 @@ class ScreenshotSweepTest(
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage(File(outDir, "20-freeze-use.png").absolutePath)
+    }
+
+    @Test fun homeArchDayAndEvening() {
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background)
+                ) {
+                    com.example.ui.home.HomeArchWindow(false, "البقرة", "Page 47", "Al-Baqarah, Juz 3. 4 of 10 today", "Continue reading", {})
+                    com.example.ui.home.HomeArchWindow(true, "البقرة", "Page 47", "Al-Baqarah, Juz 3. 4 of 10 today", "Continue reading", {})
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage(File(outDir, "21-home-arch.png").absolutePath)
     }
 }

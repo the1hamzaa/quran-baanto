@@ -293,7 +293,7 @@ private fun isEveningNow(): Boolean {
  * and a few stars in the evening and in dark mode. Your page and the one button sit inside.
  */
 @Composable
-private fun HomeArchWindow(
+internal fun HomeArchWindow(
     evening: Boolean,
     arabic: String,
     title: String,
@@ -358,16 +358,18 @@ private fun HomeArchWindow(
                     color = if (evening) gold else colors.pine,
                     maxLines = 1
                 )
-                FitOneLineText(
-                    text = title,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = FrauncesFontFamily,
-                        color = if (evening) Color(0xFFF1EBDD) else Color(0xFF1B1B19),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    ),
-                    maxSize = 50.sp,
-                    minSize = 30.sp
-                )
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    FitOneLineText(
+                        text = title,
+                        style = androidx.compose.ui.text.TextStyle(
+                            fontFamily = FrauncesFontFamily,
+                            color = if (evening) Color(0xFFF1EBDD) else Color(0xFF1B1B19),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        ),
+                        maxSize = 50.sp,
+                        minSize = 30.sp
+                    )
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     line,
