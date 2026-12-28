@@ -629,7 +629,8 @@ private fun FitOneLineText(
             style = style.copy(fontSize = size.sp, lineHeight = (size + 4).sp),
             maxLines = 1,
             softWrap = false,
-            overflow = TextOverflow.Clip
+            overflow = TextOverflow.Clip,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
