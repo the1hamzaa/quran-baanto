@@ -12,6 +12,8 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.example.data.StreakRepository
 import com.example.data.db.AppDatabase
 import com.example.data.db.DistributionEntity
@@ -32,7 +34,6 @@ import com.example.ui.quran.QuranReaderScreen
 import com.example.ui.streak.CircleDetailScreen
 import com.example.ui.streak.CirclesPage
 import com.example.ui.streak.CreateCircleScreen
-import com.example.ui.streak.CreatePlanScreen
 import com.example.ui.streak.JoinCircleScreen
 import com.example.ui.streak.JourneyScreen
 import com.example.ui.theme.QuranBaantoTheme
@@ -290,7 +291,75 @@ class ScreenshotSweepTest(
     }
 
     @Test fun createPlan() = shoot("13-create-plan") {
-        CreatePlanScreen(currentBookmarkPage = 1, onCreateFinishQuran = { _, _, _ -> }, onCreateMemorize = { _, _, _, _, _ -> }, onCreateWeekly = { _, _, _, _, _ -> }, onBack = {})
+        com.example.ui.streak.NewPlanWizard(initialKind = com.example.domain.PlanEngine.Kind.FINISH, currentPage = 120, onCreate = {}, onBack = {})
+    }
+
+    @Test fun createPlanStart() = shoot("28-new-plan-what") {
+        com.example.ui.streak.NewPlanWizard(initialKind = null, currentPage = 1, onCreate = {}, onBack = {})
+    }
+
+    @Test fun createPlanRepeat() = shoot("29-new-plan-repeat") {
+        com.example.ui.streak.NewPlanWizard(initialKind = com.example.domain.PlanEngine.Kind.REPEAT, currentPage = 1, onCreate = {}, onBack = {})
+    }
+
+    private fun samplePlans(): List<com.example.data.db.ReadingPlanEntity> {
+        val today = java.time.LocalDate.now()
+        return listOf(
+            com.example.data.db.ReadingPlanEntity(id = 1, title = "Finish the Quran", dailyTargetPages = 5, startDate = today.minusDays(5).toString(), totalPagesReadInPlan = 15, targetCompletionDate = today.plusDays(110).toString()),
+            com.example.data.db.ReadingPlanEntity(id = 2, title = "Memorise Al-Mulk", planType = com.example.data.db.PlanType.MEMORIZE, targetSurahNumber = 67, dailyTargetAyahs = 3, memorisedAyahs = 9, startDate = today.minusDays(4).toString(), shakyAyahsCsv = "7"),
+            com.example.data.db.ReadingPlanEntity(id = 3, title = "Al-Kahf on Fridays", planType = com.example.data.db.PlanType.WEEKLY, targetSurahNumber = 18, repeatDaysMask = 1 shl 4, startDate = today.minusDays(20).toString())
+        )
+    }
+
+    private fun samplePages(): Map<java.time.LocalDate, Int> {
+        val today = java.time.LocalDate.now()
+        return mapOf(today.minusDays(5) to 5, today.minusDays(4) to 6, today.minusDays(2) to 4, today to 3)
+    }
+
+    @Test fun plansTab() = shoot("30-plans") {
+        com.example.ui.streak.PlansTab(plans = samplePlans(), pagesToday = 3, pagesByDate = samplePages(), onOpenPlan = {}, onOpenWeek = {}, onNewPlan = {})
+    }
+
+    @Test fun plansEmpty() = shoot("31-plans-empty") {
+        com.example.ui.streak.PlansTab(plans = emptyList(), pagesToday = 0, pagesByDate = emptyMap(), onOpenPlan = {}, onOpenWeek = {}, onNewPlan = {})
+    }
+
+    @Test fun planDetail() = shoot("32-plan-detail") {
+        val plan = samplePlans()[0]
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        ctx.getSharedPreferences("plan_catchup", android.content.Context.MODE_PRIVATE).edit().putString("p1", java.time.LocalDate.now().toString()).apply()
+        com.example.ui.streak.PlanDetailScreen(plan = plan, pagesToday = 3, pagesByDate = samplePages(), onBack = {}, onOpenPage = {}, onOpenSurahAyah = { _, _ -> }, onCheckIn = {}, onTest = {}, onMarkRead = {}, onCatchUp = { _, _, _ -> }, onReminders = { _, _, _ -> }, onDelete = {})
+    }
+
+    @Test fun planMemorise() = shoot("33-plan-memorise") {
+        com.example.ui.streak.PlanDetailScreen(plan = samplePlans()[1], pagesToday = 3, pagesByDate = samplePages(), onBack = {}, onOpenPage = {}, onOpenSurahAyah = { _, _ -> }, onCheckIn = {}, onTest = {}, onMarkRead = {}, onCatchUp = { _, _, _ -> }, onReminders = { _, _, _ -> }, onDelete = {})
+    }
+
+    @Test fun testMyself() = shoot("34-test-myself") {
+        com.example.ui.streak.TestMyselfScreen(
+            surahName = "Al-Mulk",
+            verses = listOf(7 to "إِذَآ أُلْقُوا۟ فِيهَا سَمِعُوا۟ لَهَا شَهِيقًا وَهِىَ تَفُورُ", 8 to "تَكَادُ تَمَيَّزُ مِنَ ٱلْغَيْظِ"),
+            onFinish = { _, _ -> }, onClose = {}
+        )
+    }
+
+    @Test fun weeklyReview() = shoot("35-weekly-review") {
+        val today = java.time.LocalDate.now()
+        val plans = samplePlans()
+        com.example.ui.streak.WeeklyReviewScreen(
+            week = com.example.domain.PlanEngine.week(today, samplePages()),
+            summaries = plans.map { it to com.example.domain.PlanEngine.summarise(it, today, 3) },
+            goal = 5, onBack = {}, onOpenPlan = {}
+        )
+    }
+
+    @Test fun calendar() = shoot("36-calendar") {
+        val today = java.time.LocalDate.now()
+        val logs = (0..12).map { i ->
+            val d = today.minusDays(i.toLong())
+            com.example.data.db.DailyLogEntity(dateKey = d.toString(), pagesReadCount = listOf(10, 4, 0, 12, 10, 2, 10)[i % 7], targetPagesCount = 10, hasMetGoal = i % 7 in listOf(0, 3, 4, 6), freezeShieldUsed = i == 9)
+        }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(24.dp)) { com.example.ui.streak.ProgressCalendar(logs = logs) }
     }
 
     private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {

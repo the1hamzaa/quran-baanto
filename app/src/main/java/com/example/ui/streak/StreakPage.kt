@@ -199,7 +199,8 @@ fun StreakPage(
     onSelectPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onOpenFreeze: () -> Unit = {},
-    weekDays: List<com.example.ui.components.DayBubbleItem> = emptyList()
+    weekDays: List<com.example.ui.components.DayBubbleItem> = emptyList(),
+    logs: List<DailyLogEntity> = emptyList()
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val isOptedIn = streak?.isOptedIn == true
@@ -305,6 +306,8 @@ fun StreakPage(
 
         Spacer(Modifier.height(28.dp))
         StreakFreezeCard(streak = streak, onOpen = onOpenFreeze)
+        Spacer(Modifier.height(30.dp))
+        ProgressCalendar(logs = logs)
     }
 }
 

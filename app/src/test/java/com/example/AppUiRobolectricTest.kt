@@ -92,6 +92,29 @@ class AppUiRobolectricTest {
     }
 
     @Test
+    fun newPlanWizardPagesADayMakesAPlanSpec() {
+        var made: com.example.domain.PlanSpec? = null
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = false) {
+                com.example.ui.streak.NewPlanWizard(initialKind = null, currentPage = 1, onCreate = { made = it }, onBack = {})
+            }
+        }
+        composeRule.onNodeWithTag("wizard_kind_finish").performClick()
+        composeRule.onNodeWithTag("wizard_next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("More pages", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("10").performClick()
+        composeRule.onNodeWithTag("wizard_next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wizard_catch_move_date").performClick()
+        composeRule.onNodeWithTag("wizard_start").performClick()
+        val spec = made!!
+        assertTrue(spec.pagesPerDay == 10 && spec.byDate == null)
+        assertTrue(spec.catchUp == com.example.domain.PlanEngine.CatchUp.MOVE_DATE)
+        assertTrue(spec.kind == com.example.domain.PlanEngine.Kind.FINISH && spec.startPage == 1)
+    }
+
+    @Test
     fun quranListScreenDisplaysBothSurahAndJuzTabsAndSwitches() {
         val quranVm = QuranViewModel(app)
 

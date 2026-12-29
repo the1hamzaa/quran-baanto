@@ -472,6 +472,7 @@ class ExampleUnitTest {
             override suspend fun getDailyLogDirect(dateKey: String): com.example.data.db.DailyLogEntity? = null
             override suspend fun insertOrUpdateDailyLog(log: com.example.data.db.DailyLogEntity) {}
             override fun getRecentLogs(limit: Int): kotlinx.coroutines.flow.Flow<List<com.example.data.db.DailyLogEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override fun getAllLogs(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.DailyLogEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
             override suspend fun getAllLogsDirect(): List<com.example.data.db.DailyLogEntity> = emptyList()
             override fun getActivePlans(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.ReadingPlanEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
             override fun getAllPlans(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.ReadingPlanEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
@@ -521,6 +522,7 @@ class ExampleUnitTest {
             override suspend fun getDailyLogDirect(dateKey: String): com.example.data.db.DailyLogEntity? = null
             override suspend fun insertOrUpdateDailyLog(log: com.example.data.db.DailyLogEntity) {}
             override fun getRecentLogs(limit: Int): kotlinx.coroutines.flow.Flow<List<com.example.data.db.DailyLogEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
+            override fun getAllLogs(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.DailyLogEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
             override suspend fun getAllLogsDirect(): List<com.example.data.db.DailyLogEntity> = emptyList()
             override fun getActivePlans(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.ReadingPlanEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
             override fun getAllPlans(): kotlinx.coroutines.flow.Flow<List<com.example.data.db.ReadingPlanEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())

@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,7 +36,10 @@ import kotlinx.coroutines.launch
 
 private sealed interface ProgressSubScreen {
     data object None : ProgressSubScreen
-    data object CreatePlan : ProgressSubScreen
+    data class CreatePlan(val kind: com.example.domain.PlanEngine.Kind? = null) : ProgressSubScreen
+    data class PlanDetail(val planId: Long) : ProgressSubScreen
+    data class TestMyself(val planId: Long) : ProgressSubScreen
+    data object WeeklyReview : ProgressSubScreen
     data object CreateCircle : ProgressSubScreen
     data object JoinCircle : ProgressSubScreen
     data class CircleDetail(val circleId: Long) : ProgressSubScreen
@@ -69,6 +74,8 @@ fun JourneyScreen(
         com.example.ui.components.weekDayItems(streak, recentLogs, todayLog)
     }
     val activePlans by streakViewModel.activePlansState.collectAsStateWithLifecycle()
+    val pagesByDate by streakViewModel.pagesByDate.collectAsStateWithLifecycle()
+    val allLogs by streakViewModel.allLogs.collectAsStateWithLifecycle()
     val circles by streakViewModel.streakCirclesState.collectAsStateWithLifecycle()
     val allCircleMembers by streakViewModel.allCircleMembersState.collectAsStateWithLifecycle()
     val userProfileName by streakViewModel.userProfileName.collectAsStateWithLifecycle()
@@ -194,44 +201,87 @@ fun JourneyScreen(
         label = "progress_subscreen_transition"
     ) { activeSubScreen ->
         when (activeSubScreen) {
-            ProgressSubScreen.CreatePlan -> {
-                CreatePlanScreen(
-                    currentBookmarkPage = currentBookmarkPage,
-                    onCreateFinishQuran = { days, startPage, dailyReminder ->
-                        streakViewModel.createFinishQuranPlan(
-                            durationDays = days,
-                            startPage = startPage,
-                            dailyReminderEnabled = dailyReminder
-                        ) {
-                            subScreen = ProgressSubScreen.None
-                            scope.launch { pagerState.animateScrollToPage(1) }
-                        }
-                    },
-                    onCreateMemorize = { title, surahNumber, versesPerDay, totalVerses, dailyReminder ->
-                        streakViewModel.createMemorizePlan(
-                            title = title,
-                            surahNumber = surahNumber,
-                            versesPerDay = versesPerDay,
-                            totalVerses = totalVerses,
-                            dailyReminderEnabled = dailyReminder
-                        ) {
-                            subScreen = ProgressSubScreen.None
-                            scope.launch { pagerState.animateScrollToPage(1) }
-                        }
-                    },
-                    onCreateWeekly = { title, surahNumber, dayOfWeek, totalWeeks, dailyReminder ->
-                        streakViewModel.createWeeklyPlan(
-                            title = title,
-                            surahNumber = surahNumber,
-                            dayOfWeek = dayOfWeek,
-                            totalWeeks = totalWeeks,
-                            dailyReminderEnabled = dailyReminder
-                        ) {
-                            subScreen = ProgressSubScreen.None
-                            scope.launch { pagerState.animateScrollToPage(1) }
+            is ProgressSubScreen.CreatePlan -> {
+                NewPlanWizard(
+                    initialKind = activeSubScreen.kind,
+                    currentPage = currentBookmarkPage,
+                    onCreate = { spec ->
+                        streakViewModel.createPlan(spec) { id ->
+                            subScreen = ProgressSubScreen.PlanDetail(id)
+                            scope.launch { pagerState.scrollToPage(1) }
                         }
                     },
                     onBack = { subScreen = ProgressSubScreen.None }
+                )
+            }
+
+            is ProgressSubScreen.PlanDetail -> {
+                val plan = activePlans.firstOrNull { it.id == activeSubScreen.planId }
+                if (plan == null) {
+                    LaunchedEffect(activePlans) {
+                        kotlinx.coroutines.delay(400)
+                        if (activePlans.none { it.id == activeSubScreen.planId }) subScreen = ProgressSubScreen.None
+                    }
+                    Box(Modifier.fillMaxSize().background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background))
+                } else {
+                    PlanDetailScreen(
+                        plan = plan,
+                        pagesToday = todayPagesRead,
+                        pagesByDate = pagesByDate,
+                        onBack = { subScreen = ProgressSubScreen.None },
+                        onOpenPage = { page ->
+                            val (s, a) = firstAyahOnPage(page)
+                            onContinueReading(QuranPageMapper.getJuzForPage(page), s, a)
+                        },
+                        onOpenSurahAyah = { s, a ->
+                            onContinueReading(QuranPageMapper.getJuzForPage(QuranPageMapper.getPageForAyah(s, a)), s, a)
+                        },
+                        onCheckIn = { learned -> streakViewModel.memoriseCheckIn(plan.id, learned) },
+                        onTest = { subScreen = ProgressSubScreen.TestMyself(plan.id) },
+                        onMarkRead = { streakViewModel.markRepeatRead(plan.id) },
+                        onCatchUp = { mode, makeDefault, deficit -> streakViewModel.applyCatchUp(plan.id, mode, makeDefault, deficit) },
+                        onReminders = { daily, minutes, night -> streakViewModel.updatePlanReminders(plan.id, daily, minutes, night) },
+                        onDelete = {
+                            streakViewModel.deletePlan(plan.id)
+                            subScreen = ProgressSubScreen.None
+                        }
+                    )
+                }
+            }
+
+            is ProgressSubScreen.TestMyself -> {
+                val plan = activePlans.firstOrNull { it.id == activeSubScreen.planId }
+                val surahNo = plan?.targetSurahNumber ?: 1
+                val learned = plan?.memorisedAyahs ?: 0
+                val verses by androidx.compose.runtime.produceState(emptyList<Pair<Int, String>>(), surahNo, learned) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val d = com.example.data.quran.QuranRepository.getSurahDetail(context, surahNo)
+                        val upTo = learned.coerceAtMost(d.verses.size)
+                        // The last ten learned ayahs, so a test stays short.
+                        ((upTo - 9).coerceAtLeast(1)..upTo).map { it to d.verses[it - 1] }
+                    }
+                }
+                BackHandler { subScreen = ProgressSubScreen.PlanDetail(activeSubScreen.planId) }
+                TestMyselfScreen(
+                    surahName = com.example.data.quran.SurahCatalog.getSurahInfo(surahNo).transliteration,
+                    verses = verses,
+                    onFinish = { solid, shaky ->
+                        streakViewModel.recordTest(activeSubScreen.planId, solid, shaky)
+                        subScreen = ProgressSubScreen.PlanDetail(activeSubScreen.planId)
+                    },
+                    onClose = { subScreen = ProgressSubScreen.PlanDetail(activeSubScreen.planId) }
+                )
+            }
+
+            ProgressSubScreen.WeeklyReview -> {
+                val today = java.time.LocalDate.now()
+                val summaries = activePlans.map { it to com.example.domain.PlanEngine.summarise(it, today, todayPagesRead, com.example.domain.PlanEngine.doneDates(it).count { d -> d == today }) }
+                WeeklyReviewScreen(
+                    week = com.example.domain.PlanEngine.week(today, pagesByDate),
+                    summaries = summaries,
+                    goal = (todayLog?.targetPagesCount ?: 10).coerceAtLeast(1),
+                    onBack = { subScreen = ProgressSubScreen.None },
+                    onOpenPlan = { subScreen = ProgressSubScreen.PlanDetail(it) }
                 )
             }
 
@@ -307,13 +357,28 @@ fun JourneyScreen(
                       .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
               ) {
                 androidx.compose.foundation.layout.Column(Modifier.padding(start = 28.dp, end = 28.dp, top = 28.dp)) {
+                  androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.material3.Text(
                         "Progress",
                         fontFamily = com.example.ui.theme.FrauncesFontFamily,
                         fontSize = 40.sp,
                         lineHeight = 44.sp,
-                        color = com.example.ui.theme.QuranBaantoDesignSystem.colors.text
+                        color = com.example.ui.theme.QuranBaantoDesignSystem.colors.text,
+                        modifier = Modifier.weight(1f)
                     )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = pagerState.currentPage == 1 && activePlans.isNotEmpty(),
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(120))
+                    ) {
+                        com.example.ui.components.CalmSmallButton(
+                            text = "+ New plan",
+                            onClick = { subScreen = ProgressSubScreen.CreatePlan() },
+                            filled = true,
+                            modifier = Modifier.testTag("plans_new_plan")
+                        )
+                    }
+                  }
                     androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
                     com.example.ui.components.CalmTabs(
                         tabs = listOf("Streak", "Plans", "Circles"),
@@ -343,36 +408,17 @@ fun JourneyScreen(
                                 scope.launch { pagerState.animateScrollToPage(targetPage) }
                             },
                             onOpenFreeze = { showFreezeDialog = true },
-                            weekDays = weekDays
+                            weekDays = weekDays,
+                            logs = allLogs
                         )
 
-                        1 -> PlansPage(
+                        1 -> PlansTab(
                             plans = activePlans,
-                            todayLog = todayLog,
-                            onCreateNewPlan = { subScreen = ProgressSubScreen.CreatePlan },
-                            onOpenQuranPage = { pageNumber, surahNumber ->
-                                if (surahNumber != null) {
-                                    onOpenSurahReader(surahNumber)
-                                } else {
-                                    val paraNum = QuranPageMapper.getJuzForPage(pageNumber)
-                                    onContinueReading(paraNum, null, null)
-                                }
-                            },
-                            onMarkPlanTodayDone = { planId ->
-                                streakViewModel.markPlanTodayDone(planId)
-                            },
-                            onDeletePlan = { planId ->
-                                streakViewModel.deletePlan(planId)
-                            },
-                            onGoToStreak = {
-                                scope.launch { pagerState.animateScrollToPage(0) }
-                            },
-                            onGoToCircles = {
-                                scope.launch { pagerState.animateScrollToPage(2) }
-                            },
-                            onSelectPage = { targetPage ->
-                                scope.launch { pagerState.animateScrollToPage(targetPage) }
-                            }
+                            pagesToday = todayPagesRead,
+                            pagesByDate = pagesByDate,
+                            onOpenPlan = { subScreen = ProgressSubScreen.PlanDetail(it) },
+                            onOpenWeek = { subScreen = ProgressSubScreen.WeeklyReview },
+                            onNewPlan = { subScreen = ProgressSubScreen.CreatePlan(it) }
                         )
 
                         else -> CirclesPage(
