@@ -58,7 +58,7 @@ fun ProgressCalendar(logs: List<DailyLogEntity>, modifier: Modifier = Modifier) 
             else -> DayMark.MISSED
         }
     }
-    Column(modifier.fillMaxWidth().testTag("progress_calendar")) {
+    Column(modifier.fillMaxWidth().background(colors.background).testTag("progress_calendar")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH) + if (month.year != today.year) " ${month.year}" else "",
@@ -167,7 +167,7 @@ private fun DayCell(d: LocalDate, m: DayMark, picked: Boolean, onClick: () -> Un
             val r = size.minDimension / 2f
             when (m) {
                 DayMark.GOAL -> drawCircle(fill, r)
-                DayMark.SOME -> { drawCircle(fill.copy(alpha = 0.22f), r); drawArc(fill, 90f, 180f, true) }
+                DayMark.SOME -> { drawCircle(fill.copy(alpha = 0.18f), r); drawArc(fill, 90f, 180f, false, topLeft = Offset(1.dp.toPx(), 1.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), style = Stroke(2.dp.toPx())) }
                 DayMark.MISSED -> drawCircle(colors.wineText.copy(alpha = 0.7f), r - 1.dp.toPx(), style = Stroke(1.2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 5f))))
                 DayMark.FREEZE -> drawCircle(colors.gold, r - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
                 DayMark.TODAY -> drawCircle(colors.pineStrokes, r - 1.dp.toPx(), style = Stroke(1.6.dp.toPx()))

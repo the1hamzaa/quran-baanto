@@ -193,6 +193,7 @@ fun PlansTab(
     modifier: Modifier = Modifier
 ) {
     val colors = QuranBaantoDesignSystem.colors
+    val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     val today = remember { LocalDate.now() }
     val summaries = remember(plans, pagesToday, pagesByDate) {
         plans.map { it to PlanEngine.summarise(it, today, pagesToday, PlanEngine.doneDates(it).count { d -> d == today }) }
@@ -200,6 +201,7 @@ fun PlansTab(
     Column(
         modifier
             .fillMaxSize()
+            .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(top = 18.dp, bottom = 24.dp)
             .testTag("plans_tab")
@@ -248,7 +250,10 @@ fun PlansTab(
                 PlanTypeBadge(PlanEngine.kind(plan))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (bigText) {
+                        Text(planDisplayTitle(plan), fontFamily = FrauncesFontFamily, fontSize = 18.sp, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        PlanStatusChip(s.status)
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(planDisplayTitle(plan), fontFamily = FrauncesFontFamily, fontSize = 18.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Spacer(Modifier.width(8.dp))
                         PlanStatusChip(s.status)
@@ -423,7 +428,7 @@ fun PlanDetailScreen(
                 val r = s.today.revise
                 if (r != null) {
                     Text("Today, step 1: revise", fontFamily = InterFontFamily, fontSize = 12.sp, color = colors.mutedText)
-                    val shaky = plan.shakyAyahsCsv.split(',').mapNotNull { it.trim().toIntOrNull() }
+                    val shaky = plan.shakyAyahsCsv.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it !in r }
                     Text(
                         "Ayahs ${r.first} to ${r.last}" + if (shaky.isNotEmpty()) ", and ${shaky.joinToString(", ")}" else "",
                         fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.text
@@ -460,12 +465,15 @@ fun PlanDetailScreen(
         if (kind == Kind.MEMORISE) {
             Text("How did it go?", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.text, modifier = Modifier.padding(start = 28.dp, top = 18.dp, bottom = 10.dp))
             val checked = plan.lastCheckInDate == today.toString()
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (checked && plan.lastCheckInLearned) CalmPrimaryButton("Memorised", onClick = { onCheckIn(true) }, height = 50.dp, modifier = Modifier.weight(1f).testTag("memorise_done"))
-                else if (checked) CalmOutlineButton("I've memorised it", onClick = { onCheckIn(true) }, strong = true, modifier = Modifier.weight(1f).testTag("memorise_done"))
-                else CalmPrimaryButton("I've memorised it", onClick = { onCheckIn(true) }, height = 50.dp, modifier = Modifier.weight(1f).testTag("memorise_done"))
-                CalmOutlineButton(if (checked && !plan.lastCheckInLearned) "Another day: yes" else "Need another day", onClick = { onCheckIn(false) }, modifier = Modifier.weight(1f).testTag("memorise_another_day"))
+            val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+            val checkIns: @Composable (Modifier) -> Unit = { bm ->
+                if (checked && plan.lastCheckInLearned) CalmPrimaryButton("Memorised", onClick = { onCheckIn(true) }, height = 50.dp, modifier = bm.testTag("memorise_done"))
+                else if (checked) CalmOutlineButton("I've memorised it", onClick = { onCheckIn(true) }, strong = true, modifier = bm.testTag("memorise_done"))
+                else CalmPrimaryButton("I've memorised it", onClick = { onCheckIn(true) }, height = 50.dp, modifier = bm.testTag("memorise_done"))
+                CalmOutlineButton(if (checked && !plan.lastCheckInLearned) "Another day, noted" else "Need another day", onClick = { onCheckIn(false) }, modifier = bm.testTag("memorise_another_day"))
             }
+            if (bigText) Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { checkIns(Modifier.fillMaxWidth()) }
+            else Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { checkIns(Modifier.weight(1f)) }
             Row(
                 Modifier
                     .padding(horizontal = 16.dp, vertical = 10.dp)

@@ -195,26 +195,32 @@ fun HomeScreen(
             startStreak = if (!isOptedIn) onNavigateToStreaks else null,
             onSettings = onOpenSettings
         )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .offset(y = (-14).dp)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+        val homeButtons: @Composable (Modifier, Modifier) -> Unit = { m1, m2 ->
             com.example.ui.components.CalmPrimaryButton(
                 text = resumeActionText,
                 onClick = openReading,
                 height = 50.dp,
-                modifier = Modifier.weight(1.4f).testTag("resume_reading_link")
+                modifier = m1.testTag("resume_reading_link")
             )
             com.example.ui.components.CalmOutlineButton(
                 text = "Today's plan",
                 onClick = onNavigateToStreaks,
                 strong = true,
                 height = 50.dp,
-                modifier = Modifier.weight(1f).testTag("home_todays_plan")
+                modifier = m2.testTag("home_todays_plan")
             )
+        }
+        if (bigText) {
+            Column(
+                Modifier.fillMaxWidth().offset(y = (-14).dp).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) { homeButtons(Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().offset(y = (-14).dp).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) { homeButtons(Modifier.weight(1.4f), Modifier.weight(1f)) }
         }
         HomeRoomRings(
             rooms = distributions,
