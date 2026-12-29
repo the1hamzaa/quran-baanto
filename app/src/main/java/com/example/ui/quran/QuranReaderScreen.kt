@@ -102,7 +102,7 @@ import com.example.ui.components.toArabicNumerals
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.IndoPakFontFamily
 import com.example.ui.theme.InterFontFamily
-import com.example.ui.viewmodel.ArabicFontStyle
+import com.example.data.quran.ArabicFontStyle
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ReadingTheme
 import kotlinx.coroutines.launch
