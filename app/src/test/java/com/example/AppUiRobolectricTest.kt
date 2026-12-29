@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -102,7 +103,7 @@ class AppUiRobolectricTest {
         composeRule.onNodeWithTag("wizard_kind_finish").performClick()
         composeRule.onNodeWithTag("wizard_next").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("More pages", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithContentDescription("More pages").assertExists()
         composeRule.onNodeWithText("10").performClick()
         composeRule.onNodeWithTag("wizard_next").performClick()
         composeRule.waitForIdle()
