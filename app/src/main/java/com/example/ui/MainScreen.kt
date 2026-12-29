@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -77,6 +79,7 @@ fun MainScreen() {
         mutableStateOf(com.example.ui.onboarding.OnboardingState.shouldShow(onboardingContext))
     }
 
+    val keyboardFocus = androidx.compose.ui.platform.LocalFocusManager.current
     QuranBaantoTheme(darkTheme = isDarkTheme) {
         if (showOnboarding) {
             val savedName by distributionViewModel.userProfileName.collectAsState()
@@ -175,7 +178,12 @@ fun MainScreen() {
             },
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             containerColor = MaterialTheme.colorScheme.background,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                // Tapping anywhere that isn't a button or field closes the keyboard.
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { keyboardFocus.clearFocus() })
+                }
         ) { innerPadding ->
             NavHost(
                 navController = navController,
@@ -183,7 +191,12 @@ fun MainScreen() {
                 enterTransition = {
                     val targetIsTab = targetState.destination.route in TopLevelTabRoutes
                     val initialIsTab = initialState.destination.route in TopLevelTabRoutes
-                    if (targetIsTab && initialIsTab) {
+                    if (targetState.destination.route?.startsWith("distribution_detail") == true &&
+                        com.example.ui.components.RoomOpenOrigin.isFresh()
+                    ) {
+                        // The room itself animates (it grows from the tapped row).
+                        fadeIn(animationSpec = tween(1))
+                    } else if (targetIsTab && initialIsTab) {
                         fadeIn(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
                             scaleIn(
                                 initialScale = 0.985f,
@@ -199,7 +212,12 @@ fun MainScreen() {
                 exitTransition = {
                     val targetIsTab = targetState.destination.route in TopLevelTabRoutes
                     val initialIsTab = initialState.destination.route in TopLevelTabRoutes
-                    if (targetIsTab && initialIsTab) {
+                    if (targetState.destination.route?.startsWith("distribution_detail") == true &&
+                        com.example.ui.components.RoomOpenOrigin.isFresh()
+                    ) {
+                        // The room grows over the list; the list stays put underneath.
+                        fadeOut(animationSpec = tween(420, delayMillis = 300))
+                    } else if (targetIsTab && initialIsTab) {
                         fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
                     } else {
                         slideOutHorizontally(
@@ -281,6 +299,15 @@ fun MainScreen() {
                                 quranViewModel.selectSurah(surahNum)
                             }
                             navController.navigate("quran_reader_surah/$surahNum")
+                        },
+                        onOpenBookmark = { b ->
+                            if (b.mode == com.example.data.quran.ReadMode.PARA) {
+                                quranViewModel.selectPara(b.id, b.ayahNumber, b.surahNumber)
+                                navController.navigate("quran_reader_para/${b.id}")
+                            } else {
+                                quranViewModel.selectSurah(b.id, b.ayahNumber)
+                                navController.navigate("quran_reader_surah/${b.id}")
+                            }
                         }
                     )
                 }
@@ -296,9 +323,16 @@ fun MainScreen() {
                             quranViewModel.selectPara(paraNum)
                         }
                     }
+                    val readerTodayLog by streakViewModel.todayLog.collectAsState()
                     QuranReaderScreen(
                         quranViewModel = quranViewModel,
                         onBack = { navController.popBackStack() },
+                        pagesToday = readerTodayLog?.pagesReadCount ?: 0,
+                        dailyGoal = (readerTodayLog?.targetPagesCount ?: 10).coerceAtLeast(1),
+                        onOpenAllSaved = {
+                            navController.popBackStack()
+                            navController.navigate(BottomNavItem.Quran.route) { launchSingleTop = true }
+                        },
                         onAyahRead = { sNum, aNum, pNum, sName ->
                             streakViewModel.recordAyahRecitation(1, sNum, aNum, pNum, sName)
                         }
@@ -315,9 +349,16 @@ fun MainScreen() {
                             quranViewModel.selectSurah(surahNum)
                         }
                     }
+                    val readerTodayLog by streakViewModel.todayLog.collectAsState()
                     QuranReaderScreen(
                         quranViewModel = quranViewModel,
                         onBack = { navController.popBackStack() },
+                        pagesToday = readerTodayLog?.pagesReadCount ?: 0,
+                        dailyGoal = (readerTodayLog?.targetPagesCount ?: 10).coerceAtLeast(1),
+                        onOpenAllSaved = {
+                            navController.popBackStack()
+                            navController.navigate(BottomNavItem.Quran.route) { launchSingleTop = true }
+                        },
                         onAyahRead = { sNum, aNum, pNum, sName ->
                             streakViewModel.recordAyahRecitation(1, sNum, aNum, pNum, sName)
                         }

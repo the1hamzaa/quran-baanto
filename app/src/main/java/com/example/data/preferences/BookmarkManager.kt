@@ -63,6 +63,10 @@ class BookmarkManager(context: Context) {
         return list.sortedByDescending { it.timestamp }
     }
 
+    /** True once bookmarks have been saved here (even if the list is now empty): this copy is then the truth. */
+    @Synchronized
+    fun hasLocalBookmarkList(): Boolean = prefs.contains(KEY_ALL_BOOKMARKS)
+
     @Synchronized
     fun getLatestBookmark(): LastReadBookmark? {
         return getAllBookmarks().firstOrNull()

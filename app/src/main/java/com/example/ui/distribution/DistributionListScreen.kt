@@ -1,5 +1,7 @@
 package com.example.ui.distribution
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -246,13 +248,20 @@ fun DistributionListScreen(
                                 ) {
                                     items(filteredDistributions, key = { it.id }) { dist ->
                                         val participants = participantsByDistribution[dist.id].orEmpty()
-                                        DistributionRowItem(
-                                            distribution = dist,
-                                            participants = participants,
-                                            userProfileName = userProfileName,
-                                            onClick = { onOpenDistributionDetail(dist.id) },
-                                            onAdminClick = { adminDistributionId = dist.id }
-                                        )
+                                        var rowBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+                                        Box(Modifier.onGloballyPositioned { rowBounds = it.boundsInRoot() }) {
+                                            DistributionRowItem(
+                                                distribution = dist,
+                                                participants = participants,
+                                                userProfileName = userProfileName,
+                                                onClick = {
+                                                    // The room grows out of this row.
+                                                    com.example.ui.components.RoomOpenOrigin.set(dist.id, rowBounds)
+                                                    onOpenDistributionDetail(dist.id)
+                                                },
+                                                onAdminClick = { adminDistributionId = dist.id }
+                                            )
+                                        }
 
                                         Box(
                                             Modifier

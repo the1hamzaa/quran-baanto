@@ -232,7 +232,7 @@ fun OverlappingCirclesVector(
 
         // Circle 3 (Small Charcoal/Accent)
         drawCircle(
-            color = if (colors.isDark) Color(0xFF15181C) else Color(0xFF1B1B19),
+            color = if (colors.isDark) Color(0xFF0F1E19) else Color(0xFF1B1B19),
             radius = w * 0.16f,
             center = Offset(w * 0.62f, h * 0.76f)
         )

@@ -70,6 +70,7 @@
             android:name=".util.StreakReminderReceiver"
             android:enabled="true"
             android:exported="false" />
+        <receiver android:name=".util.PlanReminderReceiver" android:exported="false" />
 
         <receiver
             android:name=".util.ReminderBootReceiver"

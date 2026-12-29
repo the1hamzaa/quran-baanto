@@ -36,26 +36,29 @@ private val LightM3Colors = lightColorScheme(
 )
 
 private val DarkM3Colors = darkColorScheme(
-    primary = Color(0xFF2F6B5A),          // Pine
-    onPrimary = Color(0xFFF1EBDD),
-    primaryContainer = Color(0xFF262B31),  // Soft neutral
-    onPrimaryContainer = Color(0xFF7DB8A5),// Pine text
-    secondary = Color(0xFFC5A77D),        // Gold
-    onSecondary = Color(0xFF15181C),
-    secondaryContainer = Color(0xFF262B31),
-    onSecondaryContainer = Color(0xFFF1EBDD),
-    tertiary = Color(0xFFD58A9C),         // Wine text
-    onTertiary = Color(0xFF15181C),
-    background = Color(0xFF15181C),       // Dark background
-    onBackground = Color(0xFFF1EBDD),     // Text
-    surface = Color(0xFF15181C),
-    onSurface = Color(0xFFF1EBDD),
-    surfaceVariant = Color(0xFF262B31),   // Soft neutral
-    onSurfaceVariant = Color(0xFFA29F94), // Muted text
-    outline = Color(0xFFC5A77D),          // Gold
-    outlineVariant = Color(0xFF2A2F36),   // Rules
-    error = Color(0xFF8A3A50),            // Wine fill
-    onError = Color.White
+    primary = Color(0xFFE2C891),          // Gold
+    onPrimary = Color(0xFF0F1E19),
+    primaryContainer = Color(0xFF17302A),
+    onPrimaryContainer = Color(0xFFE2C891),
+    secondary = Color(0xFFC9A86F),
+    onSecondary = Color(0xFF0F1E19),
+    secondaryContainer = Color(0xFF17302A),
+    onSecondaryContainer = Color(0xFFEFE6D2),
+    tertiary = Color(0xFFF0B7A4),
+    onTertiary = Color(0xFF0F1E19),
+    background = Color(0xFF0F1E19),       // Night pine
+    onBackground = Color(0xFFEFE6D2),     // Ivory
+    surface = Color(0xFF0F1E19),
+    onSurface = Color(0xFFEFE6D2),
+    surfaceVariant = Color(0xFF17302A),
+    onSurfaceVariant = Color(0xFFA6A493),
+    outline = Color(0xFFC9A86F),
+    outlineVariant = Color(0xFF2B3B33),
+    error = Color(0xFFF0B7A4),
+    onError = Color(0xFF0F1E19),
+    surfaceContainer = Color(0xFF17302A),
+    surfaceContainerHigh = Color(0xFF1C3830),
+    surfaceContainerLow = Color(0xFF132722)
 )
 
 @Composable

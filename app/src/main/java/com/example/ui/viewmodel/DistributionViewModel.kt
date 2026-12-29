@@ -197,6 +197,44 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
     private val _selectedDistributionId = MutableStateFlow<Long?>(null)
     val selectedDistributionId: StateFlow<Long?> = _selectedDistributionId.asStateFlow()
 
+    /** Online rooms that have heard from the server since the app opened (placeholders until then). */
+    private val _syncedRoomIds = MutableStateFlow<Set<Long>>(emptySet())
+    val syncedRoomIds: StateFlow<Set<Long>> = _syncedRoomIds.asStateFlow()
+
+    private val _isRefreshingRoom = MutableStateFlow(false)
+    val isRefreshingRoom: StateFlow<Boolean> = _isRefreshingRoom.asStateFlow()
+
+    /** Pull to refresh in an online room: send anything waiting, then read the room again. */
+    fun refreshActiveRoom() {
+        val id = _selectedDistributionId.value ?: return
+        if (_isRefreshingRoom.value) return
+        viewModelScope.launch {
+            _isRefreshingRoom.value = true
+            val started = System.currentTimeMillis()
+            try {
+                if (firebaseConnectionStatus.value != FirebaseConnectionStatus.READY) {
+                    FirebaseCoreManager.retryInitialize(appContext)
+                }
+                repository.flushPendingOfflineChanges()
+                val dist = repository.getDistribution(id).first()
+                val code = dist?.roomPasscode
+                if (dist != null && dist.isOnline && !code.isNullOrBlank()) {
+                    FirebaseCoreManager.fetchOnlineRoomByPasscode(code)?.let { snapshot ->
+                        repository.applySnapshotAndCollectActivity(id, snapshot)
+                        _syncedRoomIds.value = _syncedRoomIds.value + id
+                    }
+                }
+            } catch (e: Exception) {
+                // Offline or slow: the room keeps showing what was saved.
+            } finally {
+                // Long enough for the spinner to read as "done", not a flicker.
+                val elapsed = System.currentTimeMillis() - started
+                if (elapsed < 600) kotlinx.coroutines.delay(600 - elapsed)
+                _isRefreshingRoom.value = false
+            }
+        }
+    }
+
     private val _selectedYear = MutableStateFlow(Calendar.getInstance().get(Calendar.YEAR))
     private val _selectedMonth = MutableStateFlow(Calendar.getInstance().get(Calendar.MONTH) + 1)
 
@@ -247,6 +285,7 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
                             KhatmNotificationHelper.notifyRoomNudge(appContext, pair.first, pair.second.name, it)
                         }
                         val events = repository.applySnapshotAndCollectActivity(pair.first, pair.second)
+                        _syncedRoomIds.value = _syncedRoomIds.value + pair.first
                         if (events.isNotEmpty() && preferencesDataStore.userSettingsFlow.first().notificationsEnabled) {
                             KhatmNotificationHelper.notifyRoomActivity(appContext, pair.first, pair.second.name, events)
                         }

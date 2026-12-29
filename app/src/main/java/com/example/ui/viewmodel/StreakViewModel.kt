@@ -302,6 +302,48 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    // --- Plans (4.2) ---
+
+    /** Pages read each day, for the calendar, the week and plan schedules. */
+    val pagesByDate: StateFlow<Map<java.time.LocalDate, Int>> = streakRepository.allLogsFlow
+        .map { logs -> logs.mapNotNull { l -> runCatching { java.time.LocalDate.parse(l.dateKey) to l.pagesReadCount }.getOrNull() }.toMap() }
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** Every day's log (freeze days included), for the calendar. */
+    val allLogs: StateFlow<List<DailyLogEntity>> = streakRepository.allLogsFlow
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun createPlan(spec: com.example.domain.PlanSpec, onCreated: (Long) -> Unit = {}) {
+        viewModelScope.launch {
+            val id = streakRepository.createPlan(spec)
+            com.example.util.PlanReminders.reschedule(getApplication())
+            onCreated(id)
+        }
+    }
+
+    fun memoriseCheckIn(planId: Long, learned: Boolean) {
+        viewModelScope.launch { streakRepository.memoriseCheckIn(planId, learned) }
+    }
+
+    fun recordTest(planId: Long, solid: Set<Int>, shaky: Set<Int>) {
+        viewModelScope.launch { streakRepository.recordTest(planId, solid, shaky) }
+    }
+
+    fun markRepeatRead(planId: Long) {
+        viewModelScope.launch { streakRepository.markRepeatRead(planId) }
+    }
+
+    fun applyCatchUp(planId: Long, mode: com.example.domain.PlanEngine.CatchUp, makeDefault: Boolean, deficit: Int) {
+        viewModelScope.launch { streakRepository.applyCatchUp(planId, mode, makeDefault, deficit) }
+    }
+
+    fun updatePlanReminders(planId: Long, daily: Boolean, minutes: Int, night: Boolean) {
+        viewModelScope.launch {
+            streakRepository.updatePlanReminders(planId, daily, minutes, night)
+            com.example.util.PlanReminders.reschedule(getApplication())
+        }
+    }
+
     fun markPlanTodayDone(planId: Long) {
         viewModelScope.launch {
             streakRepository.markPlanTodayDone(planId)

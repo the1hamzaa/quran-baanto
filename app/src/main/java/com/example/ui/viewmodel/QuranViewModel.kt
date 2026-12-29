@@ -112,11 +112,10 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
             }
             preferencesDataStore.bookmarksFlow.collectLatest { storeBookmarks ->
                 val localBookmarks = bookmarkManager.getAllBookmarks()
-                val merged = if (storeBookmarks.isNotEmpty()) {
-                    storeBookmarks
-                } else {
-                    localBookmarks
-                }
+                // The local list is written straight away on every change; the DataStore copy is
+                // written in the background and can lag (or land out of order), which used to bring
+                // a just-removed bookmark back. It's only used for installs that never had a local list.
+                val merged = if (bookmarkManager.hasLocalBookmarkList()) localBookmarks else storeBookmarks
                 // Older builds stored scroll positions here; never show those as bookmarks.
                 _allBookmarks.value = merged.filter { it.ayahText.isNotBlank() }
             }
@@ -237,6 +236,15 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removeBookmark(bookmark: LastReadBookmark) {
         removeBookmark(bookmark.mode, bookmark.id, bookmark.surahNumber, bookmark.ayahNumber)
+    }
+
+    /** Puts a removed bookmark back exactly as it was (Undo), in the same place in the list. */
+    fun restoreBookmark(bookmark: LastReadBookmark) {
+        bookmarkManager.addOrUpdateBookmark(bookmark)
+        _allBookmarks.value = bookmarkManager.getAllBookmarks()
+        viewModelScope.launch {
+            preferencesDataStore.addOrUpdateBookmark(bookmark)
+        }
     }
 
     fun isAyahBookmarked(mode: ReadMode, id: Int, surahNumber: Int, ayahNumber: Int): Boolean {

@@ -164,8 +164,10 @@ fun DeleteRoomScreen(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("delete_room_confirm_field")
-                )
+                        .testTag("delete_room_confirm_field"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(6.dp))
 

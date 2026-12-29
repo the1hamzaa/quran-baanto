@@ -6,8 +6,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.db.AppDatabase
@@ -80,14 +82,37 @@ class AppUiRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("0 of 10 pages").assertIsDisplayed()
-        composeRule.onNodeWithTag("start_streak_cta").assertIsDisplayed()
+        composeRule.onNodeWithText("0 of 10 pages", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("start_streak_cta").performScrollTo().assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Al-Mulk", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("14 days", substring = true).fetchSemanticsNodes().isEmpty())
 
         composeRule.onNodeWithTag("start_streak_cta").performClick()
         composeRule.waitForIdle()
         assertTrue(navigatedToStreaks)
+    }
+
+    @Test
+    fun newPlanWizardPagesADayMakesAPlanSpec() {
+        var made: com.example.domain.PlanSpec? = null
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = false) {
+                com.example.ui.streak.NewPlanWizard(initialKind = null, currentPage = 1, onCreate = { made = it }, onBack = {})
+            }
+        }
+        composeRule.onNodeWithTag("wizard_kind_finish").performClick()
+        composeRule.onNodeWithTag("wizard_next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("More pages").assertExists()
+        composeRule.onNodeWithText("10").performClick()
+        composeRule.onNodeWithTag("wizard_next").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("wizard_catch_move_date").performClick()
+        composeRule.onNodeWithTag("wizard_start").performClick()
+        val spec = made!!
+        assertTrue(spec.pagesPerDay == 10 && spec.byDate == null)
+        assertTrue(spec.catchUp == com.example.domain.PlanEngine.CatchUp.MOVE_DATE)
+        assertTrue(spec.kind == com.example.domain.PlanEngine.Kind.FINISH && spec.startPage == 1)
     }
 
     @Test

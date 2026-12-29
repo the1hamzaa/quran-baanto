@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -96,6 +97,7 @@ fun JoinDistributionScreen(
         modifier = modifier
             .fillMaxSize()
             .background(colors.background)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
@@ -170,8 +172,10 @@ fun JoinDistributionScreen(
                         .fillMaxWidth()
                         .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 16.dp, vertical = 16.dp)
-                        .testTag("join_room_code_input")
-                )
+                        .testTag("join_room_code_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -318,7 +322,7 @@ fun JoinDistributionScreen(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFFFFFFF),
+                    contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                     disabledContainerColor = colors.softNeutral,
                     disabledContentColor = colors.mutedText
                 ),

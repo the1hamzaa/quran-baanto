@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.background
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import com.example.data.StreakRepository
 import com.example.data.db.AppDatabase
 import com.example.data.db.DistributionEntity
@@ -31,7 +34,6 @@ import com.example.ui.quran.QuranReaderScreen
 import com.example.ui.streak.CircleDetailScreen
 import com.example.ui.streak.CirclesPage
 import com.example.ui.streak.CreateCircleScreen
-import com.example.ui.streak.CreatePlanScreen
 import com.example.ui.streak.JoinCircleScreen
 import com.example.ui.streak.JourneyScreen
 import com.example.ui.theme.QuranBaantoTheme
@@ -96,7 +98,11 @@ class ScreenshotSweepTest(
         RuntimeEnvironment.setQualifiers(qualifiers)
         RuntimeEnvironment.setFontScale(fontScale)
         FirebaseCoreManager.setCloudDisabledForTesting(true)
+        com.example.util.NetworkStatus.setForTest(true)
         app = ApplicationProvider.getApplicationContext<Context>() as Application
+        com.example.data.quran.Translations.resetForTest()
+        File(app.filesDir, "translations").deleteRecursively()
+        app.getSharedPreferences("quran_translation_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         db = AppDatabase.getDatabase(app)
         runBlocking(Dispatchers.IO) { seed() }
     }
@@ -104,6 +110,28 @@ class ScreenshotSweepTest(
     @After
     fun tearDown() {
         FirebaseCoreManager.setCloudDisabledForTesting(false)
+        com.example.util.NetworkStatus.setForTest(true)
+        com.example.data.quran.Translations.resetForTest()
+    }
+
+    /** Made-up meanings of different lengths, only for laying out the screen. */
+    private fun sampleTranslation(rtl: Boolean): List<List<com.example.data.quran.AyahTranslation>> {
+        val en = listOf(
+            "A short line of meaning.",
+            "A longer meaning that runs over two or three lines, so the screen shows how wrapped translation text sits under the Arabic.",
+            "A middle-length meaning with a note attached [1].",
+            "Another meaning, shown in the chosen language under the ayah."
+        )
+        val ur = listOf(
+            "یہ ترجمے کی ایک مختصر سطر ہے۔",
+            "یہ ایک لمبا ترجمہ ہے جو دو یا تین سطروں میں جاتا ہے تاکہ معلوم ہو کہ عربی کے نیچے کیسا لگتا ہے۔",
+            "درمیانی لمبائی کا ترجمہ، ایک نوٹ کے ساتھ [1]۔"
+        )
+        val pool = if (rtl) ur else en
+        return List(114) { s -> List(if (s == 1) 286 else 300) { a ->
+            val t = pool[(a + s) % pool.size]
+            com.example.data.quran.AyahTranslation(t, if (t.contains("[1]")) "[1] A note from the translator about this ayah." else "")
+        } }
     }
 
     private suspend fun seed() {
@@ -263,7 +291,75 @@ class ScreenshotSweepTest(
     }
 
     @Test fun createPlan() = shoot("13-create-plan") {
-        CreatePlanScreen(currentBookmarkPage = 1, onCreateFinishQuran = { _, _, _ -> }, onCreateMemorize = { _, _, _, _, _ -> }, onCreateWeekly = { _, _, _, _, _ -> }, onBack = {})
+        com.example.ui.streak.NewPlanWizard(initialKind = com.example.domain.PlanEngine.Kind.FINISH, currentPage = 120, onCreate = {}, onBack = {})
+    }
+
+    @Test fun createPlanStart() = shoot("28-new-plan-what") {
+        com.example.ui.streak.NewPlanWizard(initialKind = null, currentPage = 1, onCreate = {}, onBack = {})
+    }
+
+    @Test fun createPlanRepeat() = shoot("29-new-plan-repeat") {
+        com.example.ui.streak.NewPlanWizard(initialKind = com.example.domain.PlanEngine.Kind.REPEAT, currentPage = 1, onCreate = {}, onBack = {})
+    }
+
+    private fun samplePlans(): List<com.example.data.db.ReadingPlanEntity> {
+        val today = java.time.LocalDate.now()
+        return listOf(
+            com.example.data.db.ReadingPlanEntity(id = 1, title = "Finish the Quran", dailyTargetPages = 5, startDate = today.minusDays(5).toString(), totalPagesReadInPlan = 15, targetCompletionDate = today.plusDays(110).toString()),
+            com.example.data.db.ReadingPlanEntity(id = 2, title = "Memorise Al-Mulk", planType = com.example.data.db.PlanType.MEMORIZE, targetSurahNumber = 67, dailyTargetAyahs = 3, memorisedAyahs = 9, startDate = today.minusDays(4).toString(), shakyAyahsCsv = "7"),
+            com.example.data.db.ReadingPlanEntity(id = 3, title = "Al-Kahf on Fridays", planType = com.example.data.db.PlanType.WEEKLY, targetSurahNumber = 18, repeatDaysMask = 1 shl 4, startDate = today.minusDays(20).toString())
+        )
+    }
+
+    private fun samplePages(): Map<java.time.LocalDate, Int> {
+        val today = java.time.LocalDate.now()
+        return mapOf(today.minusDays(5) to 5, today.minusDays(4) to 6, today.minusDays(2) to 4, today to 3)
+    }
+
+    @Test fun plansTab() = shoot("30-plans") {
+        com.example.ui.streak.PlansTab(plans = samplePlans(), pagesToday = 3, pagesByDate = samplePages(), onOpenPlan = {}, onOpenWeek = {}, onNewPlan = {})
+    }
+
+    @Test fun plansEmpty() = shoot("31-plans-empty") {
+        com.example.ui.streak.PlansTab(plans = emptyList(), pagesToday = 0, pagesByDate = emptyMap(), onOpenPlan = {}, onOpenWeek = {}, onNewPlan = {})
+    }
+
+    @Test fun planDetail() = shoot("32-plan-detail") {
+        val plan = samplePlans()[0]
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        ctx.getSharedPreferences("plan_catchup", android.content.Context.MODE_PRIVATE).edit().putString("p1", java.time.LocalDate.now().toString()).apply()
+        com.example.ui.streak.PlanDetailScreen(plan = plan, pagesToday = 3, pagesByDate = samplePages(), onBack = {}, onOpenPage = {}, onOpenSurahAyah = { _, _ -> }, onCheckIn = {}, onTest = {}, onMarkRead = {}, onCatchUp = { _, _, _ -> }, onReminders = { _, _, _ -> }, onDelete = {})
+    }
+
+    @Test fun planMemorise() = shoot("33-plan-memorise") {
+        com.example.ui.streak.PlanDetailScreen(plan = samplePlans()[1], pagesToday = 3, pagesByDate = samplePages(), onBack = {}, onOpenPage = {}, onOpenSurahAyah = { _, _ -> }, onCheckIn = {}, onTest = {}, onMarkRead = {}, onCatchUp = { _, _, _ -> }, onReminders = { _, _, _ -> }, onDelete = {})
+    }
+
+    @Test fun testMyself() = shoot("34-test-myself") {
+        com.example.ui.streak.TestMyselfScreen(
+            surahName = "Al-Mulk",
+            verses = listOf(7 to "إِذَآ أُلْقُوا۟ فِيهَا سَمِعُوا۟ لَهَا شَهِيقًا وَهِىَ تَفُورُ", 8 to "تَكَادُ تَمَيَّزُ مِنَ ٱلْغَيْظِ"),
+            onFinish = { _, _ -> }, onClose = {}
+        )
+    }
+
+    @Test fun weeklyReview() = shoot("35-weekly-review") {
+        val today = java.time.LocalDate.now()
+        val plans = samplePlans()
+        com.example.ui.streak.WeeklyReviewScreen(
+            week = com.example.domain.PlanEngine.week(today, samplePages()),
+            summaries = plans.map { it to com.example.domain.PlanEngine.summarise(it, today, 3) },
+            goal = 5, onBack = {}, onOpenPlan = {}
+        )
+    }
+
+    @Test fun calendar() = shoot("36-calendar") {
+        val today = java.time.LocalDate.now()
+        val logs = (0..12).map { i ->
+            val d = today.minusDays(i.toLong())
+            com.example.data.db.DailyLogEntity(dateKey = d.toString(), pagesReadCount = listOf(10, 4, 0, 12, 10, 2, 10)[i % 7], targetPagesCount = 10, hasMetGoal = i % 7 in listOf(0, 3, 4, 6), freezeShieldUsed = i == 9)
+        }
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(24.dp)) { com.example.ui.streak.ProgressCalendar(logs = logs) }
     }
 
     private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {
@@ -321,5 +417,82 @@ class ScreenshotSweepTest(
         composeRule.mainClock.advanceTimeBy(500)
         composeRule.waitForIdle()
         com.github.takahirom.roborazzi.captureScreenRoboImage(File(outDir, "20-freeze-use.png").absolutePath)
+    }
+
+
+    @Test fun readerWithMeaning() {
+        val rtl = variant == "dark"
+        com.example.data.quran.Translations.installForTest(app, if (rtl) "urdu_junagarhi" else "english_saheeh", "1.1.2", sampleTranslation(rtl))
+        quranVm.selectSurah(2)
+        shoot("22-reader-meaning") { QuranReaderScreen(quranViewModel = quranVm, onBack = {}) }
+    }
+
+    @Test fun quranSaved() {
+        quranVm.bookmarkAyah(com.example.data.quran.ReadMode.SURAH, 2, 2, "Al-Baqarah", "البقرة", 255, "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ")
+        quranVm.bookmarkAyah(com.example.data.quran.ReadMode.SURAH, 18, 18, "Al-Kahf", "الكهف", 10, "إِذْ أَوَى الْفِتْيَةُ")
+        quranVm.bookmarkAyah(com.example.data.quran.ReadMode.PARA, 30, 94, "Ash-Sharh", "الشرح", 5, "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا")
+        if (variant != "dark") com.example.data.quran.Translations.installForTest(app, "english_saheeh", "1.1.2", sampleTranslation(false))
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                Box(Modifier.fillMaxSize()) { QuranListScreen(quranViewModel = quranVm, onOpenParaReader = {}, onOpenSurahReader = {}) }
+            }
+        }
+        composeRule.onNode(androidx.compose.ui.test.hasTestTag("quran_tab_saved")).performClick()
+        composeRule.mainClock.advanceTimeBy(1500)
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage(File(outDir, "23-quran-saved.png").absolutePath)
+    }
+
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    @Test fun translationSheet() {
+        // English in use, Urdu a third of the way through downloading.
+        com.example.data.quran.Translations.installForTest(app, "english_saheeh", "1.1.2", sampleTranslation(false))
+        com.example.data.quran.Translations.source = object : com.example.data.quran.TranslationSource {
+            override suspend fun sura(key: String, sura: Int): List<com.example.data.quran.AyahTranslation> {
+                if (sura > 40) kotlinx.coroutines.awaitCancellation()
+                return listOf(com.example.data.quran.AyahTranslation("x", ""))
+            }
+            override suspend fun latestVersion(key: String, isoCode: String) = "1.1.3"
+        }
+        com.example.data.quran.Translations.download(app, "urdu_junagarhi")
+        runBlocking { kotlinx.coroutines.withTimeout(5_000) { while (((com.example.data.quran.Translations.states.value["urdu_junagarhi"] as? com.example.data.quran.TranslationState.Downloading)?.progress ?: 0f) < 0.34f) kotlinx.coroutines.delay(10) } }
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                com.example.ui.quran.TranslationPickerSheet(onDismiss = {}, onReady = {})
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1500)
+        composeRule.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage(File(outDir, "24-translation-sheet.png").absolutePath)
+    }
+
+    @Test fun roomOffline() {
+        com.example.util.NetworkStatus.setForTest(false)
+        shoot("25-room-offline") {
+            DistributionDetailScreen(distributionId = oneTimeId, distributionViewModel = distVm, onEditDistribution = {}, onBack = {})
+        }
+    }
+
+    @Test fun roomLoading() = shoot("26-room-loading") {
+        Box(Modifier.fillMaxSize().background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background)) {
+            com.example.ui.components.RoomLoadingPlaceholder(pulse = false)
+        }
+    }
+
+    @Test fun calmNote() {
+        val host = androidx.compose.material3.SnackbarHostState()
+        composeRule.setContent {
+            QuranBaantoTheme(darkTheme = dark) {
+                Box(Modifier.fillMaxSize().background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background)) {
+                    com.example.ui.components.CalmSnackbarHost(host, Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+                }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    host.showSnackbar("Para 2 marked read", actionLabel = "Undo", duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(800)
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage(File(outDir, "27-undo-note.png").absolutePath)
     }
 }

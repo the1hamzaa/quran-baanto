@@ -24,8 +24,8 @@ android {
     applicationId = "quran.baanto"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "4.1.2"
+    versionCode = 10
+    versionName = "4.2.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

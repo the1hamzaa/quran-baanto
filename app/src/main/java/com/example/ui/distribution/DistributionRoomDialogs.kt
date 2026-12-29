@@ -248,8 +248,10 @@ fun OneTimeParaClaimDialog(
                         errorBorderColor = MaterialTheme.colorScheme.error,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
+                    ),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 if (isParasError) {
                     Surface(
@@ -491,8 +493,10 @@ fun JoinAndClaimSlotDialog(
                         errorBorderColor = MaterialTheme.colorScheme.error,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
+                    ),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
                 OutlinedTextField(
                     value = countText,
@@ -536,8 +540,9 @@ fun JoinAndClaimSlotDialog(
                         errorBorderColor = MaterialTheme.colorScheme.error,
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    )
-                )
+                    ),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
 
                 val presets = if (isAmal) {
                     listOf(5, 10, 20, 25, 50, remainingCapacity).distinct().filter { it in 1..remainingCapacity }
@@ -1266,8 +1271,10 @@ fun OnlineRoomNameDialog(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("online_room_name_field")
-                )
+                        .testTag("online_room_name_field"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),

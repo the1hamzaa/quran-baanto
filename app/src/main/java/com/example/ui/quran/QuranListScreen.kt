@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -58,6 +60,9 @@ import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.QuranBaantoDesignSystem
 import com.example.ui.viewmodel.QuranViewModel
+import com.example.ui.components.showUndo
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Bookmark
 
 /**
  * QURAN LIST SCREEN (Organic Modernism Design)
@@ -75,10 +80,20 @@ fun QuranListScreen(
     quranViewModel: QuranViewModel,
     onOpenParaReader: (Int) -> Unit,
     onOpenSurahReader: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenBookmark: (com.example.data.quran.LastReadBookmark) -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Surah, 1 = Juz
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var selectedTab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) } // 0 = Surah, 1 = Juz, 2 = Saved
+    val allBookmarks by quranViewModel.allBookmarks.collectAsState()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    remember { com.example.data.quran.Translations.init(context) }
+    val translationKey by com.example.data.quran.Translations.activeKey.collectAsState()
+    val loadedTranslation by androidx.compose.runtime.produceState<List<List<com.example.data.quran.AyahTranslation>>?>(null, translationKey) {
+        value = translationKey?.let { com.example.data.quran.Translations.load(context, it) }
+    }
     var searchQuery by remember { mutableStateOf("") }
 
     val allSurahs = quranViewModel.surahList
@@ -87,17 +102,8 @@ fun QuranListScreen(
 
     // Filter surahs
     val filteredSurahs = remember(searchQuery, allSurahs) {
-        if (searchQuery.isBlank()) {
-            allSurahs
-        } else {
-            val q = searchQuery.trim().lowercase()
-            allSurahs.filter {
-                it.number.toString() == q ||
-                    it.transliteration.lowercase().contains(q) ||
-                    it.arabicName.contains(q) ||
-                    it.englishMeaning.lowercase().contains(q)
-            }
-        }
+        // One or two letters are enough ("ka" → Al-Kahf, Al-Kafirun, Al-Kawthar); see SurahSearch.
+        com.example.data.quran.SurahSearch.search(searchQuery, allSurahs)
     }
 
     // Filter juzs
@@ -127,170 +133,119 @@ fun QuranListScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Top-left organic pine shape with gold arc
-        TopLeftQuranHeaderArc(isDark = colors.isDark)
-
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Upper Area: Header, Tabs, and Search
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(top = 16.dp)
+                    .padding(start = 28.dp, end = 28.dp, top = 28.dp)
             ) {
-                // Header Title & Tabs over the top-left pine arc
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp)
-                ) {
-                    Text(
-                        text = "Quran",
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 44.sp,
-                        letterSpacing = (-0.5).sp,
-                        color = Color(0xFFF6F0E4),
-                        maxLines = 1
-                    )
+                Text(
+                    text = "Quran",
+                    fontFamily = FrauncesFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 40.sp,
+                    lineHeight = 44.sp,
+                    color = colors.text,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                com.example.ui.components.CalmTabs(
+                    tabs = listOf("Surah", "Juz", "Saved"),
+                    selected = selectedTab,
+                    onSelect = { selectedTab = it },
+                    testTags = listOf("quran_tab_surah", "quran_tab_juz", "quran_tab_saved")
+                )
+            }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Surah & Juz Tabs
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(22.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Surah Tab
-                        Column(
-                            horizontalAlignment = Alignment.Start,
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { selectedTab = 0 }
-                                .padding(vertical = 4.dp)
-                                .testTag("quran_tab_surah")
-                        ) {
-                            Text(
-                                text = "Surah",
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 16.sp,
-                                color = if (selectedTab == 0) Color(0xFFF6F0E4) else Color(0xFFF6F0E4).copy(alpha = 0.78f)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            if (selectedTab == 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(38.dp)
-                                        .height(2.5.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFF6F0E4))
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.height(2.5.dp))
-                            }
-                        }
-
-                        // Juz Tab
-                        Column(
-                            horizontalAlignment = Alignment.Start,
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) { selectedTab = 1 }
-                                .padding(vertical = 4.dp)
-                                .testTag("quran_tab_juz")
-                        ) {
-                            Text(
-                                text = "Juz",
-                                fontFamily = InterFontFamily,
-                                fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 16.sp,
-                                color = if (selectedTab == 1) Color(0xFFF6F0E4) else Color(0xFFF6F0E4).copy(alpha = 0.78f)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            if (selectedTab == 1) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(26.dp)
-                                        .height(2.5.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(0xFFF6F0E4))
-                                )
-                            } else {
-                                Spacer(modifier = Modifier.height(2.5.dp))
-                            }
-                        }
+            // Search, in a plain outlined box
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(start = 24.dp, end = 24.dp, top = 4.dp)
+                    .fillMaxWidth()
+                    .border(1.dp, colors.mutedText.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 13.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = colors.mutedText,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = when (selectedTab) {
+                                0 -> "Search surah, juz or ayah"
+                                1 -> "Search juz, surah or meaning"
+                                else -> "Search saved ayahs"
+                            },
+                            fontFamily = InterFontFamily,
+                            fontSize = 15.sp,
+                            color = colors.mutedText,
+                            maxLines = 1
+                        )
                     }
-                }
-
-                Spacer(modifier = Modifier.height(26.dp))
-
-                // Search Bar with Gold Wave Underline (no box container)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 28.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        textStyle = TextStyle(
+                            fontFamily = InterFontFamily,
+                            fontSize = 15.sp,
+                            color = colors.text
+                        ),
+                        cursorBrush = SolidColor(colors.pineStrokes),
+                        singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = colors.text,
-                            modifier = Modifier.size(22.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Box(modifier = Modifier.weight(1f)) {
-                            if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = if (selectedTab == 0) "Search surah, juz or ayah" else "Search juz, surah or meaning",
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 15.sp,
-                                    color = colors.mutedText
-                                )
-                            }
-
-                            BasicTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                textStyle = TextStyle(
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 15.sp,
-                                    color = colors.text
-                                ),
-                                cursorBrush = SolidColor(colors.gold),
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("quran_search_field")
-                            )
-                        }
-                    }
-
-                    // Gold flowing wave underline
-                    WaveDivider(
-                        color = colors.gold,
-                        strokeWidth = 1.4.dp,
-                        amplitude = 2.dp,
-                        wavelength = 44.dp,
-                        modifier = Modifier.fillMaxWidth()
+                            .testTag("quran_search_field"),
+                        keyboardActions = com.example.ui.components.closeKeyboardActions(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search)
                     )
                 }
-
-                Spacer(modifier = Modifier.height(6.dp))
             }
+
+            // Continue where you stopped
+            val bm = lastReadBookmark
+            if (bm != null && searchQuery.isBlank() && selectedTab != 2) {
+                val surahName = allSurahs.firstOrNull { it.number == bm.surahNumber }?.transliteration ?: "Surah ${bm.surahNumber}"
+                val page = QuranPageMapper.getPageForAyah(bm.surahNumber, bm.ayahNumber, bm.id)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .padding(start = 16.dp, end = 16.dp, top = 14.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(com.example.ui.components.calmCardColor())
+                        .clickable { onOpenSurahReader(bm.surahNumber) }
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                        .testTag("quran_continue_card")
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Continue", fontFamily = InterFontFamily, fontSize = 12.sp, color = colors.mutedText)
+                        Text(
+                            "$surahName, page $page",
+                            fontFamily = FrauncesFontFamily,
+                            fontSize = 18.sp,
+                            color = colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    com.example.ui.components.CalmSmallButton(
+                        text = "Open",
+                        filled = true,
+                        onClick = { onOpenSurahReader(bm.surahNumber) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Continuous Wavy Timeline List
             Box(
@@ -298,7 +253,65 @@ fun QuranListScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if (selectedTab == 0) {
+                if (selectedTab == 2) {
+                    val saved = remember(allBookmarks, searchQuery) {
+                        val q = searchQuery.trim().lowercase()
+                        allBookmarks.sortedByDescending { it.timestamp }.filter { b ->
+                            if (q.isEmpty()) true else {
+                                val name = allSurahs.firstOrNull { it.number == b.surahNumber }?.transliteration.orEmpty().lowercase()
+                                name.contains(q) || "${b.surahNumber}:${b.ayahNumber}".startsWith(q) || b.surahNumber.toString() == q
+                            }
+                        }
+                    }
+                    if (saved.isEmpty()) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 28.dp, vertical = 36.dp)
+                                .testTag("saved_empty"),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                if (searchQuery.isBlank()) "Nothing saved yet" else "No saved ayah matches",
+                                fontFamily = FrauncesFontFamily,
+                                fontSize = 22.sp,
+                                color = colors.text
+                            )
+                            Text(
+                                if (searchQuery.isBlank()) "In the reader, tap the bookmark beside any ayah. It will wait for you here."
+                                else "Try a surah name, or a number like 2:255.",
+                                fontFamily = InterFontFamily,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = colors.mutedText
+                            )
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize().testTag("saved_list")) {
+                            items(saved.size, key = { i -> saved[i].let { "${it.mode}_${it.id}_${it.surahNumber}_${it.ayahNumber}" } }) { i ->
+                                val b = saved[i]
+                                val surah = allSurahs.firstOrNull { it.number == b.surahNumber }
+                                SavedAyahRow(
+                                    bookmark = b,
+                                    surahName = surah?.transliteration ?: "Surah ${b.surahNumber}",
+                                    arabicName = surah?.arabicName.orEmpty(),
+                                    meaning = com.example.data.quran.Translations.ayah(loadedTranslation, b.surahNumber, b.ayahNumber)?.text,
+                                    onOpen = { onOpenBookmark(b) },
+                                    onRemove = {
+                                        quranViewModel.removeBookmark(b)
+                                        scope.launch {
+                                            snackbar.showUndo("Removed ${surah?.transliteration ?: "ayah"} ${b.surahNumber}:${b.ayahNumber}") {
+                                                quranViewModel.restoreBookmark(b)
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                            item { Spacer(modifier = Modifier.height(16.dp)) }
+                        }
+                    }
+                } else if (selectedTab == 0) {
                     // Surah List
                     LazyColumn(
                         modifier = Modifier.fillMaxSize()
@@ -343,6 +356,124 @@ fun QuranListScreen(
                         }
                     }
                 }
+            }
+        }
+        com.example.ui.components.CalmSnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
+        )
+    }
+}
+
+/**
+ * One saved ayah: where it is, and its meaning if a translation is downloaded. Tap to open
+ * it in the reader at that ayah; swipe it away or tap the bookmark to remove (with Undo).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SavedAyahRow(
+    bookmark: com.example.data.quran.LastReadBookmark,
+    surahName: String,
+    arabicName: String,
+    meaning: String?,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = QuranBaantoDesignSystem.colors
+    val latestRemove = androidx.compose.runtime.rememberUpdatedState(onRemove)
+    val dismiss = androidx.compose.material3.rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            if (v != androidx.compose.material3.SwipeToDismissBoxValue.Settled) {
+                latestRemove.value()
+                true
+            } else false
+        },
+        positionalThreshold = { it * 0.4f }
+    )
+    val page = QuranPageMapper.getPageForAyah(bookmark.surahNumber, bookmark.ayahNumber, bookmark.id)
+    androidx.compose.material3.SwipeToDismissBox(
+        state = dismiss,
+        modifier = modifier,
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.softNeutral)
+                    .padding(horizontal = 28.dp),
+                contentAlignment = if (dismiss.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                Text("Remove", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.mutedText)
+            }
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .drawBehind {
+                    drawLine(
+                        if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
+                        Offset(28.dp.toPx(), size.height),
+                        Offset(size.width - 28.dp.toPx(), size.height),
+                        1.dp.toPx()
+                    )
+                }
+                .clickable(onClickLabel = "Open $surahName ${bookmark.surahNumber}:${bookmark.ayahNumber}") { onOpen() }
+                .padding(start = 28.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
+                .testTag("saved_row_${bookmark.surahNumber}_${bookmark.ayahNumber}"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        surahName,
+                        fontFamily = FrauncesFontFamily,
+                        fontSize = 20.sp,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Text(
+                        "  ${bookmark.surahNumber}:${bookmark.ayahNumber}",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
+                        color = colors.pineText,
+                        modifier = Modifier.padding(bottom = 2.dp)
+                    )
+                }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    meaning?.takeIf { it.isNotBlank() } ?: "Juz ${QuranPageMapper.getJuzForPage(page)} · page $page",
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = colors.mutedText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            if (arabicName.isNotBlank() && meaning.isNullOrBlank()) {
+                Text(arabicName, fontFamily = AmiriFontFamily, fontSize = 22.sp, color = colors.pineText, maxLines = 1)
+                Spacer(Modifier.width(4.dp))
+            }
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Remove from Saved") { onRemove() }
+                    .testTag("saved_remove_${bookmark.surahNumber}_${bookmark.ayahNumber}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Bookmark,
+                    contentDescription = "Remove from Saved",
+                    tint = colors.pineStrokes,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
@@ -396,54 +527,32 @@ private fun SurahTimelineRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(78.dp)
+            .height(72.dp)
+            .drawBehind {
+                drawLine(
+                    if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
+                    androidx.compose.ui.geometry.Offset(28.dp.toPx(), size.height),
+                    androidx.compose.ui.geometry.Offset(size.width - 28.dp.toPx(), size.height),
+                    1.dp.toPx()
+                )
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onClick() }
-            .padding(end = 28.dp),
+            .padding(start = 10.dp, end = 28.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Continuous Gold Wavy Line & Medallion Container
         Box(
             modifier = Modifier
-                .width(66.dp)
-                .height(78.dp),
+                .width(56.dp)
+                .height(72.dp),
             contentAlignment = Alignment.Center
         ) {
-            val sign = if (rowIndex % 2 == 0) 1f else -1f
-            Spacer(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val w = size.width
-                        val h = size.height
-                        val centerX = w * 0.52f
-                        val waveAmp = 7.dp.toPx()
-                        val strokePx = 1.6.dp.toPx()
-
-                        val path = Path().apply {
-                            moveTo(centerX, 0f)
-                            cubicTo(
-                                centerX - waveAmp * sign, h * 0.35f,
-                                centerX + waveAmp * sign, h * 0.65f,
-                                centerX, h
-                            )
-                        }
-
-                        onDrawBehind {
-                            drawPath(
-                                path = path,
-                                color = Color(0xFFC5A77D),
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-            )
-
             // Circle Medallion (Wine filled for bookmark, Gold outline otherwise)
             val medallionBg = if (isBookmark) {
-                if (colors.isDark) Color(0xFF8A3A50) else Color(0xFF642B3A)
+                colors.pineStrokes
             } else {
                 colors.background
             }
@@ -485,8 +594,7 @@ private fun SurahTimelineRow(
                 text = surah.transliteration,
                 fontFamily = FrauncesFontFamily,
                 fontWeight = FontWeight.Normal,
-                fontSize = 22.sp,
-                letterSpacing = (-0.2).sp,
+                fontSize = 20.sp,
                 color = colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -511,7 +619,7 @@ private fun SurahTimelineRow(
             text = surah.arabicName,
             fontFamily = AmiriFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = 28.sp,
+            fontSize = 24.sp,
             color = colors.pineText,
             maxLines = 1
         )
@@ -533,54 +641,32 @@ private fun JuzTimelineRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(78.dp)
+            .height(72.dp)
+            .drawBehind {
+                drawLine(
+                    if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
+                    androidx.compose.ui.geometry.Offset(28.dp.toPx(), size.height),
+                    androidx.compose.ui.geometry.Offset(size.width - 28.dp.toPx(), size.height),
+                    1.dp.toPx()
+                )
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onClick() }
-            .padding(end = 28.dp),
+            .padding(start = 10.dp, end = 28.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Continuous Gold Wavy Line & Medallion Container
         Box(
             modifier = Modifier
-                .width(66.dp)
-                .height(78.dp),
+                .width(56.dp)
+                .height(72.dp),
             contentAlignment = Alignment.Center
         ) {
-            val sign = if (rowIndex % 2 == 0) 1f else -1f
-            Spacer(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val w = size.width
-                        val h = size.height
-                        val centerX = w * 0.52f
-                        val waveAmp = 7.dp.toPx()
-                        val strokePx = 1.6.dp.toPx()
-
-                        val path = Path().apply {
-                            moveTo(centerX, 0f)
-                            cubicTo(
-                                centerX - waveAmp * sign, h * 0.35f,
-                                centerX + waveAmp * sign, h * 0.65f,
-                                centerX, h
-                            )
-                        }
-
-                        onDrawBehind {
-                            drawPath(
-                                path = path,
-                                color = Color(0xFFC5A77D),
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-            )
-
             // Circle Medallion (Wine filled for bookmark, Gold outline otherwise)
             val medallionBg = if (isBookmark) {
-                if (colors.isDark) Color(0xFF8A3A50) else Color(0xFF642B3A)
+                colors.pineStrokes
             } else {
                 colors.background
             }
@@ -649,7 +735,7 @@ private fun JuzTimelineRow(
             text = para.arabicTitle,
             fontFamily = AmiriFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = 28.sp,
+            fontSize = 24.sp,
             color = colors.pineText,
             maxLines = 1
         )

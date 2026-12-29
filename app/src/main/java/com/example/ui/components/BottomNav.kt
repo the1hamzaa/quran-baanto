@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.semantics.selected
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -59,6 +65,37 @@ fun BottomNav(
     tabs: List<NavTabItem> = MainNavTabs
 ) {
     val colors = QuranBaantoDesignSystem.colors
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val motion = rememberMotionEnabled()
+    val centers = remember { androidx.compose.runtime.mutableStateMapOf<String, Float>() }
+    val blobColor = if (onCharcoal) colors.gold else colors.pine
+    val baseW = with(density) { 44.dp.toPx() }
+    val baseH = with(density) { 22.dp.toPx() }
+
+    // The half-circle is a drop of liquid: its leading edge rushes to the new tab and overshoots a
+    // little, its trailing edge follows a beat later, so it stretches and flattens on the way.
+    val target = centers[currentRoute]
+    var lastTarget by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    val left = remember { androidx.compose.animation.core.Animatable(0f) }
+    val right = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        val l = target - baseW / 2
+        val r = target + baseW / 2
+        val prev = lastTarget
+        lastTarget = target
+        if (prev == null || !motion) {
+            left.snapTo(l); right.snapTo(r); return@LaunchedEffect
+        }
+        val movingRight = target > prev
+        val fast = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.62f, stiffness = 420f)
+        val slow = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.9f, stiffness = 170f)
+        kotlinx.coroutines.coroutineScope {
+            launch { left.animateTo(l, if (movingRight) slow else fast) }
+            launch { right.animateTo(r, if (movingRight) fast else slow) }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -66,6 +103,28 @@ fun BottomNav(
             .windowInsetsPadding(WindowInsets.navigationBars),
         contentAlignment = Alignment.BottomCenter
     ) {
+        androidx.compose.foundation.Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .align(Alignment.BottomCenter)
+        ) {
+            if (target == null) return@Canvas
+            val w = (right.value - left.value).coerceAtLeast(baseW * 0.6f)
+            // Wider drop, lower top: keeps roughly the same amount of "liquid".
+            val h = (baseH * kotlin.math.sqrt(baseW / w)).coerceIn(baseH * 0.55f, baseH * 1.15f)
+            val path = Path().apply {
+                arcTo(
+                    rect = Rect(left.value, size.height - h, left.value + w, size.height + h),
+                    startAngleDegrees = 180f,
+                    sweepAngleDegrees = 180f,
+                    forceMoveTo = false
+                )
+                close()
+            }
+            drawPath(path = path, color = blobColor)
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -84,18 +143,22 @@ fun BottomNav(
                     if (isActive) colors.text else colors.mutedText
                 }
 
-                val semicircleColor = if (onCharcoal) colors.gold else colors.pine
-
                 Column(
                     modifier = Modifier
+                        .onGloballyPositioned { c ->
+                            val p = c.positionInParent()
+                            // Row is inset 20dp inside the Box; the Canvas spans the Box.
+                            centers[tab.route] = p.x + with(density) { 20.dp.toPx() } + c.size.width / 2f
+                        }
                         .clickable(
                             interactionSource = interactionSource,
                             indication = null
                         ) {
+                            if (!isActive) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             onNavigate(tab.route)
                         }
                         .testTag("bottom_nav_${tab.route}")
-                        .semantics { role = Role.Tab },
+                        .semantics { role = Role.Tab; selected = isActive },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom
                 ) {
@@ -105,29 +168,9 @@ fun BottomNav(
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                         fontSize = 14.sp,
                         color = textColor,
-                        modifier = Modifier.padding(bottom = if (isActive) 6.dp else 28.dp)
+                        maxLines = 1,
+                        modifier = Modifier.padding(bottom = 28.dp)
                     )
-
-                    if (isActive) {
-                        Spacer(
-                            modifier = Modifier
-                                .size(width = 44.dp, height = 22.dp)
-                                .drawWithCache {
-                                    val path = Path().apply {
-                                        arcTo(
-                                            rect = Rect(0f, 0f, size.width, size.height * 2f),
-                                            startAngleDegrees = 180f,
-                                            sweepAngleDegrees = 180f,
-                                            forceMoveTo = false
-                                        )
-                                        close()
-                                    }
-                                    onDrawBehind {
-                                        drawPath(path = path, color = semicircleColor)
-                                    }
-                                }
-                        )
-                    }
                 }
             }
         }

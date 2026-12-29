@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,7 +92,7 @@ import kotlin.math.sin
  * - Sections in order:
  *   1. Room Profile & Reminders (open field with wave underline, Firebase ID line,
  *      wine outline delete pill, 40x22 pine toggle with cream knob).
- *   2. Appearance (two arch-shaped previews: Warm Parchment and Midnight Slate with check badge).
+ *   2. Appearance (two arch-shaped previews: Warm Parchment and Evening Sky with check badge).
  *   3. Mushaf Script & Size (two 46dp pills, wavy track slider, live verse preview with wine ayah marker).
  *   4. Privacy & Data Safety (gold outline pill).
  *   5. Footer (Fraunces version & Hambasy Studios).
@@ -123,7 +124,17 @@ fun SettingsSheet(
     val firebaseProfile by distributionViewModel?.firebaseUserProfile?.collectAsState()
         ?: remember { mutableStateOf(null) }
 
-    var localNameDraft by remember(savedProfileName) { mutableStateOf(savedProfileName) }
+    // The draft is the source of truth while the sheet is open. It is filled once from the saved
+    // name and never overwritten by it again, so a slow save can't eat the last letter typed.
+    var localNameDraft by remember { mutableStateOf(savedProfileName) }
+    var nameTouched by remember { mutableStateOf(false) }
+    LaunchedEffect(savedProfileName) { if (!nameTouched) localNameDraft = savedProfileName }
+    LaunchedEffect(localNameDraft) {
+        if (nameTouched) {
+            kotlinx.coroutines.delay(600)
+            if (localNameDraft.trim() != savedProfileName) distributionViewModel?.setUserProfileName(localNameDraft.trim())
+        }
+    }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showDeleteProfileConfirm by remember { mutableStateOf(false) }
     var deleteProfileStatus by remember { mutableStateOf<String?>(null) }
@@ -197,9 +208,13 @@ fun SettingsSheet(
                     androidx.compose.foundation.text.BasicTextField(
                         value = localNameDraft,
                         onValueChange = {
-                            localNameDraft = it
-                            distributionViewModel?.setUserProfileName(it)
+                            nameTouched = true
+                            localNameDraft = it.take(40)
                         },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                        ),
                         singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(
                             fontFamily = InterFontFamily,
@@ -330,9 +345,9 @@ fun SettingsSheet(
                             modifier = Modifier.weight(1f)
                         )
 
-                        // Dark Mode Arch: Midnight Slate
+                        // Dark Mode Arch: Evening Sky
                         ThemeArchPreview(
-                            title = "Midnight Slate",
+                            title = "Evening Sky",
                             subtitle = "Dark mode",
                             isLight = false,
                             isSelected = isDarkTheme,
@@ -483,6 +498,34 @@ fun SettingsSheet(
                             modifier = Modifier.padding(horizontal = 14.dp)
                         )
                     }
+                }
+
+                // ----------------------------------------------------
+                // 3b. Quran translation (4.2)
+                // ----------------------------------------------------
+                LaunchedEffect(Unit) { com.example.data.quran.Translations.checkForUpdates(context) }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_translation_section"),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.components.CalmSectionTitle("Quran translation")
+                    Text(
+                        text = "The meaning shown under each ayah when the reader is on With meaning. One language at a time; each works offline once downloaded.",
+                        fontFamily = InterFontFamily,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                        color = colors.mutedText
+                    )
+                    com.example.ui.quran.TranslationLanguageList(allowRemove = true)
+                    Text(
+                        text = "Translations of the meanings from QuranEnc.com, shown unchanged with their translator and version.",
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = colors.mutedText
+                    )
                 }
 
                 // ----------------------------------------------------
@@ -660,7 +703,7 @@ fun SettingsSheet(
             onDismissRequest = { showPrivacyDialog = false },
             title = {
                 Text(
-                    text = "Privacy & Data Safety",
+                    text = "Privacy",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 20.sp,
@@ -669,6 +712,9 @@ fun SettingsSheet(
             },
             text = {
                 Text(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
                     text = "Your reading, bookmarks, streaks and local rooms are stored only on this phone.\n\nOnline rooms and reading circles sync the names, assignments and progress that members can see, protected by Firestore security rules. Ads are provided by Google AdMob and only play when you choose to watch one.",
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
@@ -741,8 +787,10 @@ private fun OpenWaveUnderlineField(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("settings_profile_name_input")
-        )
+                .testTag("settings_profile_name_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
 
         WaveDivider(
             color = waveColor,
@@ -809,13 +857,13 @@ private fun ThemeArchPreview(
 ) {
     val colors = QuranBaantoDesignSystem.colors
     // Each preview is a small reader page drawn in that theme's real colours.
-    val pageBg = if (isLight) Color(0xFFF6F0E4) else Color(0xFF15181C)
-    val ink = if (isLight) Color(0xFF1B1B19) else Color(0xFFF1EBDD)
-    val soft = if (isLight) Color(0xFFCFC6B4) else Color(0xFF4A4F57)
-    val accent = if (isLight) Color(0xFF1F3D36) else Color(0xFF2F6B5A)
-    val gold = Color(0xFFC5A77D)
-    val selectedBorder = if (colors.isDark) Color(0xFF4B8F7B) else Color(0xFF1F3D36)
-    val idleBorder = if (colors.isDark) Color(0xFF2E333B) else Color(0xFFE2D9C8)
+    val pageBg = if (isLight) Color(0xFFF6F0E4) else Color(0xFF0F1E19)
+    val ink = if (isLight) Color(0xFF1B1B19) else Color(0xFFEFE6D2)
+    val soft = if (isLight) Color(0xFFCFC6B4) else Color(0xFF3B4D44)
+    val accent = if (isLight) Color(0xFF1F3D36) else Color(0xFFE2C891)
+    val gold = if (isLight) Color(0xFFC5A77D) else Color(0xFFC9A86F)
+    val selectedBorder = if (colors.isDark) Color(0xFFE2C891) else Color(0xFF1F3D36)
+    val idleBorder = if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE2D9C8)
     val cardShape = RoundedCornerShape(18.dp)
 
     Column(

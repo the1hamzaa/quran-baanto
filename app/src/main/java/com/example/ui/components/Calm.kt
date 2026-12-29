@@ -23,6 +23,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,8 +61,20 @@ import com.example.ui.theme.QuranBaantoDesignSystem
  * underlined text tabs, thin progress bars and week dots.
  */
 
+/** Buttons give a little when pressed (squash to 96%), unless the phone has animations off. */
+@Composable
+fun Modifier.pressScale(interaction: androidx.compose.foundation.interaction.MutableInteractionSource): Modifier {
+    val pressed by interaction.collectIsPressedAsState()
+    val motion = com.example.ui.components.rememberMotionEnabled()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed && motion) 0.96f else 1f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 900f),
+        label = "pressScale"
+    )
+    return this.graphicsLayer { scaleX = scale; scaleY = scale }
+}
+
 /** Text on a filled pine button: white in light mode, cream in dark. */
-private val OnPine = Color(0xFFFFFFFF)
 
 @Composable
 fun CalmPrimaryButton(
@@ -65,12 +85,14 @@ fun CalmPrimaryButton(
     height: Dp = 52.dp
 ) {
     val colors = QuranBaantoDesignSystem.colors
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         enabled = enabled,
         shape = RoundedCornerShape(50),
         color = if (enabled) colors.pine else colors.softNeutral,
-        modifier = modifier.fillMaxWidth().heightIn(min = height)
+        modifier = modifier.fillMaxWidth().heightIn(min = height).pressScale(interaction)
     ) {
         Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -78,7 +100,7 @@ fun CalmPrimaryButton(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
-                color = if (enabled) OnPine else colors.mutedText,
+                color = if (enabled) colors.onPine else colors.mutedText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -95,12 +117,14 @@ fun CalmOutlineButton(
     height: Dp = 50.dp
 ) {
     val colors = QuranBaantoDesignSystem.colors
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
         color = Color.Transparent,
         border = BorderStroke(1.5.dp, if (strong) colors.pineStrokes else colors.rules.copy(alpha = 1f).let { if (colors.isDark) it else Color(0xFFDCD2BF) }),
-        modifier = modifier.heightIn(min = height)
+        modifier = modifier.heightIn(min = height).pressScale(interaction)
     ) {
         Box(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
             Text(
@@ -116,7 +140,7 @@ fun CalmOutlineButton(
     }
 }
 
-/** Small pill button used in rows (Mark read, Nudge, Add). */
+/** Small pill button used in rows (Mark read, Nudge, Add). Filling in turns green and draws a tick. */
 @Composable
 fun CalmSmallButton(
     text: String,
@@ -126,25 +150,45 @@ fun CalmSmallButton(
     leadingCheck: Boolean = false
 ) {
     val colors = QuranBaantoDesignSystem.colors
+    val motion = rememberMotionEnabled()
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val container by androidx.compose.animation.animateColorAsState(
+        if (filled) colors.pine else Color.Transparent,
+        animationSpec = if (motion) androidx.compose.animation.core.tween(220) else androidx.compose.animation.core.snap(),
+        label = "smallFill"
+    )
+    val tick by androidx.compose.animation.core.animateFloatAsState(
+        if (leadingCheck) 1f else 0f,
+        animationSpec = if (motion) androidx.compose.animation.core.tween(320, delayMillis = 80) else androidx.compose.animation.core.snap(),
+        label = "tick"
+    )
+    val contentColor = if (filled) colors.onPine else colors.pineText
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
-        color = if (filled) colors.pine else Color.Transparent,
+        color = container,
         border = if (filled) null else BorderStroke(1.5.dp, colors.pineStrokes),
-        modifier = modifier.heightIn(min = 40.dp)
+        modifier = modifier.heightIn(min = 40.dp).pressScale(interaction)
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .animateContentSize(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (leadingCheck) {
+            if (tick > 0f) {
                 Canvas(Modifier.size(12.dp)) {
                     val s = size.width
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(s * 0.1f, s * 0.55f); lineTo(s * 0.4f, s * 0.85f); lineTo(s * 0.92f, s * 0.2f)
-                    }
-                    drawPath(p, if (filled) OnPine else colors.pineText, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                    val a = Offset(s * 0.1f, s * 0.55f)
+                    val m = Offset(s * 0.4f, s * 0.85f)
+                    val e = Offset(s * 0.92f, s * 0.2f)
+                    val first = (tick / 0.4f).coerceIn(0f, 1f)
+                    val second = ((tick - 0.4f) / 0.6f).coerceIn(0f, 1f)
+                    val sw = 2.dp.toPx()
+                    drawLine(contentColor, a, a + (m - a) * first, sw, cap = StrokeCap.Round)
+                    if (second > 0f) drawLine(contentColor, m, m + (e - m) * second, sw, cap = StrokeCap.Round)
                 }
             }
             Text(
@@ -152,7 +196,7 @@ fun CalmSmallButton(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
-                color = if (filled) OnPine else colors.pineText,
+                color = contentColor,
                 maxLines = 1
             )
         }
@@ -188,43 +232,63 @@ fun CalmSectionTitle(
     }
 }
 
-/** Underlined text tabs (Streak / Plans / Circles, All / Local / Online). */
+/** Underlined text tabs (Streak / Plans / Circles, All / Local / Online). The line glides. */
 @Composable
 fun CalmTabs(
     tabs: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    testTagPrefix: String = "tab"
+    testTagPrefix: String = "tab",
+    testTags: List<String>? = null
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        tabs.forEachIndexed { i, t ->
-            val on = i == selected
-            Column(
-                Modifier
-                    .clickable(role = Role.Tab) { onSelect(i) }
-                    .semantics { this.selected = on }
-                    .testTag("${testTagPrefix}_$i")
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    t,
-                    fontFamily = InterFontFamily,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    fontSize = 16.sp,
-                    color = if (on) colors.text else colors.mutedText
-                )
-                Spacer(Modifier.height(8.dp))
-                Box(
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val motion = rememberMotionEnabled()
+    val starts = remember(tabs) { androidx.compose.runtime.mutableStateMapOf<Int, Dp>() }
+    val targetX = starts[selected] ?: 0.dp
+    val x by androidx.compose.animation.core.animateDpAsState(
+        targetValue = targetX,
+        animationSpec = if (motion) androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)
+        else androidx.compose.animation.core.snap(),
+        label = "tabLine"
+    )
+    Box(modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            tabs.forEachIndexed { i, t ->
+                val on = i == selected
+                Column(
                     Modifier
-                        .height(2.dp)
-                        .width(if (on) 28.dp else 0.dp)
-                        .background(colors.pine)
-                )
+                        .onGloballyPositioned { c -> starts[i] = with(density) { c.positionInParent().x.toDp() } }
+                        .clickable(role = Role.Tab) {
+                            if (!on) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onSelect(i)
+                        }
+                        .semantics { this.selected = on }
+                        .testTag(testTags?.getOrNull(i) ?: "${testTagPrefix}_$i")
+                        .padding(top = 8.dp, bottom = 18.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Text(
+                        t,
+                        fontFamily = InterFontFamily,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = 16.sp,
+                        color = if (on) colors.text else colors.mutedText
+                    )
+                }
             }
         }
+        Box(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(bottom = 8.dp)
+                .offset(x = x)
+                .height(2.dp)
+                .width(28.dp)
+                .background(colors.pine)
+        )
     }
 }
 
@@ -232,6 +296,12 @@ fun CalmTabs(
 @Composable
 fun CalmProgressBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 4.dp) {
     val colors = QuranBaantoDesignSystem.colors
+    val motion = rememberMotionEnabled()
+    val shown by androidx.compose.animation.core.animateFloatAsState(
+        fraction.coerceIn(0f, 1f),
+        animationSpec = if (motion) androidx.compose.animation.core.tween(600, easing = androidx.compose.animation.core.FastOutSlowInEasing) else androidx.compose.animation.core.snap(),
+        label = "bar"
+    )
     Box(
         modifier
             .fillMaxWidth()
@@ -242,7 +312,7 @@ fun CalmProgressBar(fraction: Float, modifier: Modifier = Modifier, height: Dp =
         Box(
             Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxWidth(shown)
                 .clip(RoundedCornerShape(50))
                 .background(colors.pineStrokes)
         )
@@ -360,7 +430,7 @@ fun ArchFillIcon(fraction: Float, modifier: Modifier = Modifier) {
 @Composable
 fun calmCardColor(): Color {
     val colors = QuranBaantoDesignSystem.colors
-    return if (colors.isDark) Color(0xFF1E2227) else Color(0xFFEDE5D5)
+    return if (colors.isDark) Color(0xFF17302A) else Color(0xFFEDE5D5)
 }
 
 /** Round outlined icon button (44dp), with the icon drawn by [draw]. */
@@ -399,7 +469,7 @@ fun RoomStatRow(big: String, small: String, modifier: Modifier = Modifier, icon:
         Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) { icon() }
         Spacer(Modifier.width(18.dp))
         Column {
-            Text(big, fontFamily = FrauncesFontFamily, fontSize = 26.sp, lineHeight = 32.sp, color = colors.text)
+            Text(countUpText(big), fontFamily = FrauncesFontFamily, fontSize = 26.sp, lineHeight = 32.sp, color = colors.text)
             Spacer(Modifier.height(2.dp))
             Text(small, fontFamily = InterFontFamily, fontSize = 14.sp, color = colors.mutedText)
         }
@@ -455,9 +525,13 @@ fun RoomParaRow(
                 )
             }
             Spacer(Modifier.width(10.dp))
+            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
             CalmSmallButton(
                 text = if (done) "Read" else "Mark read",
-                onClick = onToggle,
+                onClick = {
+                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    onToggle()
+                },
                 filled = done,
                 leadingCheck = done,
                 modifier = Modifier.testTag("mark_para_$para")
@@ -465,4 +539,44 @@ fun RoomParaRow(
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
     }
+}
+
+
+/** A pill that sizes to its text, in any two colours (used inside the Home arch). */
+@Composable
+fun CalmPillButton(
+    text: String,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Surface(
+        onClick = onClick,
+        interactionSource = interaction,
+        shape = RoundedCornerShape(50),
+        color = container,
+        modifier = modifier.heightIn(min = 48.dp).pressScale(interaction)
+    ) {
+        Box(Modifier.padding(horizontal = 28.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+            Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = content, maxLines = 1)
+        }
+    }
+}
+
+
+/** Counts the leading number of [text] up from its last value ("9 of 30", "21,200"). */
+@Composable
+fun countUpText(text: String): String {
+    val match = Regex("^[0-9][0-9,]*").find(text) ?: return text
+    val target = match.value.replace(",", "").toIntOrNull() ?: return text
+    val motion = rememberMotionEnabled()
+    val shown by androidx.compose.animation.core.animateIntAsState(
+        target,
+        animationSpec = if (motion) androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing) else androidx.compose.animation.core.snap(),
+        label = "countUp"
+    )
+    val formatted = if (match.value.contains(",")) "%,d".format(shown) else shown.toString()
+    return formatted + text.substring(match.value.length)
 }

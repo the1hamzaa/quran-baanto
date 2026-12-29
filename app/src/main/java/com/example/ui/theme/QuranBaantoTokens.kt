@@ -19,19 +19,11 @@ import androidx.compose.ui.graphics.Color
  * - rules: #E9E1D1
  * - deepest section: #15181C (for lower section in light mode)
  *
- * Dark:
- * - background: #15181C
- * - text: #F1EBDD
- * - muted text: #A29F94
- * - soft neutral: #262B31
- * - pine: #2F6B5A
- * - pine text and links: #7DB8A5
- * - pine strokes: #4B8F7B
- * - gold: #C5A77D
- * - wine text: #D58A9C
- * - wine fill: #8A3A50
- * - rules: #2A2F36
- * - deepest section: #0F1114
+ * Dark (4.2, evening sky):
+ * - background: #0F1E19, cards: #17302A
+ * - text: #EFE6D2, muted text: #A6A493
+ * - accents and buttons: gold #E2C891 (text on them #0F1E19), strokes #C9A86F
+ * - wine text: #F0B7A4, rules: #2B3B33
  */
 data class QuranBaantoColors(
     val isDark: Boolean,
@@ -47,7 +39,11 @@ data class QuranBaantoColors(
     val wineText: Color,
     val wineFill: Color,
     val rules: Color,
-    val deepestSection: Color
+    val deepestSection: Color,
+    /** Text and icons on a pine fill (white in light; deep night green on the gold fill in dark). */
+    val onPine: Color = Color(0xFFFFFFFF),
+    /** Cards and raised panels. */
+    val card: Color = Color(0xFFEDE5D5)
 ) {
     val onSurfaceVariant: Color
         get() = mutedText
@@ -70,21 +66,27 @@ val LightQuranBaantoColors = QuranBaantoColors(
     deepestSection = Color(0xFF15181C)
 )
 
+/**
+ * Dark (4.2): the Home evening sky, not inverted light mode. Deep pine-night background,
+ * ivory text, gold for every accent; buttons are gold with night-green text.
+ */
 val DarkQuranBaantoColors = QuranBaantoColors(
     isDark = true,
-    background = Color(0xFF15181C),
-    text = Color(0xFFF1EBDD),
-    mutedText = Color(0xFFA29F94),
-    softNeutral = Color(0xFF262B31),
-    pine = Color(0xFF2F6B5A),
-    pineText = Color(0xFF7DB8A5),
-    pineStrokes = Color(0xFF4B8F7B),
-    gold = Color(0xFFC5A77D),
+    background = Color(0xFF0F1E19),
+    text = Color(0xFFEFE6D2),
+    mutedText = Color(0xFFA6A493),
+    softNeutral = Color(0xFF17302A),
+    pine = Color(0xFFE2C891),
+    pineText = Color(0xFFE2C891),
+    pineStrokes = Color(0xFFC9A86F),
+    gold = Color(0xFFC9A86F),
     wine = Color(0xFF8A3A50),
-    wineText = Color(0xFFD58A9C),
+    wineText = Color(0xFFF0B7A4),
     wineFill = Color(0xFF8A3A50),
-    rules = Color(0xFF2A2F36),
-    deepestSection = Color(0xFF0F1114)
+    rules = Color(0xFF2B3B33),
+    deepestSection = Color(0xFF0A1512),
+    onPine = Color(0xFF0F1E19),
+    card = Color(0xFF17302A)
 )
 
 val LocalQuranBaantoColors = staticCompositionLocalOf { LightQuranBaantoColors }

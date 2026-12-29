@@ -129,8 +129,9 @@ fun CircleGoalPicker(
                             inner()
                         }
                     },
-                    modifier = Modifier.testTag("circle_goal_input")
-                )
+                    modifier = Modifier.testTag("circle_goal_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
                 Spacer(modifier = Modifier.width(10.dp))
                 Text("pages a day", fontFamily = InterFontFamily, fontSize = 14.sp, color = colors.mutedText)
             }

@@ -407,7 +407,7 @@ fun DistributionAdminScreen(
                                 shape = RoundedCornerShape(26.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = colors.pine,
-                                    contentColor = Color(0xFFFFFFFF)
+                                    contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()

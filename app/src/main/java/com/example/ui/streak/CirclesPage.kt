@@ -1378,8 +1378,10 @@ fun CreateCircleScreen(
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("create_circle_name_input")
-                    )
+                            .testTag("create_circle_name_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions(),
+keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1492,8 +1494,9 @@ fun CreateCircleScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     cursorBrush = SolidColor(colors.gold),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth(),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -1674,8 +1677,9 @@ fun JoinCircleScreen(
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("join_circle_code_input")
-                    )
+                            .testTag("join_circle_code_input"),
+keyboardActions = com.example.ui.components.closeKeyboardActions()
+)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
