@@ -36,6 +36,10 @@ interface StreakDao {
     @Query("SELECT * FROM daily_logs ORDER BY dateKey DESC")
     suspend fun getAllLogsDirect(): List<DailyLogEntity>
 
+    /** Every day's log (one row a day), for the calendar, the week and plan schedules. */
+    @Query("SELECT * FROM daily_logs ORDER BY dateKey DESC")
+    fun getAllLogs(): Flow<List<DailyLogEntity>>
+
     // --- Reading Plans ---
     @Query("SELECT * FROM reading_plans ORDER BY createdTimestamp DESC")
     fun getAllPlans(): Flow<List<ReadingPlanEntity>>

@@ -56,7 +56,31 @@ data class ReadingPlanEntity(
     val isCompleted: Boolean = false,
     val completedDaysCount: Int = 0,
     val totalDaysCount: Int = 30,
-    val createdTimestamp: Long = System.currentTimeMillis()
+    val createdTimestamp: Long = System.currentTimeMillis(),
+    // 4.2: plans follow the work (see domain/PlanEngine).
+    /** Last page of a page plan (604 for the whole Quran). */
+    @ColumnInfo(defaultValue = "604") val endPage: Int = 604,
+    /** SPREAD, NEXT_DAY or MOVE_DATE: what happens after a missed day. */
+    @ColumnInfo(defaultValue = "'SPREAD'") val catchUpMode: String = "SPREAD",
+    /** Repeat plans: which days (bit 0 = Monday … bit 6 = Sunday). */
+    @ColumnInfo(defaultValue = "0") val repeatDaysMask: Int = 0,
+    /** Page plans: days with no new pages. */
+    @ColumnInfo(defaultValue = "0") val daysOffMask: Int = 0,
+    /** Remind at night if today's portion isn't done. */
+    @ColumnInfo(defaultValue = "0") val nightReminder: Boolean = false,
+    /** Daily reminder time, minutes after midnight. */
+    @ColumnInfo(defaultValue = "360") val reminderMinutes: Int = 360,
+    /** Memorise: ayahs memorised so far (from the check-ins). */
+    @ColumnInfo(defaultValue = "0") val memorisedAyahs: Int = 0,
+    /** Memorise: ayahs marked shaky in Test myself; they come back in revision. */
+    @ColumnInfo(defaultValue = "''") val shakyAyahsCsv: String = "",
+    /** Memorise: the last check-in, and whether it was "memorised" or "another day". */
+    @ColumnInfo(defaultValue = "''") val lastCheckInDate: String = "",
+    @ColumnInfo(defaultValue = "0") val lastCheckInLearned: Boolean = false,
+    /** Repeat plans: the dates it was read (a date twice = read twice that day). */
+    @ColumnInfo(defaultValue = "''") val doneDatesCsv: String = "",
+    /** Work let go of when the end date was moved instead of catching up. */
+    @ColumnInfo(defaultValue = "0") val skippedUnits: Int = 0
 )
 
 @Entity(tableName = "daily_logs")

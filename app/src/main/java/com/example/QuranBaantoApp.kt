@@ -14,6 +14,7 @@ class QuranBaantoApp : Application() {
         com.example.util.CircleNudgeWorker.schedule(this)
         com.example.util.RoomActivityWorker.schedule(this)
         com.example.util.StreakReminder.schedule(this)
+        com.example.util.PlanReminders.reschedule(this)
 
         // Ads are initialised by AdConsentManager (from MainActivity) only after the user's
         // consent has been gathered where the law requires it (EEA / UK / Switzerland).

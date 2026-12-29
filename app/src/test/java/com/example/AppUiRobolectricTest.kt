@@ -81,7 +81,7 @@ class AppUiRobolectricTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("0 of 10 today", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("0 of 10 pages", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("start_streak_cta").performScrollTo().assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("Al-Mulk", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("14 days", substring = true).fetchSemanticsNodes().isEmpty())

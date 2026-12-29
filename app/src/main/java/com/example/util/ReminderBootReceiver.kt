@@ -12,6 +12,7 @@ class ReminderBootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 KhatmNotificationHelper.rescheduleSavedAlarms(context)
                 StreakReminder.schedule(context)
+                PlanReminders.reschedule(context)
             }
         }
     }

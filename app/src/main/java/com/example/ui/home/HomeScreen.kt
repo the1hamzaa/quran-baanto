@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -140,6 +143,7 @@ fun HomeScreen(
         "الفَاتِحَة"
     }
     val resumeActionText = if (hasBookmark) "Continue reading" else "Start reading"
+    val heroSubtitleShort = if (hasBookmark) "${lastBookmark!!.title}, page $bookmarkPage" else "Al-Fatihah, page 1"
 
     // 3. This Week: 7 Overlapping Bubbles with day-of-week letters
     // - Days prior to today: Wine if user read, Grey if missed
@@ -163,111 +167,63 @@ fun HomeScreen(
         }
     }
 
-    Box(
-        modifier = modifier
+    val clockEvening = rememberIsEvening()
+    val evening = clockEvening || colors.isDark
+    val subline = when {
+        !isOptedIn -> null
+        streakDays > 0 -> "$streakDays-day streak. $heroSubtitleShort"
+        else -> heroSubtitleShort
+    }
+    Column(
+        modifier
             .fillMaxSize()
             .background(colors.background)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(bottom = 20.dp)
     ) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screenHeight = maxHeight
-        val clockEvening = rememberIsEvening()
-        val evening = clockEvening || colors.isDark
-        Column(
+        HomeSkyBand(
+            evening = evening,
+            dateLine = if (clockEvening) "After Maghrib" else todayLine,
+            greeting = if (clockEvening) {
+                if (firstName.isNotBlank()) "Good evening, $firstName" else "Good evening"
+            } else {
+                if (firstName.isNotBlank()) "Assalamu alaikum, $firstName" else "Assalamu alaikum"
+            },
+            pagesRead = pagesReadToday,
+            goal = pagesGoal,
+            subline = subline,
+            startStreak = if (!isOptedIn) onNavigateToStreaks else null,
+            onSettings = onOpenSettings
+        )
+        Row(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .heightIn(min = screenHeight)
-                .padding(bottom = 16.dp)
+                .offset(y = (-14).dp)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-          Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-            // Date, greeting and settings
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, top = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(todayLine, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        if (clockEvening) {
-                            if (firstName.isNotBlank()) "Good evening, $firstName" else "Good evening"
-                        } else {
-                            if (firstName.isNotBlank()) "Assalamu alaikum, $firstName" else "Assalamu alaikum"
-                        },
-                        fontFamily = FrauncesFontFamily,
-                        fontSize = 22.sp,
-                        lineHeight = 27.sp,
-                        color = colors.text,
-                        modifier = Modifier.testTag("home_greeting")
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                com.example.ui.components.CalmIconButton(
-                    description = "Settings",
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("home_settings_button"),
-                    draw = com.example.ui.components.CalmIcons.gear
-                )
-            }
-
-            // The arch window: where you are, and the one button
-            HomeArchWindow(
-                evening = evening,
-                arabic = heroArabic,
-                title = heroTitle,
-                line = "$heroSubtitle. $pagesReadToday of $pagesGoal today",
-                buttonText = resumeActionText,
+            com.example.ui.components.CalmPrimaryButton(
+                text = resumeActionText,
                 onClick = openReading,
-                modifier = Modifier
-                    .padding(top = 20.dp)
-                    .align(Alignment.CenterHorizontally)
+                height = 50.dp,
+                modifier = Modifier.weight(1.4f).testTag("resume_reading_link")
             )
-
-            // Streak, one line
-            val streakText = androidx.compose.ui.text.buildAnnotatedString {
-                if (!isOptedIn) {
-                    append("Read one page a day to build a streak. ")
-                    withStyle(androidx.compose.ui.text.SpanStyle(color = colors.pineText, fontWeight = FontWeight.SemiBold)) {
-                        append("Start a streak")
-                    }
-                } else {
-                    if (streakDays > 0) {
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = colors.text, fontWeight = FontWeight.SemiBold)) {
-                            append("$streakDays-day streak. ")
-                        }
-                    }
-                    append(if (hasReadToday) "Today is done." else "Read a page today to keep it going.")
-                    if (freezes > 0) append(" One streak freeze ready.")
-                }
-            }
-            Text(
-                streakText,
-                fontFamily = InterFontFamily,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = colors.mutedText,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 28.dp, vertical = 10.dp)
-                    .clickable(role = Role.Button) { onNavigateToStreaks() }
-                    .testTag(if (isOptedIn) "home_streak_line" else "start_streak_cta")
-                    .padding(vertical = 6.dp)
-            )
-          }
-
-            // Your rooms
-            HomeRoomsCard(
-                rooms = distributions.take(2),
-                participantsByDistribution = participantsByDistribution,
-                onOpenRoom = onOpenDistributionDetail,
-                onSeeAll = onSeeAllRooms,
-                onStartRoom = { onCreateNewDistribution(DistributionType.KHATM) }
+            com.example.ui.components.CalmOutlineButton(
+                text = "Today's plan",
+                onClick = onNavigateToStreaks,
+                strong = true,
+                height = 50.dp,
+                modifier = Modifier.weight(1f).testTag("home_todays_plan")
             )
         }
-        }
+        HomeRoomRings(
+            rooms = distributions,
+            participantsByDistribution = participantsByDistribution,
+            onOpenRoom = onOpenDistributionDetail,
+            onSeeAll = onSeeAllRooms,
+            onStartRoom = { onCreateNewDistribution(DistributionType.KHATM) }
+        )
+        HomeWeekRow(weekBubbleStates, streakDays, isOptedIn)
     }
 }
 
@@ -288,112 +244,124 @@ private fun isEveningNow(): Boolean {
     return now >= java.time.LocalTime.of(18, 30) || now < java.time.LocalTime.of(5, 0)
 }
 
+
 /**
- * The Home arch: a window onto the sky. Sand with a sun in the day; deep green with a crescent
- * and a few stars in the evening and in dark mode. Your page and the one button sit inside.
+ * Home (4.2): a full-width sky. Sand with the sun by day; deep green with a crescent and stars
+ * after Maghrib and in dark mode. Today's pages sit large on the sky; hills meet the page below.
  */
 @Composable
-internal fun HomeArchWindow(
+private fun HomeSkyBand(
     evening: Boolean,
-    arabic: String,
-    title: String,
-    line: String,
-    buttonText: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    dateLine: String,
+    greeting: String,
+    pagesRead: Int,
+    goal: Int,
+    subline: String?,
+    startStreak: (() -> Unit)?,
+    onSettings: () -> Unit
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    val sky = when {
-        evening && colors.isDark -> Color(0xFF1E3A33)
-        evening -> Color(0xFF24453D)
-        else -> Color(0xFFEADFCB)
-    }
-    val frame = if (colors.isDark) Color(0xFF17302A) else Color(0xFFFBF7EE)
-    val gold = Color(0xFFD9BE93)
-    val archShape = androidx.compose.foundation.shape.RoundedCornerShape(
-        topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 6, bottomEndPercent = 6
+    val tx = if (evening) Color(0xFFF1EBDD) else colors.text
+    val mu = if (evening) Color(0xBFF1EBDD) else colors.mutedText
+    val skyTop = if (evening) Color(0xFF24453D) else Color(0xFFEADFCB)
+    val skyBottom = if (evening) Color(0xFF1F3D36) else colors.background
+    val hillBack = if (evening) Color(0xFF17302A) else Color(0xFFE3D5BA)
+    val page = colors.background
+    val motion = com.example.ui.components.rememberMotionEnabled()
+    val shown by androidx.compose.animation.core.animateIntAsState(
+        pagesRead, if (motion) androidx.compose.animation.core.tween(700) else androidx.compose.animation.core.snap(), label = "pages"
     )
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = 40.dp)) {
-        val side = minOf(maxWidth, 320.dp)
-        Box(
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(skyTop, skyBottom)))
+            .testTag("home_sky")
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val w = size.width; val h = size.height
+            if (evening) {
+                val cr = 15.dp.toPx(); val cx = w - 70.dp.toPx(); val cy = h - 92.dp.toPx()
+                drawCircle(Color(0xFFE2C891), cr, androidx.compose.ui.geometry.Offset(cx, cy))
+                drawCircle(skyBottom, cr, androidx.compose.ui.geometry.Offset(cx + cr * 0.55f, cy - cr * 0.3f))
+                listOf(0.15f to 0.22f, 0.36f to 0.12f, 0.6f to 0.28f, 0.85f to 0.42f, 0.25f to 0.5f, 0.72f to 0.08f).forEach { (fx, fy) ->
+                    drawCircle(Color(0xFFE2C891).copy(alpha = 0.7f), 1.2.dp.toPx(), androidx.compose.ui.geometry.Offset(w * fx, h * fy))
+                }
+            } else {
+                drawCircle(Color(0xFFE9CF9C), 35.dp.toPx(), androidx.compose.ui.geometry.Offset(w - 70.dp.toPx(), h - 62.dp.toPx()))
+            }
+            val back = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, h - 20.dp.toPx())
+                quadraticBezierTo(w * 0.15f, h - 50.dp.toPx(), w * 0.31f, h - 30.dp.toPx())
+                quadraticBezierTo(w * 0.48f, h - 12.dp.toPx(), w * 0.64f, h - 40.dp.toPx())
+                quadraticBezierTo(w * 0.82f, h - 58.dp.toPx(), w, h - 26.dp.toPx())
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(back, hillBack)
+            val front = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, h - 10.dp.toPx())
+                quadraticBezierTo(w * 0.23f, h - 30.dp.toPx(), w * 0.49f, h - 14.dp.toPx())
+                quadraticBezierTo(w * 0.75f, h, w, h - 16.dp.toPx())
+                lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(front, page)
+        }
+        Column(
             Modifier
-                .align(Alignment.Center)
-                .width(side)
-                .heightIn(min = side)
-                .border(1.5.dp, colors.gold, archShape)
-                .padding(6.dp)
-                .clip(archShape)
-                .background(frame)
-                .padding(0.dp)
-                .clip(archShape)
-                .background(sky)
-                .testTag(if (evening) "home_arch_evening" else "home_arch_day")
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 28.dp, end = 24.dp, top = 22.dp, bottom = 92.dp)
         ) {
-            // Sun, or crescent and stars
-            Canvas(Modifier.matchParentSize()) {
-                val w = size.width
-                if (evening) {
-                    val c = Offset(w * 0.74f, w * 0.2f)
-                    val r = w * 0.05f
-                    drawCircle(gold, r, c)
-                    drawCircle(sky, r, Offset(c.x + r * 0.55f, c.y - r * 0.3f))
-                    listOf(0.22f to 0.16f, 0.32f to 0.29f, 0.62f to 0.12f, 0.84f to 0.36f).forEach { (x, y) ->
-                        drawCircle(gold, 1.4.dp.toPx(), Offset(w * x, w * y))
-                    }
-                } else {
-                    drawCircle(Color(0xFFE3C894), w * 0.06f, Offset(w * 0.74f, w * 0.2f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(dateLine, fontFamily = InterFontFamily, fontSize = 13.sp, color = mu)
+                    Spacer(Modifier.height(4.dp))
+                    Text(greeting, fontFamily = FrauncesFontFamily, fontSize = 23.sp, lineHeight = 28.sp, color = tx, modifier = Modifier.testTag("home_greeting"))
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .border(1.dp, colors.gold, CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Settings") { onSettings() }
+                        .semantics { contentDescription = "Settings" }
+                        .testTag("home_settings_button"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.size(22.dp)) { com.example.ui.components.CalmIcons.gear(this, tx) }
                 }
             }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp, end = 18.dp, top = side * 0.3f, bottom = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    arabic,
-                    fontFamily = AmiriFontFamily,
-                    fontSize = 26.sp,
-                    lineHeight = 36.sp,
-                    color = if (evening) gold else colors.pine,
-                    maxLines = 1
-                )
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    FitOneLineText(
-                        text = title,
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = FrauncesFontFamily,
-                            color = if (evening) Color(0xFFF1EBDD) else Color(0xFF1B1B19),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        ),
-                        maxSize = 50.sp,
-                        minSize = 30.sp
-                    )
+            Spacer(Modifier.height(26.dp))
+            Text("Today", fontFamily = InterFontFamily, fontSize = 13.sp, color = mu)
+            FitOneLineText(
+                text = "$shown of $goal pages",
+                style = androidx.compose.ui.text.TextStyle(fontFamily = FrauncesFontFamily, color = tx),
+                maxSize = 44.sp,
+                minSize = 26.sp
+            )
+            if (startStreak != null) {
+                val t = androidx.compose.ui.text.buildAnnotatedString {
+                    append("Read a page a day to build a streak. ")
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = if (evening) Color(0xFFE2C891) else colors.pineText, fontWeight = FontWeight.SemiBold)) { append("Start a streak") }
                 }
-                Spacer(Modifier.height(6.dp))
                 Text(
-                    line,
-                    fontFamily = InterFontFamily,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    color = if (evening) Color(0xFFF1EBDD).copy(alpha = 0.82f) else Color(0xFF5C574B)
+                    t, fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 19.sp, color = mu,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .clickable(role = Role.Button) { startStreak() }
+                        .padding(vertical = 4.dp)
+                        .testTag("start_streak_cta")
                 )
-                Spacer(Modifier.height(16.dp))
-                com.example.ui.components.CalmPillButton(
-                    text = buttonText,
-                    onClick = onClick,
-                    container = if (evening) Color(0xFFF1EBDD) else Color(0xFF1F3D36),
-                    content = if (evening) Color(0xFF1F3D36) else Color(0xFFFFFFFF),
-                    modifier = Modifier.testTag("resume_reading_link")
-                )
+            } else if (subline != null) {
+                Text(subline, fontFamily = InterFontFamily, fontSize = 13.sp, color = mu, modifier = Modifier.padding(top = 2.dp).testTag("home_streak_line"))
             }
         }
     }
 }
 
+/** Your rooms as rings: 30 beads for a khatm (your open para in red), a filling ring for an amal. */
 @Composable
-private fun HomeRoomsCard(
+private fun HomeRoomRings(
     rooms: List<com.example.data.db.DistributionEntity>,
     participantsByDistribution: Map<Long, List<com.example.data.db.ParticipantEntity>>,
     onOpenRoom: (Long) -> Unit,
@@ -401,111 +369,168 @@ private fun HomeRoomsCard(
     onStartRoom: () -> Unit
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 28.dp, end = 28.dp, top = 12.dp)
-            .testTag("home_rooms_card")
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Your rooms",
-                fontFamily = FrauncesFontFamily,
-                fontSize = 20.sp,
-                color = colors.text,
-                modifier = Modifier.weight(1f)
-            )
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("home_rooms_card")) {
+        Row(Modifier.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Your rooms", fontFamily = FrauncesFontFamily, fontSize = 20.sp, color = colors.text, modifier = Modifier.weight(1f))
             if (rooms.isNotEmpty()) {
                 Text(
-                    "See all",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = colors.pineText,
-                    modifier = Modifier
-                        .clickable(role = Role.Button) { onSeeAll() }
-                        .padding(vertical = 12.dp, horizontal = 4.dp)
-                        .testTag("home_see_all_rooms")
+                    "See all", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.pineText,
+                    modifier = Modifier.clickable(role = Role.Button) { onSeeAll() }.padding(vertical = 12.dp, horizontal = 4.dp).testTag("home_see_all_rooms")
                 )
             }
         }
         if (rooms.isEmpty()) {
-            Spacer(Modifier.height(4.dp))
             Text(
                 "No rooms yet. Start one for your family, or join with a code.",
-                fontFamily = InterFontFamily,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = colors.mutedText
+                fontFamily = InterFontFamily, fontSize = 14.sp, lineHeight = 20.sp, color = colors.mutedText,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp)
             )
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                com.example.ui.components.CalmOutlineButton(
-                    text = "Join with code",
-                    onClick = onSeeAll,
-                    strong = true,
-                    height = 46.dp,
-                    modifier = Modifier.weight(1f).testTag("home_join_room")
-                )
-                com.example.ui.components.CalmPrimaryButton(
-                    text = "Start a room",
-                    onClick = onStartRoom,
-                    height = 46.dp,
-                    modifier = Modifier.weight(1f).testTag("home_start_room")
-                )
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            rooms.forEach { room ->
+                val ps = participantsByDistribution[room.id].orEmpty()
+                RoomRing(room, ps) { onOpenRoom(room.id) }
             }
-        } else {
-            rooms.forEachIndexed { i, room ->
-                if (i > 0) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.softNeutral))
-                }
-                HomeRoomRow(room, participantsByDistribution[room.id].orEmpty()) { onOpenRoom(room.id) }
-            }
+            AddRing("New room", if (rooms.isEmpty()) "Start one" else "or join", Modifier.testTag("home_start_room"), onStartRoom)
+            if (rooms.isEmpty()) AddRing("Join", "With a code", Modifier.testTag("home_join_room"), onSeeAll)
         }
     }
 }
 
 @Composable
-private fun HomeRoomRow(
+private fun RoomRing(
     room: com.example.data.db.DistributionEntity,
     participants: List<com.example.data.db.ParticipantEntity>,
     onClick: () -> Unit
 ) {
     val colors = QuranBaantoDesignSystem.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onClick() }
-            .padding(vertical = 14.dp)
-            .testTag("home_room_${room.id}"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RoomProgressIcon(room, participants, Modifier.size(52.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                room.name,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                homeProgressLine(room, participants),
-                fontFamily = InterFontFamily,
-                fontSize = 13.sp,
-                color = colors.mutedText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+    val off = if (colors.isDark) Color(0x73C9A86F) else Color(0xFFD8CBB2)
+    val mine = participants.filter { it.ownedByMe && !it.isCompleted }.mapNotNull { it.specificParaNumber }.toSet()
+    val (centre, line, done) = when (room.type) {
+        DistributionType.KHATM -> {
+            val d = com.example.domain.MonthGate.currentProgress(room, participants).doneParas
+            Triple("${d.size}", "of 30", d.map { it - 1 }.toSet())
         }
-        val names = participants.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (names.isNotEmpty()) {
-            Spacer(Modifier.width(8.dp))
-            InitialsStack(names)
+        DistributionType.ONE_TIME_KHATM -> {
+            val d = participants.filter { it.isCompleted }.mapNotNull { it.specificParaNumber }
+            Triple("${d.size}", "of 30", d.map { it - 1 }.toSet())
+        }
+        DistributionType.AMAL -> {
+            val n = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
+            val pct = if (room.totalTarget > 0) (100 * n / room.totalTarget) else 0
+            Triple("$pct%", "recited", emptySet())
+        }
+    }
+    val state = when {
+        mine.isNotEmpty() -> "Your para ${mine.min()}"
+        room.type == DistributionType.AMAL -> homeProgressLine(room, participants).substringBefore(" of")
+        done.size == 30 -> "Complete"
+        else -> "${30 - done.size} to go"
+    }
+    Column(
+        Modifier
+            .width(100.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClickLabel = "Open ${room.name}") { onClick() }
+            .padding(vertical = 4.dp)
+            .testTag("home_room_${room.id}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val c = center; val r = size.minDimension / 2f - 7.dp.toPx()
+                if (room.type == DistributionType.AMAL) {
+                    val n = participants.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount }
+                    val f = if (room.totalTarget > 0) (n.toFloat() / room.totalTarget).coerceIn(0f, 1f) else 0f
+                    drawCircle(off, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
+                    drawArc(colors.pineStrokes, -90f, 360f * f, false, androidx.compose.ui.geometry.Offset(c.x - r, c.y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2), style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                } else {
+                    for (i in 0 until 30) {
+                        val a = -Math.PI / 2 + 2 * Math.PI * i / 30
+                        val pos = androidx.compose.ui.geometry.Offset(c.x + r * kotlin.math.cos(a).toFloat(), c.y + r * kotlin.math.sin(a).toFloat())
+                        val isMine = (i + 1) in mine
+                        drawCircle(
+                            when { isMine -> colors.wineText; i in done -> colors.pineStrokes; else -> off },
+                            if (isMine) 4.2.dp.toPx() else 2.6.dp.toPx(), pos
+                        )
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(centre, fontFamily = FrauncesFontFamily, fontSize = 21.sp, lineHeight = 22.sp, color = colors.text)
+                Text(line, fontFamily = InterFontFamily, fontSize = 10.sp, color = colors.mutedText)
+            }
+        }
+        Text(room.name, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 16.sp, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(state, fontFamily = InterFontFamily, fontSize = 11.sp, color = colors.mutedText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AddRing(title: String, line: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = QuranBaantoDesignSystem.colors
+    Column(
+        modifier
+            .width(100.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClickLabel = title) { onClick() }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val r = size.minDimension / 2f - 2.dp.toPx()
+                drawCircle(colors.gold, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8f, 7f))))
+                val l = 12.dp.toPx(); val sw = 1.8.dp.toPx()
+                drawLine(colors.pineStrokes, center.copy(x = center.x - l), center.copy(x = center.x + l), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(colors.pineStrokes, center.copy(y = center.y - l), center.copy(y = center.y + l), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        }
+        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.text)
+        Text(line, fontFamily = InterFontFamily, fontSize = 11.sp, color = colors.mutedText)
+    }
+}
+
+/** This week: a tick for each day read, a dashed ring for a missed one, today outlined. */
+@Composable
+private fun HomeWeekRow(days: List<com.example.ui.components.DayBubbleItem>, streakDays: Int, optedIn: Boolean) {
+    val colors = QuranBaantoDesignSystem.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 14.dp).testTag("home_week")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("This week", fontFamily = FrauncesFontFamily, fontSize = 20.sp, color = colors.text, modifier = Modifier.weight(1f))
+            if (optedIn && streakDays > 0) Text("$streakDays-day streak", fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth()) {
+            days.forEach { d ->
+                val status = d.status
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+                        val r = size.minDimension / 2f - 1.dp.toPx()
+                        when (status) {
+                            com.example.ui.components.DayBubbleStatus.PAST_READ, com.example.ui.components.DayBubbleStatus.TODAY_READ -> {
+                                drawCircle(colors.pine, r, center)
+                                val s = size.width; val sw = 2.2.dp.toPx()
+                                drawLine(colors.onPine, androidx.compose.ui.geometry.Offset(s * 0.32f, s * 0.52f), androidx.compose.ui.geometry.Offset(s * 0.45f, s * 0.65f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                                drawLine(colors.onPine, androidx.compose.ui.geometry.Offset(s * 0.45f, s * 0.65f), androidx.compose.ui.geometry.Offset(s * 0.7f, s * 0.38f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                            }
+                            com.example.ui.components.DayBubbleStatus.PAST_MISSED -> drawCircle(colors.wineText, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5f, 5f))))
+                            com.example.ui.components.DayBubbleStatus.TODAY -> drawCircle(colors.pineStrokes, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                            com.example.ui.components.DayBubbleStatus.FUTURE -> drawCircle(colors.rules, r, center, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+                        }
+                    }
+                    val today = status == com.example.ui.components.DayBubbleStatus.TODAY || status == com.example.ui.components.DayBubbleStatus.TODAY_READ
+                    Text(d.dayLetter, fontFamily = InterFontFamily, fontWeight = if (today) FontWeight.SemiBold else FontWeight.Normal, fontSize = 12.sp, color = if (today) colors.text else colors.mutedText)
+                }
+            }
         }
     }
 }
@@ -536,51 +561,6 @@ fun RoomProgressIcon(
                 fraction = if (room.totalTarget > 0) done.toFloat() / room.totalTarget else 0f,
                 modifier = modifier
             )
-        }
-    }
-}
-
-@Composable
-private fun InitialsStack(names: List<String>) {
-    val colors = QuranBaantoDesignSystem.colors
-    val ring = QuranBaantoDesignSystem.colors.background
-    Row {
-        names.take(2).forEachIndexed { i, n ->
-            Box(
-                Modifier
-                    .padding(start = if (i == 0) 0.dp else 0.dp)
-                    .offset(x = (-8 * i).dp)
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(ring)
-                    .padding(2.dp)
-                    .clip(CircleShape)
-                    .background(if (i == 0) colors.gold else colors.pine),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    n.first().uppercase(),
-                    fontFamily = if (i == 0) FrauncesFontFamily else InterFontFamily,
-                    fontWeight = if (i == 0) FontWeight.Normal else FontWeight.SemiBold,
-                    fontSize = if (i == 0) 14.sp else 12.sp,
-                    color = if (i == 0) Color(0xFF1B1B19) else Color(0xFFFFFFFF)
-                )
-            }
-        }
-        if (names.size > 2) {
-            Box(
-                Modifier
-                    .offset(x = (-16).dp)
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(ring)
-                    .padding(2.dp)
-                    .clip(CircleShape)
-                    .background(colors.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("+${names.size - 2}", fontFamily = InterFontFamily, fontSize = 11.sp, color = colors.mutedText)
-            }
         }
     }
 }

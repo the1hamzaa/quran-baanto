@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StreakCircleEntity::class,
         StreakCircleMemberEntity::class
     ],
-    version = 14,
+    version = 15,
     // Schemas are written to app/schemas/ on every build. Commit them: future migrations are
     // checked against them.
     exportSchema = true
@@ -74,7 +74,31 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+        /** v14 -> v15 (4.2): plans follow the work — catch-up choice, repeat days, memorising, reminders. */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "endPage INTEGER NOT NULL DEFAULT 604",
+                    "catchUpMode TEXT NOT NULL DEFAULT 'SPREAD'",
+                    "repeatDaysMask INTEGER NOT NULL DEFAULT 0",
+                    "daysOffMask INTEGER NOT NULL DEFAULT 0",
+                    "nightReminder INTEGER NOT NULL DEFAULT 0",
+                    "reminderMinutes INTEGER NOT NULL DEFAULT 360",
+                    "memorisedAyahs INTEGER NOT NULL DEFAULT 0",
+                    "shakyAyahsCsv TEXT NOT NULL DEFAULT ''",
+                    "lastCheckInDate TEXT NOT NULL DEFAULT ''",
+                    "lastCheckInLearned INTEGER NOT NULL DEFAULT 0",
+                    "doneDatesCsv TEXT NOT NULL DEFAULT ''",
+                    "skippedUnits INTEGER NOT NULL DEFAULT 0"
+                ).forEach { db.execSQL("ALTER TABLE reading_plans ADD COLUMN $it") }
+                // Old memorise plans counted days; carry that over as ayahs memorised.
+                db.execSQL("UPDATE reading_plans SET memorisedAyahs = completedDaysCount * dailyTargetAyahs WHERE planType = 'MEMORIZE'")
+                // Old weekly plans: their one day becomes the repeat day.
+                db.execSQL("UPDATE reading_plans SET repeatDaysMask = (1 << (weeklyDayOfWeek - 1)) WHERE planType = 'WEEKLY'")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
 
         @Volatile
         private var INSTANCE: AppDatabase? = null

@@ -344,35 +344,40 @@ class StreakRepository(
             dao.insertOrUpdateStreak(updatedStreak)
         }
 
-        // Update active reading plans (increment completedDaysCount once per day, and track pages read in Finish Quran plans)
+        // Plans follow the work (4.2): pages count toward page plans; a repeat surah counts once
+        // its pages have all been read today. Memorising moves only by its own check-in.
+        val todayPages = newPagesCsv.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
         val activePlans = dao.getActivePlans().firstOrNull().orEmpty()
         for (plan in activePlans) {
-            val isFinishPlan = plan.planType == PlanType.FINISH_QURAN || plan.planType == PlanType.PARA_RANGE_TARGET
-            val isSameSurahMemorize = plan.planType == PlanType.MEMORIZE &&
-                (plan.targetSurahNumber == null || plan.targetSurahNumber == surahNumber)
-
             var updatedPlan = plan
-            var changed = false
-
-            if (isFinishPlan && isNewPageToday) {
-                updatedPlan = updatedPlan.copy(totalPagesReadInPlan = updatedPlan.totalPagesReadInPlan + 1)
-                changed = true
+            when (com.example.domain.PlanEngine.kind(plan)) {
+                com.example.domain.PlanEngine.Kind.FINISH, com.example.domain.PlanEngine.Kind.RANGE -> {
+                    val inRange = pageNumber in plan.startPage..plan.endPage || plan.planType == PlanType.FINISH_QURAN
+                    if (isNewPageToday && inRange) {
+                        val read = plan.totalPagesReadInPlan + 1
+                        val total = com.example.domain.PlanEngine.totalUnits(plan)
+                        updatedPlan = plan.copy(
+                            totalPagesReadInPlan = read,
+                            completedDaysCount = if (plan.lastProgressDate != today) plan.completedDaysCount + 1 else plan.completedDaysCount,
+                            lastProgressDate = today,
+                            isCompleted = read >= total
+                        )
+                    }
+                }
+                com.example.domain.PlanEngine.Kind.REPEAT -> {
+                    val s = plan.targetSurahNumber ?: 0
+                    if (s == surahNumber && !plan.doneDatesCsv.contains(today)) {
+                        val info = com.example.data.quran.SurahCatalog.getSurahInfo(s)
+                        val first = com.example.data.quran.QuranPageMapper.getPageForAyah(s, 1)
+                        val last = com.example.data.quran.QuranPageMapper.getPageForAyah(s, info.versesCount)
+                        if ((first..last).all { it in todayPages }) {
+                            updatedPlan = plan.copy(doneDatesCsv = appendDate(plan.doneDatesCsv, today), lastProgressDate = today)
+                        }
+                    }
+                }
+                com.example.domain.PlanEngine.Kind.MEMORISE -> Unit
             }
-
-            if (updatedPlan.lastProgressDate != today && (isFinishPlan || isSameSurahMemorize)) {
-                val nextDays = updatedPlan.completedDaysCount + 1
-                val isPlanDone = nextDays >= updatedPlan.totalDaysCount
-                updatedPlan = updatedPlan.copy(
-                    completedDaysCount = nextDays,
-                    lastProgressDate = today,
-                    isCompleted = isPlanDone
-                )
-                changed = true
-            }
-
-            if (changed) {
-                dao.updatePlan(updatedPlan)
-            }
+            if (updatedPlan != plan) dao.updatePlan(updatedPlan)
         }
 
         // Sync live pagesReadToday & completion across ALL Streak Circles for the current user
@@ -549,6 +554,153 @@ class StreakRepository(
     suspend fun deletePlan(planId: Long) {
         dao.deletePlanById(planId)
     }
+
+    // --- Plans (4.2) ---
+
+    private fun appendDate(csv: String, date: String): String =
+        (csv.split(',').map { it.trim() }.filter { it.isNotEmpty() } + date).takeLast(400).joinToString(",")
+
+    /** One function for every new plan made in the wizard. */
+    suspend fun createPlan(spec: com.example.domain.PlanSpec): Long {
+        val today = clock()
+        val off = com.example.domain.PlanEngine.maskToDays(spec.daysOffMask)
+        val plan = when (spec.kind) {
+            com.example.domain.PlanEngine.Kind.FINISH, com.example.domain.PlanEngine.Kind.RANGE -> {
+                val total = (spec.endPage - spec.startPage + 1).coerceAtLeast(1)
+                val perDay = spec.pagesPerDay ?: com.example.domain.PlanEngine.pagesFor(spec.byDate ?: today.plusDays(60), total, today, off)
+                val finish = spec.byDate ?: com.example.domain.PlanEngine.finishFor(perDay, total, today, off)
+                ReadingPlanEntity(
+                    title = spec.title,
+                    planType = if (spec.kind == com.example.domain.PlanEngine.Kind.RANGE) PlanType.PARA_RANGE_TARGET else PlanType.FINISH_QURAN,
+                    dailyTargetPages = perDay,
+                    dailyTargetAyahs = perDay * 15,
+                    startPage = spec.startPage,
+                    endPage = spec.endPage,
+                    startDate = today.toString(),
+                    targetCompletionDate = finish.toString(),
+                    totalDaysCount = kotlin.math.ceil(total / perDay.toDouble()).toInt(),
+                    daysOffMask = spec.daysOffMask,
+                    catchUpMode = spec.catchUp.name,
+                    dailyReminderEnabled = spec.dailyReminder,
+                    reminderMinutes = spec.reminderMinutes,
+                    nightReminder = spec.nightReminder
+                )
+            }
+            com.example.domain.PlanEngine.Kind.MEMORISE -> {
+                val surah = spec.surah ?: 67
+                val total = com.example.data.quran.SurahCatalog.getSurahInfo(surah).versesCount
+                val perDay = spec.ayahsPerDay.coerceIn(1, 50)
+                ReadingPlanEntity(
+                    title = spec.title,
+                    planType = PlanType.MEMORIZE,
+                    targetSurahNumber = surah,
+                    dailyTargetAyahs = perDay,
+                    dailyTargetPages = 1,
+                    startDate = today.toString(),
+                    targetCompletionDate = com.example.domain.PlanEngine.addWorkingDays(today, kotlin.math.ceil(total / perDay.toDouble()).toInt(), off).toString(),
+                    totalDaysCount = kotlin.math.ceil(total / perDay.toDouble()).toInt(),
+                    daysOffMask = spec.daysOffMask,
+                    catchUpMode = com.example.domain.PlanEngine.CatchUp.MOVE_DATE.name,
+                    dailyReminderEnabled = spec.dailyReminder,
+                    reminderMinutes = spec.reminderMinutes,
+                    nightReminder = spec.nightReminder
+                )
+            }
+            com.example.domain.PlanEngine.Kind.REPEAT -> {
+                val days = com.example.domain.PlanEngine.maskToDays(spec.repeatDaysMask).ifEmpty { setOf(java.time.DayOfWeek.FRIDAY) }
+                ReadingPlanEntity(
+                    title = spec.title,
+                    planType = PlanType.WEEKLY,
+                    targetSurahNumber = spec.surah ?: 18,
+                    weeklyDayOfWeek = days.minOf { it.value },
+                    repeatDaysMask = com.example.domain.PlanEngine.daysToMask(days),
+                    dailyTargetPages = 1,
+                    dailyTargetAyahs = 10,
+                    startDate = today.toString(),
+                    targetCompletionDate = today.plusYears(1).toString(),
+                    totalDaysCount = 52,
+                    catchUpMode = spec.catchUp.name,
+                    dailyReminderEnabled = spec.dailyReminder,
+                    reminderMinutes = spec.reminderMinutes,
+                    nightReminder = spec.nightReminder
+                )
+            }
+        }
+        val id = dao.insertPlan(plan)
+        if (plan.planType == PlanType.FINISH_QURAN) {
+            dao.getDailyLogDirect(getTodayKey())?.let { dao.insertOrUpdateDailyLog(it.copy(targetPagesCount = plan.dailyTargetPages)) }
+        }
+        optInToStreakIfNeeded()
+        return id
+    }
+
+    private suspend fun optInToStreakIfNeeded() {
+        val s = dao.getStreakDirect() ?: StreakEntity()
+        if (!s.isOptedIn) dao.insertOrUpdateStreak(s.copy(isOptedIn = true, hasDismissedStreakOnboarding = true))
+    }
+
+    /** Memorise check-in: "I've memorised it" (learned) or "Need another day". Once a day; can be changed the same day. */
+    suspend fun memoriseCheckIn(planId: Long, learned: Boolean) {
+        val plan = dao.getPlanByIdDirect(planId) ?: return
+        val today = getTodayKey()
+        val total = com.example.domain.PlanEngine.totalUnits(plan)
+        val perDay = plan.dailyTargetAyahs.coerceAtLeast(1)
+        // Undo today's earlier answer first, so changing your mind doesn't count twice.
+        val base = if (plan.lastCheckInDate == today && plan.lastCheckInLearned) (plan.memorisedAyahs - perDay).coerceAtLeast(0) else plan.memorisedAyahs
+        val now = if (learned) (base + perDay).coerceAtMost(total) else base
+        dao.updatePlan(
+            plan.copy(
+                memorisedAyahs = now,
+                lastCheckInDate = today,
+                lastCheckInLearned = learned,
+                lastProgressDate = today,
+                completedDaysCount = if (plan.lastCheckInDate != today) plan.completedDaysCount + 1 else plan.completedDaysCount,
+                isCompleted = now >= total
+            )
+        )
+    }
+
+    /** Test myself: shaky ayahs come back in revision; solid ones leave the list. */
+    suspend fun recordTest(planId: Long, solid: Set<Int>, shaky: Set<Int>) {
+        val plan = dao.getPlanByIdDirect(planId) ?: return
+        val current = plan.shakyAyahsCsv.split(',').mapNotNull { it.trim().toIntOrNull() }.toMutableSet()
+        current.removeAll(solid)
+        current.addAll(shaky)
+        dao.updatePlan(plan.copy(shakyAyahsCsv = current.sorted().joinToString(",")))
+    }
+
+    /** A repeat plan read without the reader noticing (from a printed mushaf, say). */
+    suspend fun markRepeatRead(planId: Long) {
+        val plan = dao.getPlanByIdDirect(planId) ?: return
+        dao.updatePlan(plan.copy(doneDatesCsv = appendDate(plan.doneDatesCsv, getTodayKey()), lastProgressDate = getTodayKey()))
+    }
+
+    /**
+     * After a missed day: keep the default, change it, or move the end date this once
+     * (the missed work is let go and the finish moves back).
+     */
+    suspend fun applyCatchUp(planId: Long, mode: com.example.domain.PlanEngine.CatchUp, makeDefault: Boolean, deficit: Int) {
+        val plan = dao.getPlanByIdDirect(planId) ?: return
+        var p = plan
+        if (mode == com.example.domain.PlanEngine.CatchUp.MOVE_DATE && deficit > 0) {
+            p = p.copy(skippedUnits = p.skippedUnits + deficit)
+            if (com.example.domain.PlanEngine.kind(p) != com.example.domain.PlanEngine.Kind.REPEAT) {
+                val finish = runCatching { java.time.LocalDate.parse(p.targetCompletionDate) }.getOrNull()
+                val perDay = com.example.domain.PlanEngine.perDay(p)
+                val extraDays = kotlin.math.ceil(deficit / perDay.toDouble()).toInt()
+                if (finish != null) p = p.copy(targetCompletionDate = finish.plusDays(extraDays.toLong()).toString())
+            }
+        }
+        if (makeDefault) p = p.copy(catchUpMode = mode.name)
+        if (p != plan) dao.updatePlan(p)
+    }
+
+    suspend fun updatePlanReminders(planId: Long, daily: Boolean, minutes: Int, night: Boolean) {
+        val plan = dao.getPlanByIdDirect(planId) ?: return
+        dao.updatePlan(plan.copy(dailyReminderEnabled = daily, reminderMinutes = minutes, nightReminder = night))
+    }
+
+    val allLogsFlow: Flow<List<DailyLogEntity>> = dao.getAllLogs()
 
     // --- Streak Circles (Group Streak Rooms) ---
     // Circles live in the cloud (see CircleCloudSync + firestore.rules) so friends on different
