@@ -323,9 +323,16 @@ fun MainScreen() {
                             quranViewModel.selectPara(paraNum)
                         }
                     }
+                    val readerTodayLog by streakViewModel.todayLog.collectAsState()
                     QuranReaderScreen(
                         quranViewModel = quranViewModel,
                         onBack = { navController.popBackStack() },
+                        pagesToday = readerTodayLog?.pagesReadCount ?: 0,
+                        dailyGoal = (readerTodayLog?.targetPagesCount ?: 10).coerceAtLeast(1),
+                        onOpenAllSaved = {
+                            navController.popBackStack()
+                            navController.navigate(BottomNavItem.Quran.route) { launchSingleTop = true }
+                        },
                         onAyahRead = { sNum, aNum, pNum, sName ->
                             streakViewModel.recordAyahRecitation(1, sNum, aNum, pNum, sName)
                         }
@@ -342,9 +349,16 @@ fun MainScreen() {
                             quranViewModel.selectSurah(surahNum)
                         }
                     }
+                    val readerTodayLog by streakViewModel.todayLog.collectAsState()
                     QuranReaderScreen(
                         quranViewModel = quranViewModel,
                         onBack = { navController.popBackStack() },
+                        pagesToday = readerTodayLog?.pagesReadCount ?: 0,
+                        dailyGoal = (readerTodayLog?.targetPagesCount ?: 10).coerceAtLeast(1),
+                        onOpenAllSaved = {
+                            navController.popBackStack()
+                            navController.navigate(BottomNavItem.Quran.route) { launchSingleTop = true }
+                        },
                         onAyahRead = { sNum, aNum, pNum, sName ->
                             streakViewModel.recordAyahRecitation(1, sNum, aNum, pNum, sName)
                         }

@@ -146,7 +146,7 @@ fun RoomLoadingPlaceholder(modifier: Modifier = Modifier, pulse: Boolean = true)
         val t = rememberInfiniteTransition(label = "placeholder")
         t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "pulse").value
     } else 0.7f
-    val bar = (if (colors.isDark) Color(0xFF2A2F36) else Color(0xFFE6DDCB)).copy(alpha = pulse)
+    val bar = (if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE6DDCB)).copy(alpha = pulse)
     Column(
         modifier
             .fillMaxWidth()

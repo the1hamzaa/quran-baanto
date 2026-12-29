@@ -75,7 +75,6 @@ fun Modifier.pressScale(interaction: androidx.compose.foundation.interaction.Mut
 }
 
 /** Text on a filled pine button: white in light mode, cream in dark. */
-private val OnPine = Color(0xFFFFFFFF)
 
 @Composable
 fun CalmPrimaryButton(
@@ -101,7 +100,7 @@ fun CalmPrimaryButton(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
-                color = if (enabled) OnPine else colors.mutedText,
+                color = if (enabled) colors.onPine else colors.mutedText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -163,7 +162,7 @@ fun CalmSmallButton(
         animationSpec = if (motion) androidx.compose.animation.core.tween(320, delayMillis = 80) else androidx.compose.animation.core.snap(),
         label = "tick"
     )
-    val contentColor = if (filled) OnPine else colors.pineText
+    val contentColor = if (filled) colors.onPine else colors.pineText
     Surface(
         onClick = onClick,
         interactionSource = interaction,
@@ -431,7 +430,7 @@ fun ArchFillIcon(fraction: Float, modifier: Modifier = Modifier) {
 @Composable
 fun calmCardColor(): Color {
     val colors = QuranBaantoDesignSystem.colors
-    return if (colors.isDark) Color(0xFF1E2227) else Color(0xFFEDE5D5)
+    return if (colors.isDark) Color(0xFF17302A) else Color(0xFFEDE5D5)
 }
 
 /** Round outlined icon button (44dp), with the icon drawn by [draw]. */

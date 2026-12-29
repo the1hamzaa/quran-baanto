@@ -92,7 +92,7 @@ import kotlin.math.sin
  * - Sections in order:
  *   1. Room Profile & Reminders (open field with wave underline, Firebase ID line,
  *      wine outline delete pill, 40x22 pine toggle with cream knob).
- *   2. Appearance (two arch-shaped previews: Warm Parchment and Midnight Slate with check badge).
+ *   2. Appearance (two arch-shaped previews: Warm Parchment and Evening Sky with check badge).
  *   3. Mushaf Script & Size (two 46dp pills, wavy track slider, live verse preview with wine ayah marker).
  *   4. Privacy & Data Safety (gold outline pill).
  *   5. Footer (Fraunces version & Hambasy Studios).
@@ -345,9 +345,9 @@ fun SettingsSheet(
                             modifier = Modifier.weight(1f)
                         )
 
-                        // Dark Mode Arch: Midnight Slate
+                        // Dark Mode Arch: Evening Sky
                         ThemeArchPreview(
-                            title = "Midnight Slate",
+                            title = "Evening Sky",
                             subtitle = "Dark mode",
                             isLight = false,
                             isSelected = isDarkTheme,
@@ -857,13 +857,13 @@ private fun ThemeArchPreview(
 ) {
     val colors = QuranBaantoDesignSystem.colors
     // Each preview is a small reader page drawn in that theme's real colours.
-    val pageBg = if (isLight) Color(0xFFF6F0E4) else Color(0xFF15181C)
-    val ink = if (isLight) Color(0xFF1B1B19) else Color(0xFFF1EBDD)
-    val soft = if (isLight) Color(0xFFCFC6B4) else Color(0xFF4A4F57)
-    val accent = if (isLight) Color(0xFF1F3D36) else Color(0xFF2F6B5A)
-    val gold = Color(0xFFC5A77D)
-    val selectedBorder = if (colors.isDark) Color(0xFF4B8F7B) else Color(0xFF1F3D36)
-    val idleBorder = if (colors.isDark) Color(0xFF2E333B) else Color(0xFFE2D9C8)
+    val pageBg = if (isLight) Color(0xFFF6F0E4) else Color(0xFF0F1E19)
+    val ink = if (isLight) Color(0xFF1B1B19) else Color(0xFFEFE6D2)
+    val soft = if (isLight) Color(0xFFCFC6B4) else Color(0xFF3B4D44)
+    val accent = if (isLight) Color(0xFF1F3D36) else Color(0xFFE2C891)
+    val gold = if (isLight) Color(0xFFC5A77D) else Color(0xFFC9A86F)
+    val selectedBorder = if (colors.isDark) Color(0xFFE2C891) else Color(0xFF1F3D36)
+    val idleBorder = if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE2D9C8)
     val cardShape = RoundedCornerShape(18.dp)
 
     Column(

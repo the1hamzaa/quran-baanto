@@ -601,7 +601,7 @@ private fun Step1RoomType(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFFFFFFF)
+                    contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -870,7 +870,7 @@ private fun Step2DistributionType(
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.pine,
-                    contentColor = Color(0xFFFFFFFF)
+                    contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1231,7 +1231,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFFFFFFF),
+                        contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -1590,7 +1590,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFFFFFFF),
+                        contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2035,7 +2035,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFFFFFFF),
+                        contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2308,7 +2308,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFFFFFFF),
+                        contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),
@@ -2494,7 +2494,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     shape = RoundedCornerShape(26.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.pine,
-                        contentColor = Color(0xFFFFFFFF),
+                        contentColor = com.example.ui.theme.QuranBaantoDesignSystem.colors.onPine,
                         disabledContainerColor = colors.softNeutral.copy(alpha = 0.7f),
                         disabledContentColor = colors.mutedText.copy(alpha = 0.6f)
                     ),

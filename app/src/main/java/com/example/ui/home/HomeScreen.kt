@@ -308,7 +308,7 @@ internal fun HomeArchWindow(
         evening -> Color(0xFF24453D)
         else -> Color(0xFFEADFCB)
     }
-    val frame = if (colors.isDark) Color(0xFF1E2227) else Color(0xFFFBF7EE)
+    val frame = if (colors.isDark) Color(0xFF17302A) else Color(0xFFFBF7EE)
     val gold = Color(0xFFD9BE93)
     val archShape = androidx.compose.foundation.shape.RoundedCornerShape(
         topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 6, bottomEndPercent = 6

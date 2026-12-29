@@ -102,17 +102,8 @@ fun QuranListScreen(
 
     // Filter surahs
     val filteredSurahs = remember(searchQuery, allSurahs) {
-        if (searchQuery.isBlank()) {
-            allSurahs
-        } else {
-            val q = searchQuery.trim().lowercase()
-            allSurahs.filter {
-                it.number.toString() == q ||
-                    it.transliteration.lowercase().contains(q) ||
-                    it.arabicName.contains(q) ||
-                    it.englishMeaning.lowercase().contains(q)
-            }
-        }
+        // One or two letters are enough ("ka" → Al-Kahf, Al-Kafirun, Al-Kawthar); see SurahSearch.
+        com.example.data.quran.SurahSearch.search(searchQuery, allSurahs)
     }
 
     // Filter juzs
@@ -422,7 +413,7 @@ private fun SavedAyahRow(
                 .background(colors.background)
                 .drawBehind {
                     drawLine(
-                        if (colors.isDark) Color(0xFF2A2F36) else Color(0xFFE9E1D1),
+                        if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
                         Offset(28.dp.toPx(), size.height),
                         Offset(size.width - 28.dp.toPx(), size.height),
                         1.dp.toPx()
@@ -539,7 +530,7 @@ private fun SurahTimelineRow(
             .height(72.dp)
             .drawBehind {
                 drawLine(
-                    if (colors.isDark) Color(0xFF2A2F36) else Color(0xFFE9E1D1),
+                    if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
                     androidx.compose.ui.geometry.Offset(28.dp.toPx(), size.height),
                     androidx.compose.ui.geometry.Offset(size.width - 28.dp.toPx(), size.height),
                     1.dp.toPx()
@@ -653,7 +644,7 @@ private fun JuzTimelineRow(
             .height(72.dp)
             .drawBehind {
                 drawLine(
-                    if (colors.isDark) Color(0xFF2A2F36) else Color(0xFFE9E1D1),
+                    if (colors.isDark) Color(0xFF2B3B33) else Color(0xFFE9E1D1),
                     androidx.compose.ui.geometry.Offset(28.dp.toPx(), size.height),
                     androidx.compose.ui.geometry.Offset(size.width - 28.dp.toPx(), size.height),
                     1.dp.toPx()
