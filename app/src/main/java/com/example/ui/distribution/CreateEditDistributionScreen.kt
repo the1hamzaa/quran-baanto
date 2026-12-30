@@ -1759,13 +1759,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = totalTarget.toString(),
-                        fontFamily = FrauncesFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 44.sp,
-                        color = colors.text
-                    )
+                    TargetNumberField(totalTarget, onTotalTargetChange, 44, Modifier.weight(1f, fill = false))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(40, 100, 110, 313).forEach { preset ->
@@ -2237,14 +2231,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
-                    text = totalTarget.toString(),
-                    fontFamily = FrauncesFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 52.sp,
-                    letterSpacing = (-1).sp,
-                    color = colors.text
-                )
+                TargetNumberField(totalTarget, onTotalTargetChange, 52)
 
                 Spacer(modifier = Modifier.height(6.dp))
 

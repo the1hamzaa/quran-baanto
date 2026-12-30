@@ -362,6 +362,22 @@ class ScreenshotSweepTest(
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(24.dp)) { com.example.ui.streak.ProgressCalendar(logs = logs) }
     }
 
+    @Test fun chooseParasOneTime() = shoot("37-choose-paras") {
+        com.example.ui.distribution.ChooseParasScreen(roomName = "Family khatm", monthly = false, takenParas = setOf(1, 2, 3, 4, 5), initialPara = 9, allowForOthers = true, onConfirm = { _, _ -> }, onBack = {})
+    }
+
+    @Test fun amalPledge() = shoot("38-amal-pledge") {
+        com.example.ui.distribution.AmalPledgeSheet(remaining = 30, myCurrentPledge = 20, onConfirm = { _, _ -> }, onDismiss = {})
+    }
+
+    @Test fun appNotes() = shoot("39-app-notes") {
+        androidx.compose.foundation.layout.Column {
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Nudge sent to Dadi", com.example.ui.components.AppNotes.Kind.DONE, false), onDismiss = {})
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Couldn't send the nudge. They may have been nudged in the last hour, or you're offline.", com.example.ui.components.AppNotes.Kind.PROBLEM, true), onDismiss = {})
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Abbas nudged you in Tester. Time to read today's pages!", com.example.ui.components.AppNotes.Kind.INFO, true), onDismiss = {})
+        }
+    }
+
     private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {
         val dao = db.streakDao()
         dao.getCircleByIdDirect(circleId)!! to dao.getMembersForCircleDirect(circleId)

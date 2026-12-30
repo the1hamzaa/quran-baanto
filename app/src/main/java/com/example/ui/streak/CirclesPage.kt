@@ -1151,7 +1151,7 @@ fun CircleDetailScreen(
                                 .border(1.2.dp, colors.gold.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
                                 .clickable {
                                     copyToClipboard(context, "Circle Invite Code", circle.roomPasscode)
-                                    Toast.makeText(context, "Code copied: ${circle.roomPasscode}", Toast.LENGTH_SHORT).show()
+                                    com.example.ui.components.AppNotes.show("Code copied: ${circle.roomPasscode}")
                                 }
                                 .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
@@ -1542,7 +1542,7 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                         color = colors.pineText,
                         modifier = Modifier.clickable {
                             copyToClipboard(context, "Circle Invite Code", inviteCode)
-                            Toast.makeText(context, "Copied $inviteCode", Toast.LENGTH_SHORT).show()
+                            com.example.ui.components.AppNotes.show("Copied $inviteCode")
                         }
                     )
                 }

@@ -1,6 +1,10 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,35 +37,44 @@ import com.example.ui.theme.QuranBaantoDesignSystem
 fun CalmSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     val colors = QuranBaantoDesignSystem.colors
     SnackbarHost(state, modifier) { data ->
-        val bg = if (colors.isDark) Color(0xFFEDE5D5) else Color(0xFF1F2A26)
-        val fg = if (colors.isDark) Color(0xFF1A1E22) else Color(0xFFF4EFE4)
-        val action = if (colors.isDark) Color(0xFF1F5A47) else Color(0xFFE3C894)
+        val bg = if (colors.isDark) Color(0xFF17302A) else Color(0xFFFBF7EE)
+        val gold = Color(0xFFC9A86F)
+        val action = colors.pineText
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(22.dp),
             color = bg,
-            shadowElevation = 6.dp,
+            shadowElevation = 10.dp,
             modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-                .widthIn(max = 520.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
+                .border(1.dp, gold.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
                 .testTag("calm_snackbar")
         ) {
             Row(
-                Modifier.padding(start = 18.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                androidx.compose.foundation.Canvas(Modifier.size(32.dp)) {
+                    val r = size.minDimension / 2f
+                    drawCircle(Color(0xFF1F3D36), r)
+                    drawCircle(gold, r - 2.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+                    val sz = size.width; val w = 1.8.dp.toPx()
+                    drawLine(gold, androidx.compose.ui.geometry.Offset(sz * .3f, sz * .52f), androidx.compose.ui.geometry.Offset(sz * .44f, sz * .66f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(gold, androidx.compose.ui.geometry.Offset(sz * .44f, sz * .66f), androidx.compose.ui.geometry.Offset(sz * .71f, sz * .37f), w, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                Spacer(Modifier.width(12.dp))
                 Text(
                     data.visuals.message,
                     fontFamily = InterFontFamily,
                     fontSize = 14.sp,
-                    color = fg,
+                    color = colors.text,
                     modifier = Modifier
                         .weight(1f)
                         .padding(vertical = 12.dp)
                 )
                 val label = data.visuals.actionLabel
                 if (label != null) {
-                    Spacer(Modifier.padding(4.dp))
                     Text(
                         label,
                         fontFamily = InterFontFamily,
@@ -69,8 +82,9 @@ fun CalmSnackbarHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
                         fontSize = 14.sp,
                         color = action,
                         modifier = Modifier
+                            .clip(RoundedCornerShape(50))
                             .clickable(role = Role.Button) { data.performAction() }
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
                             .testTag("calm_snackbar_action")
                     )
                 }

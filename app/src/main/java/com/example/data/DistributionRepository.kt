@@ -475,6 +475,28 @@ class DistributionRepository(private val dao: DistributionDao) {
         val actualCount = requestedCount.coerceAtMost(remaining)
         if (actualCount <= 0) return false
 
+        // Amal: pledging again adds to your own pledge (same person, same phone) instead of a second row.
+        if (dist.type == DistributionType.AMAL) {
+            val cleanName = FirebaseCoreManager.sanitizeInput(memberName)
+            val mine = existing.firstOrNull {
+                it.name.trim().equals(cleanName.trim(), ignoreCase = true) &&
+                    it.isGuestEntry == isGuest &&
+                    (!dist.isOnline || it.ownedByMe)
+            }
+            if (mine != null) {
+                val now = System.currentTimeMillis()
+                val merged = mine.copy(
+                    allocatedCount = mine.allocatedCount + actualCount,
+                    isCompleted = false,
+                    lastModifiedTimestamp = now,
+                    updatedAtTimestamp = now
+                )
+                dao.updateParticipant(merged)
+                if (dist.isOnline) FirebaseCoreManager.upsertSingleParticipantInFirestore(dist, merged)
+                return true
+            }
+        }
+
         val nextOrder = specificStartPara ?: ((existing.maxOfOrNull { it.displayOrder } ?: 0) + 1)
         val newParticipant = ParticipantEntity(
             distributionId = distributionId,

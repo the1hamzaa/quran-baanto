@@ -73,10 +73,10 @@ object InviteLinks {
             .addOnSuccessListener { barcode ->
                 val code = barcode.rawValue?.let { extractCode(it) }
                 if (code != null) onCode(code)
-                else Toast.makeText(context, "That QR code isn't a Quran Baanto invite.", Toast.LENGTH_SHORT).show()
+                else com.example.ui.components.AppNotes.show("That QR code isn't a Quran Baanto invite.")
             }
             .addOnFailureListener {
-                Toast.makeText(context, "Couldn't open the scanner. Type the code instead.", Toast.LENGTH_SHORT).show()
+                com.example.ui.components.AppNotes.show("Couldn't open the scanner. Type the code instead.")
             }
     }
 }

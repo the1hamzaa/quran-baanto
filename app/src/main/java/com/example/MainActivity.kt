@@ -21,12 +21,13 @@ class MainActivity : ComponentActivity() {
             MainScreen()
         }
         AdConsentManager.gatherConsent(this)
-        if (savedInstanceState == null) InviteLinks.handleIntent(intent)
+        if (savedInstanceState == null) { InviteLinks.handleIntent(intent); com.example.util.NotificationLinks.handleIntent(intent) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         InviteLinks.handleIntent(intent)
+        com.example.util.NotificationLinks.handleIntent(intent)
     }
 }

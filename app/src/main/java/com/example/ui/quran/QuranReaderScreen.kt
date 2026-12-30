@@ -536,8 +536,8 @@ fun QuranReaderScreen(
     val density = LocalDensity.current
     val statusTop = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val topPad = if (fullScreen) statusTop + 20.dp else statusTop + 118.dp
-    val bottomPad = if (fullScreen) navBottom + 64.dp else navBottom + 96.dp
+    val topPad = if (fullScreen) statusTop + 28.dp else statusTop + 118.dp
+    val bottomPad = if (fullScreen) navBottom + 84.dp else navBottom + 96.dp
 
     CompositionLocalProvider(LocalReaderTint provides p.text) {
     Box(
@@ -747,6 +747,22 @@ fun QuranReaderScreen(
 
         // Full screen: a thin line of today's progress, and a way out.
         if (fullScreen) {
+            // Page-coloured bands so the text fades out under the clock and under the exit pill instead of colliding.
+            val bgSolid = if (p.isNight) Color(0xFF0F1E19) else p.bg
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(statusTop + 22.dp)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bgSolid, 0.7f to bgSolid, 1f to bgSolid.copy(alpha = 0f)))
+            )
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(navBottom + 72.dp)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bgSolid.copy(alpha = 0f), 0.4f to bgSolid, 1f to bgSolid))
+            )
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -761,7 +777,8 @@ fun QuranReaderScreen(
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(bottom = 14.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(p.soft)
+                    .background(p.card)
+                    .border(1.dp, p.rule, RoundedCornerShape(50))
                     .clickable(role = Role.Button, onClickLabel = "Exit full screen") { setFullScreen(false) }
                     .padding(horizontal = 16.dp, vertical = 9.dp)
                     .testTag("reader_exit_full_screen"),
@@ -962,34 +979,30 @@ private fun PageFlowText(
 ) {
     val selectedInHere = selectedKey?.takeIf { k -> flow.verses.any { it.key == k } }
     val savedInHere = flow.verses.filter { it.bookmarkKey in savedKeys }.map { it.key }.toSet()
-    val built = remember(flow, selectedInHere, savedInHere, p) {
+    // Ayah numbers are real text (not inline boxes), so justified lines can't push words over them.
+    // The gold circle is painted behind the digits from where they actually land.
+    data class Marker(val digits: IntRange, val saved: Boolean)
+    val built = remember(flow, selectedInHere, savedInHere, p, fontSizeSp) {
         val ranges = ArrayList<IntRange>(flow.verses.size)
+        val markers = ArrayList<Marker>(flow.verses.size)
+        val digitStyle = SpanStyle(fontSize = (fontSizeSp * 0.52f).sp, fontFamily = FontFamily.Serif)
         val text = buildAnnotatedString {
             flow.verses.forEachIndexed { i, v ->
                 val start = length
-                if (v.key == selectedInHere) {
-                    withStyle(SpanStyle(background = p.soft)) {
-                        append(v.arabicText); append(" ")
-                        appendInlineContent(if (v.key in savedInHere) "s${v.ayahNumber}" else "m${v.ayahNumber}", v.ayahNumber.toArabicNumerals())
-                    }
-                } else {
-                    append(v.arabicText); append(" ")
-                    appendInlineContent(if (v.key in savedInHere) "s${v.ayahNumber}" else "m${v.ayahNumber}", v.ayahNumber.toArabicNumerals())
+                val saved = v.key in savedInHere
+                fun body() {
+                    append(v.arabicText); append(" \u00A0")
+                    val d0 = length
+                    withStyle(digitStyle.copy(color = if (saved) Color.White else p.accent)) { append(v.ayahNumber.toArabicNumerals()) }
+                    markers.add(Marker(d0 until length, saved))
+                    append("\u00A0")
                 }
+                if (v.key == selectedInHere) withStyle(SpanStyle(background = p.soft)) { body() } else body()
                 ranges.add(start until length)
                 if (i < flow.verses.lastIndex) append(" ")
             }
         }
-        text to ranges
-    }
-    val markerSp = (fontSizeSp * 1.1f).sp
-    val inline = remember(flow, savedInHere, p, fontSizeSp) {
-        flow.verses.associate { v ->
-            val saved = v.key in savedInHere
-            (if (saved) "s${v.ayahNumber}" else "m${v.ayahNumber}") to InlineTextContent(
-                Placeholder(markerSp, markerSp, PlaceholderVerticalAlign.Center)
-            ) { AyahMarker(v.ayahNumber, saved, p) }
-        }
+        Triple(text, ranges, markers)
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     fun verseAt(pos: Offset): ReaderVerse? {
@@ -998,9 +1011,11 @@ private fun PageFlowText(
         val i = built.second.indexOfFirst { off in it }
         return flow.verses.getOrNull(i)
     }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val markerRadius = with(density) { (fontSizeSp * 0.5f).sp.toPx() }
+    val digitPx = with(density) { (fontSizeSp * 0.52f).sp.toPx() }
     Text(
         text = built.first,
-        inlineContent = inline,
         style = TextStyle(
             fontFamily = arabicFamily(style),
             fontSize = fontSizeSp.sp,
@@ -1013,6 +1028,23 @@ private fun PageFlowText(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 6.dp)
+            .drawBehind {
+                val l = layout ?: return@drawBehind
+                val n = l.layoutInput.text.length
+                built.third.forEach { m ->
+                    if (m.digits.last >= n) return@forEach
+                    var left = Float.MAX_VALUE; var right = -Float.MAX_VALUE; var top = Float.MAX_VALUE; var bottom = -Float.MAX_VALUE
+                    for (c in m.digits) {
+                        val r = l.getBoundingBox(c)
+                        left = minOf(left, r.left); right = maxOf(right, r.right); top = minOf(top, r.top); bottom = maxOf(bottom, r.bottom)
+                    }
+                    // Digits sit on the baseline; their middle is about a third of their size above it.
+                    val line = l.getLineForOffset(m.digits.first)
+                    val c = Offset((left + right) / 2f, l.getLineBaseline(line) - digitPx * 0.36f)
+                    if (m.saved) drawCircle(p.gold, markerRadius, c)
+                    drawCircle(p.gold, markerRadius, c, style = Stroke(1.2.dp.toPx()))
+                }
+            }
             .pointerInput(flow.key, built) {
                 detectTapGestures(
                     onTap = { pos -> verseAt(pos)?.let(onTap) },

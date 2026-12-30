@@ -40,7 +40,9 @@ fun weekDayItems(
                 index < dayOfWeekIndex -> {
                     val loggedOnDay = recentLogs.any { it.dateKey == dateKey && (it.pagesReadCount > 0 || it.hasMetGoal) }
                     val daysAgo = dayOfWeekIndex - index
-                    val withinActiveStreak = currentStreak >= daysAgo
+                    // The streak count includes today once today is read, so only the rest reaches back.
+                    val pastStreakDays = if (hasReadToday) currentStreak - 1 else currentStreak
+                    val withinActiveStreak = pastStreakDays >= daysAgo
                     if (loggedOnDay || withinActiveStreak) {
                         DayBubbleStatus.PAST_READ
                     } else {

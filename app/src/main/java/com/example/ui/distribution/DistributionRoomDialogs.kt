@@ -949,7 +949,7 @@ fun RoomQrCodeDialog(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("Room Passcode", passcode))
-                                Toast.makeText(context, "Passcode copied", Toast.LENGTH_SHORT).show()
+                                com.example.ui.components.AppNotes.show("Passcode copied")
                             },
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.surface,

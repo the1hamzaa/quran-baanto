@@ -333,7 +333,7 @@ fun DistributionAdminScreen(
                                     val clip = ClipData.newPlainText("Room Passcode", passcode)
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                     cm?.setPrimaryClip(clip)
-                                    Toast.makeText(context, "Room code copied", Toast.LENGTH_SHORT).show()
+                                    com.example.ui.components.AppNotes.show("Room code copied")
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -392,7 +392,7 @@ fun DistributionAdminScreen(
                             Button(
                                 onClick = {
                                     if (reminder == null) {
-                                        Toast.makeText(context, "Everyone has finished. Nothing to remind.", Toast.LENGTH_SHORT).show()
+                                        com.example.ui.components.AppNotes.show("Everyone has finished. Nothing to remind.")
                                     } else {
                                         val send = Intent(Intent.ACTION_SEND).apply {
                                             type = "text/plain"
@@ -487,14 +487,10 @@ fun DistributionAdminScreen(
                                         portionLabel = memberGroup.portionSummary
                                     ) { sentInApp, nudgeMsg ->
                                         if (sentInApp) {
-                                            Toast.makeText(context, "Nudge sent to $cleanMemberName", Toast.LENGTH_SHORT).show()
+                                            com.example.ui.components.AppNotes.show("Nudge sent to $cleanMemberName")
                                         } else {
                                             if (dist.isOnline) {
-                                                Toast.makeText(
-                                                    context,
-                                                    "$cleanMemberName was nudged in the last hour, or you're offline. You can send a message instead.",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
+                                                com.example.ui.components.AppNotes.show("$cleanMemberName was nudged in the last hour, or you're offline. You can send a message instead.", long = true)
                                             }
                                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
@@ -516,11 +512,7 @@ fun DistributionAdminScreen(
                                         isGuest = memberGroup.isGuest,
                                         isAdmin = newAdmin
                                     )
-                                    Toast.makeText(
-                                        context,
-                                        if (newAdmin) "$cleanMemberName now has Admin powers" else "Removed Admin powers from $cleanMemberName",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    com.example.ui.components.AppNotes.show(if (newAdmin) "$cleanMemberName now has Admin powers" else "Removed Admin powers from $cleanMemberName")
                                 },
                                 onRemove = {
                                     memberGroup.slots.forEach { slot ->

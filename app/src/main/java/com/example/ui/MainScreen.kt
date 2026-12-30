@@ -140,6 +140,30 @@ fun MainScreen() {
             )
         }
 
+        // A tapped notification: open the room, the reader at the last place, or Progress.
+        val pendingOpen by com.example.util.NotificationLinks.pending.collectAsState()
+        LaunchedEffect(pendingOpen) {
+            val where = pendingOpen ?: return@LaunchedEffect
+            com.example.util.NotificationLinks.consume()
+            when {
+                where.startsWith("room:") -> where.removePrefix("room:").toLongOrNull()?.let { navController.navigate("distribution_detail/$it") }
+                where == "progress" -> navigateTopLevelTab(BottomNavItem.Streaks.route)
+                where == "read" -> {
+                    val b = quranViewModel.lastReadBookmark.value
+                    if (b == null) {
+                        quranViewModel.selectSurah(1)
+                        navController.navigate("quran_reader_surah/1")
+                    } else if (b.mode == com.example.data.quran.ReadMode.PARA) {
+                        quranViewModel.selectPara(b.id, b.ayahNumber, b.surahNumber)
+                        navController.navigate("quran_reader_para/${b.id}")
+                    } else {
+                        quranViewModel.selectSurah(b.id, b.ayahNumber)
+                        navController.navigate("quran_reader_surah/${b.id}")
+                    }
+                }
+            }
+        }
+
         // New-version prompt, or a blocking screen when this version is too old.
         com.example.ui.components.UpdateGate()
         // Optional server-support ad offered after creating or joining an online room.
@@ -502,6 +526,9 @@ fun MainScreen() {
                     distributionViewModel = distributionViewModel
                 )
             }
+
+            // The app's own alerts (replaces grey toasts), sliding in from the top.
+            com.example.ui.components.AppNoteHost()
         }
     }
 }

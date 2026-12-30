@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.animateContentSize
@@ -94,16 +96,8 @@ fun CalmPrimaryButton(
         color = if (enabled) colors.pine else colors.softNeutral,
         modifier = modifier.fillMaxWidth().heightIn(min = height).pressScale(interaction)
     ) {
-        Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                color = if (enabled) colors.onPine else colors.mutedText,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+            FitButtonText(text, 16f, if (enabled) colors.onPine else colors.mutedText)
         }
     }
 }
@@ -126,16 +120,8 @@ fun CalmOutlineButton(
         border = BorderStroke(1.5.dp, if (strong) colors.pineStrokes else colors.rules.copy(alpha = 1f).let { if (colors.isDark) it else Color(0xFFDCD2BF) }),
         modifier = modifier.heightIn(min = height).pressScale(interaction)
     ) {
-        Box(Modifier.padding(horizontal = 18.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text,
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = if (strong) colors.pineText else colors.text,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+        Box(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+            FitButtonText(text, 15f, if (strong) colors.pineText else colors.text)
         }
     }
 }
@@ -579,4 +565,31 @@ fun countUpText(text: String): String {
     )
     val formatted = if (match.value.contains(",")) "%,d".format(shown) else shown.toString()
     return formatted + text.substring(match.value.length)
+}
+
+
+/**
+ * A button label that stays on one line: it shrinks a little (down to 80%) when the button is narrow,
+ * and only wraps to two lines if it still can't fit (very large text settings).
+ */
+@Composable
+fun FitButtonText(text: String, sizeSp: Float, color: Color) {
+    var scale by remember(text, sizeSp) { mutableStateOf(1f) }
+    var twoLines by remember(text, sizeSp) { mutableStateOf(false) }
+    Text(
+        text,
+        fontFamily = InterFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (sizeSp * scale).sp,
+        color = color,
+        maxLines = if (twoLines) 2 else 1,
+        softWrap = twoLines,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        onTextLayout = { r ->
+            if (!twoLines && r.didOverflowWidth) {
+                if (scale > 0.81f) scale -= 0.05f else twoLines = true
+            }
+        }
+    )
 }

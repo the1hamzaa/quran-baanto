@@ -87,6 +87,16 @@ import com.example.ui.viewmodel.DistributionViewModel
 import com.example.ui.components.showUndo
 import com.example.ui.components.growFrom
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.util.KhatmNotificationHelper
 import java.util.Calendar
 
@@ -191,6 +201,7 @@ fun DistributionDetailScreen(
         showAdminPowers && canOpenAdminPowers -> "admin"
         showDeleteConfirmation -> "delete"
         isChoosingMonthlyParas && dist.isOnline && dist.type == DistributionType.KHATM -> "choose_paras"
+        showClaimModal && dist.type == DistributionType.ONE_TIME_KHATM -> "choose_one_time"
         else -> "main"
     }
 
@@ -236,19 +247,42 @@ fun DistributionDetailScreen(
                 )
             }
             "choose_paras" -> {
-                OnlineMonthlyChooseParasView(
-                    dist = dist,
-                    activeState = activeState,
-                    onConfirm = { chosenParas ->
+                ChooseParasScreen(
+                    roomName = dist.name,
+                    monthly = true,
+                    takenParas = activeState.assignments.flatMap { it.assignedParas }.toSet(),
+                    initialPara = null,
+                    // Claiming for someone else in a monthly room is for the host and co-admins.
+                    allowForOthers = canOpenAdminPowers,
+                    onConfirm = { chosenParas, otherName ->
                         distributionViewModel.joinAndClaimSpecificParas(
                             distributionId = dist.id,
-                            memberName = savedProfileName,
+                            memberName = otherName ?: savedProfileName,
                             selectedParas = chosenParas,
-                            isGuest = false
+                            isGuest = otherName != null
                         )
                         isChoosingMonthlyParas = false
                     },
                     onBack = { isChoosingMonthlyParas = false }
+                )
+            }
+            "choose_one_time" -> {
+                ChooseParasScreen(
+                    roomName = dist.name,
+                    monthly = false,
+                    takenParas = activeState.participants.mapNotNull { it.specificParaNumber ?: it.displayOrder }.toSet(),
+                    initialPara = selectedParaForClaim,
+                    allowForOthers = true,
+                    onConfirm = { paras, otherName ->
+                        distributionViewModel.claimMultipleOneTimeParas(
+                            distributionId = dist.id,
+                            paraNumbers = paras,
+                            memberName = otherName ?: savedProfileName,
+                            isGuest = otherName != null
+                        )
+                        showClaimModal = false
+                    },
+                    onBack = { showClaimModal = false }
                 )
             }
             else -> {
@@ -337,36 +371,31 @@ fun DistributionDetailScreen(
     }
     }
 
-    // Dialog: One-Time Para Claim
-    if (showClaimModal && dist.type == DistributionType.ONE_TIME_KHATM) {
-        val takenParas = activeState.participants
-            .mapNotNull { it.specificParaNumber ?: it.displayOrder }
-            .toSet()
-
-        OneTimeParaClaimDialog(
-            initialParaNumber = selectedParaForClaim,
-            takenParaNumbers = takenParas,
-            savedProfileName = savedProfileName,
-            onConfirmClaim = { paras, name, isGuest ->
-                distributionViewModel.claimMultipleOneTimeParas(
-                    distributionId = dist.id,
-                    paraNumbers = paras,
-                    memberName = name,
-                    isGuest = isGuest
-                )
-                showClaimModal = false
-            },
-            onDismiss = { showClaimModal = false }
-        )
-    }
-
     // Dialog: Join Slot / Pledge (Amal / Monthly)
     if (showJoinSlotDialog) {
         val totalAllocated = activeState.participants.sumOf { it.allocatedCount }
         val remainingCapacity = (dist.totalTarget - totalAllocated).coerceAtLeast(0)
 
-        JoinAndClaimSlotDialog(
-            isAmal = dist.type == DistributionType.AMAL,
+        if (dist.type == DistributionType.AMAL) {
+            val myPledge = activeState.participants.firstOrNull {
+                it.name.trim().equals(savedProfileName.trim(), ignoreCase = true) && !it.isGuestEntry && (!dist.isOnline || it.ownedByMe)
+            }
+            AmalPledgeSheet(
+                remaining = remainingCapacity,
+                myCurrentPledge = myPledge?.allocatedCount,
+                onConfirm = { count, otherName ->
+                    distributionViewModel.joinAndClaimAllocation(
+                        distributionId = dist.id,
+                        memberName = otherName ?: savedProfileName,
+                        requestedCount = count,
+                        isGuest = otherName != null
+                    )
+                    showJoinSlotDialog = false
+                },
+                onDismiss = { showJoinSlotDialog = false }
+            )
+        } else JoinAndClaimSlotDialog(
+            isAmal = false,
             remainingCapacity = remainingCapacity,
             savedProfileName = savedProfileName,
             onConfirmClaim = { name, count, isGuest ->
@@ -1194,229 +1223,6 @@ private fun OnlineMonthlyContent(
 // ONLINE MONTHLY: CHOOSE YOUR PARAS VIEW
 // ─────────────────────────────────────────────────────────────────────────────
 
-@Composable
-private fun OnlineMonthlyChooseParasView(
-    dist: DistributionEntity,
-    activeState: com.example.ui.viewmodel.ActiveDistributionUiState,
-    onConfirm: (List<Int>) -> Unit,
-    onBack: () -> Unit
-) {
-    val colors = QuranBaantoDesignSystem.colors
-
-    BackHandler {
-        onBack()
-    }
-
-    val takenParas = remember(activeState.assignments) {
-        activeState.assignments.flatMap { it.assignedParas }.toSet()
-    }
-    val claimedCount = takenParas.size
-    val openParasCount = (30 - claimedCount).coerceAtLeast(0)
-
-    val selectedParas = remember { mutableStateListOf<Int>() }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Top bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = colors.text
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Text(
-                    text = "Online",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = colors.gold,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(colors.gold)
-                )
-            }
-        }
-
-        // Caption & Headline
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "${dist.name.uppercase()} · MONTHLY",
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                color = colors.gold,
-            )
-            Text(
-                text = "Choose your paras",
-                fontFamily = FrauncesFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 28.sp,
-                color = colors.text
-            )
-            Text(
-                text = "Pick once. When all 30 are claimed, your paras rotate automatically each month.",
-                fontFamily = InterFontFamily,
-                fontSize = 13.sp,
-                color = colors.onSurfaceVariant
-            )
-        }
-
-        // Wave Progress
-        WaveTrack(
-            progress = claimedCount.toFloat() / 30f,
-            pineColor = colors.pine,
-            trackColor = colors.gold.copy(alpha = 0.35f)
-        )
-
-        // Status row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$claimedCount of 30 claimed · $openParasCount open",
-                fontFamily = InterFontFamily,
-                fontSize = 13.sp,
-                color = colors.onSurfaceVariant
-            )
-
-            Text(
-                text = "${selectedParas.size} selected",
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.5.sp,
-                color = colors.wineFill
-            )
-        }
-
-        // 30 Arch Tiles Grid
-        Column(
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            for (row in 0 until 5) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    for (col in 1..6) {
-                        val para = row * 6 + col
-                        val isTaken = para in takenParas
-                        val isSelected = para in selectedParas
-
-                        val state = when {
-                            isSelected -> ParaTileState.YOURS
-                            isTaken -> ParaTileState.CLAIMED
-                            else -> ParaTileState.OPEN
-                        }
-
-                        ArchParaTile(
-                            paraNumber = para,
-                            state = state,
-                            onClick = {
-                                if (!isTaken) {
-                                    if (isSelected) {
-                                        selectedParas.remove(para)
-                                    } else {
-                                        selectedParas.add(para)
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Legend
-        Text(
-            text = "Open: gold line · Taken: black · Yours: wine",
-            fontFamily = InterFontFamily,
-            fontSize = 11.5.sp,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Text(
-            text = "Rotation starts once all 30 paras are claimed.",
-            fontFamily = InterFontFamily,
-            fontSize = 12.sp,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        // Confirm Button
-        Button(
-            onClick = {
-                if (selectedParas.isNotEmpty()) {
-                    onConfirm(selectedParas.sorted())
-                }
-            },
-            enabled = selectedParas.isNotEmpty(),
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = colors.pine,
-                contentColor = Color(0xFFF1EBDD),
-                disabledContainerColor = colors.pine.copy(alpha = 0.4f),
-                disabledContentColor = Color(0xFFF1EBDD).copy(alpha = 0.5f)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .testTag("confirm_monthly_paras_button")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Confirm ${selectedParas.size} paras",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-                Text(
-                    text = "→",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-        }
-    }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // ONLINE AMAL ROOM
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1567,7 +1373,8 @@ private fun OnlineAmalContent(
                     val isUserGuest = Ownership.isMyGuest(member, dist, savedProfileName)
                     val canEditThisMember = (isUser || isUserGuest) && Ownership.canTick(member, dist)
 
-                    val currentRecited = if (member.isCompleted) member.allocatedCount else member.completedCount
+                    var holdCount by remember(member.id, member.completedCount, member.isCompleted) { mutableStateOf<Int?>(null) }
+                    val currentRecited = holdCount ?: if (member.isCompleted) member.allocatedCount else member.completedCount
 
                     Row(
                         modifier = Modifier
@@ -1629,29 +1436,19 @@ private fun OnlineAmalContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Round "+" Button (increment count)
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.pine)
-                                        .clickable {
-                                            val newCount = minOf(member.allocatedCount, member.completedCount + 1)
-                                            distributionViewModel.updateAmalCompletedCount(
-                                                distributionId = dist.id,
-                                                participantId = member.id,
-                                                newCount = newCount
-                                            )
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Count +1",
-                                        tint = Color(0xFFF1EBDD),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                // Round "+": tap for one, hold to keep counting (saved once on release).
+                                HoldToCountButton(
+                                    start = member.completedCount,
+                                    max = member.allocatedCount,
+                                    onPreview = { holdCount = it },
+                                    onCommit = { n ->
+                                        distributionViewModel.updateAmalCompletedCount(
+                                            distributionId = dist.id,
+                                            participantId = member.id,
+                                            newCount = n
+                                        )
+                                    }
+                                )
 
                                 // Round Checkmark Button (mark 100% complete)
                                 Box(
@@ -2051,5 +1848,58 @@ private fun LocalRoomView(
                 )
             }
         }
+    }
+}
+
+
+/** "+" that counts one on tap and keeps counting, faster and faster, while held. Commits once when released. */
+@Composable
+internal fun HoldToCountButton(start: Int, max: Int, onPreview: (Int) -> Unit, onCommit: (Int) -> Unit) {
+    val colors = QuranBaantoDesignSystem.colors
+    val scope = rememberCoroutineScope()
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val latestStart by androidx.compose.runtime.rememberUpdatedState(start)
+    val latestMax by androidx.compose.runtime.rememberUpdatedState(max)
+    var pressed by remember { mutableStateOf(false) }
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.9f else 1f, label = "plus")
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(CircleShape)
+            .background(colors.pine)
+            .semantics {
+                contentDescription = "Count one more. Hold to keep counting"
+                role = androidx.compose.ui.semantics.Role.Button
+                onClick { if (latestStart < latestMax) onCommit(latestStart + 1); true }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    pressed = true
+                    var value = (latestStart + 1).coerceAtMost(latestMax)
+                    onPreview(value)
+                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    val job = scope.launch {
+                        kotlinx.coroutines.delay(420)
+                        var interval = 150L
+                        while (value < latestMax) {
+                            value++
+                            onPreview(value)
+                            if (value % 5 == 0) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            kotlinx.coroutines.delay(interval)
+                            interval = (interval * 0.88).toLong().coerceAtLeast(40L)
+                        }
+                    }
+                    waitForUpOrCancellation()
+                    job.cancel()
+                    pressed = false
+                    if (value != latestStart) onCommit(value)
+                }
+            }
+            .testTag("amal_plus"),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = colors.onPine, modifier = Modifier.size(20.dp))
     }
 }

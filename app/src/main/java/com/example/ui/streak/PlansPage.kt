@@ -464,7 +464,7 @@ fun PlansPage(
                                 .clickable {
                                     onMarkPlanTodayDone(plan.id)
                                     selectedPlanForAction = null
-                                    Toast.makeText(context, "Today's progress recorded", Toast.LENGTH_SHORT).show()
+                                    com.example.ui.components.AppNotes.show("Today's progress recorded")
                                 }
                                 .padding(horizontal = 20.dp, vertical = 13.dp),
                             contentAlignment = Alignment.Center

@@ -174,7 +174,7 @@ fun ShareDistributionDialog(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText("Quran Baanto", shareText)
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Copied schedule to clipboard", Toast.LENGTH_SHORT).show()
+                            com.example.ui.components.AppNotes.show("Copied schedule to clipboard")
                             onDismiss()
                         },
                         modifier = Modifier

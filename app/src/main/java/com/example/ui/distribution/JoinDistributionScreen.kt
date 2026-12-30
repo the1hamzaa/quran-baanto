@@ -189,11 +189,7 @@ keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = a
                         ) {
                             com.example.util.InviteLinks.scan(scanContext) { code ->
                                 if (com.example.util.InviteLinks.isCircleCode(code)) {
-                                    android.widget.Toast.makeText(
-                                        scanContext,
-                                        "That's a reading circle code. Join it from Progress, then Circles.",
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
+                                    com.example.ui.components.AppNotes.show("That's a reading circle code. Join it from Progress, then Circles.", long = true)
                                 } else {
                                     codeInput = code
                                 }

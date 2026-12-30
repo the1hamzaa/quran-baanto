@@ -314,7 +314,7 @@ fun JourneyScreen(
                             passcode = passcode,
                             memberName = memberName
                         ) { success, circleId, message ->
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            com.example.ui.components.AppNotes.show(message)
                             if (success && circleId != null) {
                                 subScreen = ProgressSubScreen.CircleDetail(circleId)
                             }
