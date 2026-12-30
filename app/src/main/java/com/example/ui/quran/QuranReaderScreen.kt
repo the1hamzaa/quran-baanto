@@ -1022,7 +1022,8 @@ private fun PageFlowText(
             fontFamily = arabicFamily(style),
             fontSize = fontSizeSp.sp,
             lineHeight = arabicLine(style, fontSizeSp),
-            textAlign = TextAlign.Justify,
+            // Not justified: Android reports positions in justified text as if unstretched, which put ayah circles over words.
+            textAlign = TextAlign.Start,
             textDirection = TextDirection.Rtl
         ),
         color = p.text,
