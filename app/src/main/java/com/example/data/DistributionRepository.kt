@@ -289,6 +289,11 @@ class DistributionRepository(private val dao: DistributionDao) {
                     syncedCount++
                 }
             } else if (!dist.roomPasscode.isNullOrBlank()) {
+                // A cheap look first: only read the whole room if something changed since this phone last synced it.
+                if (dist.lastSyncedTimestamp > 0L) {
+                    val peek = FirebaseCoreManager.peekRoomChanges(dist.roomPasscode, dist.lastSyncedTimestamp - 10 * 60 * 1000L)
+                    if (peek != null && !peek.changed) continue
+                }
                 val remote = FirebaseCoreManager.fetchOnlineRoomByPasscode(dist.roomPasscode)
                 if (remote != null) {
                     applyFirestoreSnapshotToLocalRoom(dist.id, remote)
