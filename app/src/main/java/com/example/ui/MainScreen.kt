@@ -457,6 +457,10 @@ fun MainScreen() {
                     DistributionDetailScreen(
                         distributionId = distId,
                         distributionViewModel = distributionViewModel,
+                        onOpenRoom = { newId ->
+                            navController.popBackStack()
+                            navController.navigate("distribution_detail/$newId") { launchSingleTop = true }
+                        },
                         onEditDistribution = { idToEdit ->
                             navController.navigate("create_edit_distribution?distId=$idToEdit")
                         },

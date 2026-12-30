@@ -55,12 +55,20 @@ object RoomActivity {
             }
         }
 
-        // The whole one-time khatm just finished.
+        // The whole room just finished (an empty name marks it; it gets its own notification).
+        val people = after.map { it.name.trim().lowercase() }.distinct().size
         if (type == DistributionType.ONE_TIME_KHATM) {
             val wasDone = before.count { it.isCompleted }
             val nowDone = after.count { it.isCompleted }
             if (nowDone >= totalTarget && wasDone < totalTarget) {
-                events += Event("", "Khatm complete: all $totalTarget paras have been read. MashaAllah!")
+                events += Event("", "All 30 paras read by $people ${if (people == 1) "person" else "people"}.")
+            }
+        }
+        if (type == DistributionType.AMAL && totalTarget > 0) {
+            val was = before.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount.coerceIn(0, it.allocatedCount) }
+            val now = after.sumOf { if (it.isCompleted) it.allocatedCount else it.completedCount.coerceIn(0, it.allocatedCount) }
+            if (now >= totalTarget && was < totalTarget) {
+                events += Event("", "%,d recited by $people ${if (people == 1) "person" else "people"}.".format(totalTarget))
             }
         }
         return events

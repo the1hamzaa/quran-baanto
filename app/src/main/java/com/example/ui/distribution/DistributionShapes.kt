@@ -454,7 +454,8 @@ fun OnlineArchitecturalHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onShareRoom: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    complete: Boolean = false
 ) {
     val colors = com.example.ui.theme.QuranBaantoDesignSystem.colors
     val pineBg = if (colors.isDark) Color(0xFF1A342D) else Color(0xFF1F3D36)
@@ -538,6 +539,24 @@ fun OnlineArchitecturalHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (complete) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xFFE2C891))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("room_complete_chip")
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+                        val w = size.width; val sw = 2.dp.toPx(); val c = Color(0xFF0F1E19)
+                        drawLine(c, androidx.compose.ui.geometry.Offset(w * .15f, w * .55f), androidx.compose.ui.geometry.Offset(w * .4f, w * .8f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(c, androidx.compose.ui.geometry.Offset(w * .4f, w * .8f), androidx.compose.ui.geometry.Offset(w * .88f, w * .22f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                    Spacer(Modifier.size(width = 6.dp, height = 1.dp))
+                    Text("Complete", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF0F1E19))
+                }
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle.removePrefix("Online, ").replaceFirstChar { it.uppercase() },

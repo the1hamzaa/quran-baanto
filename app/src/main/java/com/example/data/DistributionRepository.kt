@@ -25,6 +25,9 @@ data class CompletionUpdateResult(
 
 class DistributionRepository(private val dao: DistributionDao) {
 
+    suspend fun getDistributionById(id: Long): DistributionEntity? = dao.getDistributionById(id)
+
+
     val allDistributions: Flow<List<DistributionEntity>> = dao.getAllDistributions()
 
     val allParticipants: Flow<List<ParticipantEntity>> = dao.getAllParticipants()
@@ -352,8 +355,9 @@ class DistributionRepository(private val dao: DistributionDao) {
             hasPendingSync = false,
             lastSyncedTimestamp = now
         )
-        if (snapshot.isClosedForever && snapshot.type == DistributionType.ONE_TIME_KHATM) {
-            dao.deleteParticipantsByDistribution(distributionId)
+        // A finished one-time khatm from before 4.2 had its claims cleared on the server: keep whatever
+        // this phone still has, so the final shares can still be shown.
+        if (snapshot.isClosedForever && snapshot.type == DistributionType.ONE_TIME_KHATM && snapshot.participants.isEmpty()) {
             dao.updateDistribution(updatedEntity)
             return
         }
@@ -766,7 +770,8 @@ class DistributionRepository(private val dao: DistributionDao) {
                     // All 30 Paras are completed! Perform space-saving cleanup & close room forever
                     val uniqueMembers = allAfter.map { it.name.trim().lowercase() }.distinct().size
                     val summary = "30/30 Paras Completed • $uniqueMembers ${if (uniqueMembers == 1) "Member" else "Members"} • Closed"
-                    dao.deleteParticipantsByDistribution(distributionId)
+                    // 4.2: the claims are kept (they're tiny), so the finished room can show who read what.
+                    if (dist.isOnline) FirebaseCoreManager.upsertSingleParticipantInFirestore(dist, updated)
                     dao.updateDistribution(
                         dist.copy(
                             isClosedForever = true,
@@ -776,9 +781,6 @@ class DistributionRepository(private val dao: DistributionDao) {
                     )
                     // Close the room first: once it's closed, the rules let any member clean up the slots.
                     syncDistributionWithFirestore(distributionId)
-                    if (dist.isOnline && !dist.roomPasscode.isNullOrBlank()) {
-                        FirebaseCoreManager.clearAllParticipantSlotsInFirestore(dist.roomPasscode)
-                    }
                     CompletionUpdateResult(
                         wasMarkedComplete = true,
                         memberName = updated.name,

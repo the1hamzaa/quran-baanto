@@ -129,10 +129,12 @@ fun DistributionDetailScreen(
     onEditDistribution: (Long) -> Unit,
     onOpenParaReader: (Int) -> Unit = {},
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenRoom: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val colors = QuranBaantoDesignSystem.colors
+    var showCelebration by remember { mutableStateOf(false) }
 
     val activeState by distributionViewModel.activeDistributionState.collectAsState()
     val savedProfileName by distributionViewModel.userProfileName.collectAsState()
@@ -337,7 +339,15 @@ fun DistributionDetailScreen(
                             onReopenAmalRound = {
                                 showReopenAmalDialog = true
                             },
-                            onOpenParaReader = onOpenParaReader
+                            onOpenParaReader = onOpenParaReader,
+                            onSeeCelebration = { showCelebration = true },
+                            onStartNewKhatm = {
+                                distributionViewModel.saveDistribution(
+                                    name = dist.name, type = DistributionType.ONE_TIME_KHATM, roomMode = dist.roomMode,
+                                    totalTarget = 30, allocations = emptyList(), existingId = null,
+                                    onSaved = { onOpenRoom(it) }
+                                )
+                            }
                         )
                     } else {
                         LocalRoomView(
@@ -368,6 +378,33 @@ fun DistributionDetailScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(bottom = 8.dp)
     )
+
+    // The room just finished (or finished while you were away): the celebration, once per round.
+    val finishedNow = dist.type != DistributionType.KHATM && RoomCompletion.isComplete(dist, activeState.participants)
+    LaunchedEffect(dist.id, dist.roundNumber, finishedNow) {
+        if (finishedNow && activeState.participants.isNotEmpty() && !RoomCompletion.seen(context, dist)) showCelebration = true
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = showCelebration && finishedNow,
+        enter = fadeIn(tween(350)),
+        exit = fadeOut(tween(250))
+    ) {
+        val f = remember(dist, activeState.participants, savedProfileName) { RoomCompletion.finish(dist, activeState.participants, savedProfileName) }
+        RoomCelebrationScreen(
+            f = f,
+            isHost = dist.isHost,
+            newRoundLabel = if (dist.type == DistributionType.AMAL) "Start a new round" else "Start a new khatm",
+            onNewRound = {
+                RoomCompletion.markSeen(context, dist); showCelebration = false
+                if (dist.type == DistributionType.AMAL) showReopenAmalDialog = true
+                else distributionViewModel.saveDistribution(
+                    name = dist.name, type = DistributionType.ONE_TIME_KHATM, roomMode = dist.roomMode,
+                    totalTarget = 30, allocations = emptyList(), existingId = null, onSaved = { onOpenRoom(it) }
+                )
+            },
+            onClose = { RoomCompletion.markSeen(context, dist); showCelebration = false }
+        )
+    }
     }
     }
 
@@ -513,9 +550,12 @@ private fun OnlineRoomView(
     onOpenJoinSlot: () -> Unit,
     onStartChooseParas: () -> Unit,
     onReopenAmalRound: () -> Unit,
-    onOpenParaReader: (Int) -> Unit
+    onOpenParaReader: (Int) -> Unit,
+    onSeeCelebration: () -> Unit = {},
+    onStartNewKhatm: () -> Unit = {}
 ) {
     var showHelp by remember { mutableStateOf(false) }
+    val finished = dist.type != DistributionType.KHATM && RoomCompletion.isComplete(dist, activeState.participants)
     val context = LocalContext.current
     remember { com.example.util.NetworkStatus.start(context) }
     val online by com.example.util.NetworkStatus.online.collectAsState()
@@ -554,7 +594,8 @@ private fun OnlineRoomView(
                     DistributionType.KHATM -> "Online, monthly"
                     DistributionType.AMAL -> "Online, amal"
                 },
-                onShareRoom = onShareRoom
+                onShareRoom = onShareRoom,
+                complete = finished
             )
             if (showHelp) RoomHelpDialog(dist = dist, onDismiss = { showHelp = false })
         }
@@ -573,6 +614,23 @@ private fun OnlineRoomView(
             item(key = "room_placeholder") { com.example.ui.components.RoomLoadingPlaceholder() }
         } else
 
+        // A finished amal round or one-time khatm: its final shares, ranked.
+        if (finished) {
+            item(key = "finished_room") {
+                val f = remember(dist, activeState.participants, savedProfileName) { RoomCompletion.finish(dist, activeState.participants, savedProfileName) }
+                val whenText = (dist.completedTimestamp ?: activeState.participants.maxOfOrNull { it.updatedAtTimestamp })?.let {
+                    "Finished " + java.text.SimpleDateFormat("d MMMM", java.util.Locale.ENGLISH).format(java.util.Date(it))
+                } ?: "Finished"
+                FinishedRoomSection(
+                    f = f,
+                    finishedLine = (if (dist.type == DistributionType.AMAL) "recited. " else "read. ") + whenText,
+                    isHost = dist.isHost,
+                    newRoundLabel = if (dist.type == DistributionType.AMAL) "Start a new round" else "Start a new khatm",
+                    onSeeCelebration = onSeeCelebration,
+                    onNewRound = if (dist.type == DistributionType.AMAL) onReopenAmalRound else onStartNewKhatm
+                )
+            }
+        } else
         // Room Content by Type
         when (dist.type) {
             DistributionType.ONE_TIME_KHATM -> {
