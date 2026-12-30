@@ -174,6 +174,38 @@ fun MainScreen() {
             onPauseOrDispose { }
         }
         com.example.ui.streak.StreakFreezePrompt(streakViewModel)
+        // Your path and new tiles (4.2): full screen, above everything.
+        var showPath by remember { mutableStateOf(false) }
+        run {
+            val streakNow by streakViewModel.streakState.collectAsState()
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val current = streakNow?.currentStreakDays ?: 0
+            val longest = maxOf(streakNow?.longestStreakDays ?: 0, current)
+            val earned = com.example.ui.streak.Tiles.earned(longest)
+            var milestone by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(streakNow?.isOptedIn, earned) {
+                if (streakNow == null || streakNow?.isOptedIn != true) return@LaunchedEffect
+                val seen = com.example.ui.streak.Tiles.seenCount(ctx)
+                // First look after updating: tiles already earned arrive quietly, without a pop-up each.
+                if (seen < 0) com.example.ui.streak.Tiles.markSeen(ctx, earned)
+                else if (earned > seen) milestone = earned - 1
+            }
+            val fullScreen = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+            milestone?.let { idx ->
+                androidx.compose.ui.window.Dialog(onDismissRequest = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null }, properties = fullScreen) {
+                    com.example.ui.streak.MilestoneScreen(
+                        index = idx, current = current,
+                        onSeePath = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null; showPath = true },
+                        onClose = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null }
+                    )
+                }
+            }
+            if (showPath) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = { showPath = false }, properties = fullScreen) {
+                    com.example.ui.streak.PathLadderScreen(longest = longest, current = current, onBack = { showPath = false })
+                }
+            }
+        }
         run {
             val streakNow by streakViewModel.streakState.collectAsState()
             val roomsNow by distributionViewModel.distributions.collectAsState()
@@ -422,6 +454,7 @@ fun MainScreen() {
                     }
                     JourneyScreen(
                         streakViewModel = streakViewModel,
+                        onOpenPath = { showPath = true },
                         currentBookmarkPage = bookmarkPage,
                         lastRead = lastBookmark,
                         onContinueReading = { paraNum, surahNum, ayahNum ->

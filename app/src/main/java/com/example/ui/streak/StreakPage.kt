@@ -200,7 +200,8 @@ fun StreakPage(
     modifier: Modifier = Modifier,
     onOpenFreeze: () -> Unit = {},
     weekDays: List<com.example.ui.components.DayBubbleItem> = emptyList(),
-    logs: List<DailyLogEntity> = emptyList()
+    logs: List<DailyLogEntity> = emptyList(),
+    onOpenPath: () -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val isOptedIn = streak?.isOptedIn == true
@@ -249,6 +250,16 @@ fun StreakPage(
                     color = colors.mutedText
                 )
             }
+        }
+
+        if (isOptedIn) {
+            Spacer(Modifier.height(30.dp))
+            YourPathTrack(
+                longest = maxOf(streak?.longestStreakDays ?: 0, currentStreak),
+                current = currentStreak,
+                onSeeAll = onOpenPath,
+                inset = 0.dp
+            )
         }
 
         if (weekDays.isNotEmpty()) {

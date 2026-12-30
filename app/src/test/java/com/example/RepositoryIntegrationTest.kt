@@ -155,7 +155,7 @@ class RepositoryIntegrationTest {
     }
 
     @Test
-    fun oneTimeKhatmCompleting30ParasAutoCleansAndClosesForever() = runTest {
+    fun oneTimeKhatmCompleting30ParasClosesForeverAndKeepsShares() = runTest {
         val allocs = (1..30).map { i ->
             ParticipantAllocation(
                 name = "Member $i",
@@ -189,7 +189,8 @@ class RepositoryIntegrationTest {
         val closedDist = db.distributionDao().getDistributionById(roomId)!!
         assertTrue(closedDist.isClosedForever)
         assertTrue(closedDist.closedSummaryText?.contains("30/30 Paras Completed") == true)
-        assertTrue(db.distributionDao().getParticipantsForDistributionList(roomId).isEmpty())
+        // 4.2: the claims are kept so the finished room can show who read what.
+        assertEquals(30, db.distributionDao().getParticipantsForDistributionList(roomId).count { it.isCompleted })
     }
 
     @Test
