@@ -1,6 +1,7 @@
 package com.example.ui.streak
 
 import com.example.ui.profile.opensProfile
+import androidx.compose.ui.text.withStyle
 
 import android.content.ClipData
 import android.content.ClipboardManager
