@@ -42,6 +42,7 @@ import com.example.data.db.DistributionEntity
 import com.example.data.db.DistributionType
 import com.example.data.db.ParticipantEntity
 import com.example.domain.Ownership
+import com.example.ui.profile.opensProfile
 import com.example.ui.components.rememberMotionEnabled
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.InterFontFamily
@@ -54,7 +55,7 @@ import java.io.FileOutputStream
  * themes), ranked shares, the finished room's own section, and a picture to share.
  */
 
-data class ShareRow(val name: String, val amount: Int, val label: String, val sub: String?, val isYou: Boolean)
+data class ShareRow(val name: String, val amount: Int, val label: String, val sub: String?, val isYou: Boolean, val ownerKey: String? = null)
 
 data class RoomFinish(
     val title: String,
@@ -92,7 +93,7 @@ object RoomCompletion {
         return if (dist.type == DistributionType.AMAL) {
             val rows = groups.values.map { slots ->
                 val n = slots.sumOf { recited(it) }
-                ShareRow(slots.first().name.trim(), n, "%,d".format(n), if (slots.first().isGuestEntry) "guest" else null, slots.any { Ownership.isSelf(it, dist, savedProfileName) })
+                ShareRow(slots.first().name.trim(), n, "%,d".format(n), if (slots.first().isGuestEntry) "guest" else null, slots.any { Ownership.isSelf(it, dist, savedProfileName) }, slots.firstOrNull { !it.isGuestEntry }?.ownerKey)
             }.sortedByDescending { it.amount }
             RoomFinish(
                 title = dist.name,
@@ -103,7 +104,7 @@ object RoomCompletion {
         } else {
             val rows = groups.values.map { slots ->
                 val done = slots.filter { it.isCompleted }.mapNotNull { it.specificParaNumber ?: it.displayOrder }
-                ShareRow(slots.first().name.trim(), done.size, "${done.size} ${if (done.size == 1) "para" else "paras"}", paraRuns(done), slots.any { Ownership.isSelf(it, dist, savedProfileName) })
+                ShareRow(slots.first().name.trim(), done.size, "${done.size} ${if (done.size == 1) "para" else "paras"}", paraRuns(done), slots.any { Ownership.isSelf(it, dist, savedProfileName) }, slots.firstOrNull { !it.isGuestEntry }?.ownerKey)
             }.filter { it.amount > 0 }.sortedByDescending { it.amount }
             RoomFinish(
                 title = if (dist.name.contains("khatm", ignoreCase = true)) "${dist.name}, complete" else "${dist.name} khatm, complete",
@@ -220,13 +221,18 @@ fun InitialAvatar(letter: String, size: androidx.compose.ui.unit.Dp, filled: Boo
 }
 
 @Composable
-fun ShareRowView(rank: Int, r: ShareRow, max: Int, dark: Boolean) {
+fun ShareRowView(rank: Int, r: ShareRow, max: Int, dark: Boolean, profileCode: String? = null, roomName: String = "") {
     val colors = QuranBaantoDesignSystem.colors
     val txt = if (dark) Cream else colors.text
     val mut = if (dark) NMuted else colors.mutedText
     val bar = if (dark) LGold else colors.pine
     val track = if (dark) Cream.copy(alpha = 0.12f) else colors.rules
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("share_row_$rank"), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (r.isYou) Modifier else Modifier.opensProfile(r.name, false, profileCode, r.ownerKey, "In $roomName with you"))
+            .padding(vertical = 6.dp).testTag("share_row_$rank"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         RankBadge(rank, dark)
         Spacer(Modifier.width(12.dp))
         InitialAvatar(r.name, 32.dp, r.isYou, dark)
@@ -329,9 +335,10 @@ fun RoomCelebrationScreen(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Night.copy(alpha = 0f), Night)))
+                .background(Brush.verticalGradient(0f to Night.copy(alpha = 0f), 0.22f to Night, 1f to Night))
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 20.dp)
+                .padding(top = 28.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             GoldButton("Share the moment", Modifier.fillMaxWidth().testTag("celebration_share")) { RoomCompletion.share(context, f) }
@@ -362,7 +369,9 @@ fun FinishedRoomSection(
     isHost: Boolean,
     newRoundLabel: String,
     onSeeCelebration: () -> Unit,
-    onNewRound: () -> Unit
+    onNewRound: () -> Unit,
+    profileCode: String? = null,
+    roomName: String = ""
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val context = LocalContext.current
@@ -390,10 +399,11 @@ fun FinishedRoomSection(
             Text("This room finished before final shares were kept.", fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
         } else {
             val max = f.rows.maxOf { it.amount }
-            Column { f.rows.forEachIndexed { i, r -> ShareRowView(i + 1, r, max, dark = false) } }
+            Column { f.rows.forEachIndexed { i, r -> ShareRowView(i + 1, r, max, dark = false, profileCode = profileCode, roomName = roomName) } }
         }
         if (isHost) {
             com.example.ui.components.CalmPrimaryButton(newRoundLabel, onClick = onNewRound, modifier = Modifier.fillMaxWidth().testTag("finished_new_round"))
         }
     }
 }
+

@@ -80,7 +80,13 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     /** Call when the app comes back to the front: picks up a new day and re-checks the streak. */
     fun onAppResumed() {
         todayKey.value = streakRepository.getTodayKey()
-        viewModelScope.launch { streakRepository.evaluateStreakRollover() }
+        viewModelScope.launch {
+            streakRepository.evaluateStreakRollover()
+            // Your profile card in your rooms and circles (only sends when something changed, or hourly).
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.example.data.firebase.ProfileSync.publish(getApplication()) }
+            }
+        }
         com.example.util.StreakReminder.schedule(getApplication())
     }
 

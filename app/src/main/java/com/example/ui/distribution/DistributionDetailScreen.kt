@@ -87,6 +87,7 @@ import com.example.ui.viewmodel.DistributionViewModel
 import com.example.ui.components.showUndo
 import com.example.ui.components.growFrom
 import kotlinx.coroutines.launch
+import com.example.ui.profile.opensProfile
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -627,7 +628,9 @@ private fun OnlineRoomView(
                     isHost = dist.isHost,
                     newRoundLabel = if (dist.type == DistributionType.AMAL) "Start a new round" else "Start a new khatm",
                     onSeeCelebration = onSeeCelebration,
-                    onNewRound = if (dist.type == DistributionType.AMAL) onReopenAmalRound else onStartNewKhatm
+                    onNewRound = if (dist.type == DistributionType.AMAL) onReopenAmalRound else onStartNewKhatm,
+                    profileCode = dist.roomPasscode,
+                    roomName = dist.name
                 )
             }
         } else
@@ -1467,7 +1470,10 @@ private fun OnlineAmalContent(
                                 )
                             }
 
-                            Column {
+                            Column(
+                                if (isUser || member.isGuestEntry) Modifier
+                                else Modifier.opensProfile(member.name, false, dist.roomPasscode, member.ownerKey, "In ${dist.name} with you")
+                            ) {
                                 Text(
                                     text = when {
                                         isUser -> "You"

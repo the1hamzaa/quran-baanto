@@ -194,7 +194,7 @@ class ScreenshotSweepTest(
         streakRepo.optInToStreak()
         streakRepo.createFinishQuranPlan(durationDays = 60)
         circleId = streakDao.insertCircle(
-            StreakCircleEntity(name = "Cousins reading circle", roomPasscode = "QBC-ABCD2345", hostName = "Hamza", collectiveStreakDays = 12)
+            StreakCircleEntity(name = "Cousins reading circle", roomPasscode = "QBC-ABCD2345", hostName = "Hamza", collectiveStreakDays = 12, lastEvaluatedDate = java.time.LocalDate.now().toString())
         )
         streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Hamza", isHost = true, isCurrentUser = true, currentStreakDays = 12, hasCompletedToday = true, pagesReadToday = 4))
         streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Zainab", currentStreakDays = 3))
@@ -430,6 +430,10 @@ class ScreenshotSweepTest(
                 com.example.ui.streak.TileArt(9, com.example.ui.streak.TileState.LOCKED, 64.dp)
             }
         }
+    }
+
+    @Test fun myProfile() = shoot("46-my-profile") {
+        com.example.ui.profile.MyProfileScreen(onBack = {}, onOpenSettings = {}, onOpenPath = {})
     }
 
     private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {

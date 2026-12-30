@@ -409,15 +409,8 @@ class StreakRepository(
                     )
                 }
             }
-            if (currentUserMember != null && !wasDoneForCircle && doneForCircle && circle.lastEvaluatedDate != today) {
-                dao.updateCircle(
-                    circle.copy(
-                        collectiveStreakDays = (circle.collectiveStreakDays + 1).coerceAtLeast(1),
-                        lastEvaluatedDate = today
-                    )
-                )
-                if (circle.isOnline) CircleCloudSync.bumpCollectiveStreak(circle.roomPasscode, today)
-            }
+            // 4.2: the circle streak grows only once everyone has read today; the last reader adds the day.
+            if (currentUserMember != null && !wasDoneForCircle && doneForCircle) bumpCircleIfEveryoneRead(circle.id, today)
         }
         // Only pushes when today's pages/streak actually changed, not on every ayah.
         circlesToPush.distinctBy { it.id }.forEach { pushMyCircleEntry(it) }
@@ -556,6 +549,20 @@ class StreakRepository(
     }
 
     // --- Plans (4.2) ---
+
+    /** Adds today to a circle's streak once every member has read their pages (a missed day starts it again at 1). */
+    suspend fun bumpCircleIfEveryoneRead(circleId: Long, today: String) {
+        val circle = dao.getAllCircles().firstOrNull().orEmpty().firstOrNull { it.id == circleId } ?: return
+        if (circle.lastEvaluatedDate == today) return
+        val members = dao.getMembersForCircleDirect(circleId)
+        if (members.isEmpty()) return
+        val everyone = members.all { it.hasCompletedToday && it.lastCompletedDate == today }
+        if (!everyone) return
+        val yesterday = java.time.LocalDate.parse(today).minusDays(1).toString()
+        val next = if (circle.lastEvaluatedDate == yesterday) circle.collectiveStreakDays + 1 else 1
+        dao.updateCircle(circle.copy(collectiveStreakDays = next, lastEvaluatedDate = today))
+        if (circle.isOnline) CircleCloudSync.bumpCollectiveStreak(circle.roomPasscode, today)
+    }
 
     private fun appendDate(csv: String, date: String): String =
         (csv.split(',').map { it.trim() }.filter { it.isNotEmpty() } + date).takeLast(400).joinToString(",")
@@ -881,7 +888,8 @@ class StreakRepository(
                 colorIndex = snapshot.colorIndex,
                 dailyPages = snapshot.dailyPages,
                 hostName = snapshot.members.firstOrNull { it.isHost }?.name ?: circle.hostName,
-                collectiveStreakDays = maxOf(snapshot.collectiveStreakDays, if (circle.lastEvaluatedDate == snapshot.lastEvaluatedDate) circle.collectiveStreakDays else 0),
+                // The cloud is the truth once it's as recent as this phone (it may have restarted at 1).
+                collectiveStreakDays = if (snapshot.lastEvaluatedDate >= circle.lastEvaluatedDate) snapshot.collectiveStreakDays else circle.collectiveStreakDays,
                 lastEvaluatedDate = snapshot.lastEvaluatedDate.ifBlank { circle.lastEvaluatedDate }
             )
         )
@@ -929,6 +937,8 @@ class StreakRepository(
             )
             if (entity.id == 0L) dao.insertMember(entity) else dao.updateMember(entity)
         }
+        // Everyone may have just finished: the day goes on the circle streak.
+        bumpCircleIfEveryoneRead(circleId, today)
         return nudgedBy
     }
 

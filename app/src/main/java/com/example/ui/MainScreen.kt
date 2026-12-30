@@ -216,6 +216,12 @@ fun MainScreen() {
             )
         }
 
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.example.ui.profile.LocalOpenProfile provides { other ->
+                com.example.ui.profile.ProfileLinks.other = other
+                navController.navigate("profile_other")
+            }
+        ) {
         Scaffold(
             bottomBar = {
                 AnimatedVisibility(
@@ -336,8 +342,20 @@ fun MainScreen() {
                             quranViewModel.selectSurah(surahNum, targetAyah)
                             navController.navigate("quran_reader_surah/$surahNum")
                         },
-                        onOpenSettings = { showSettingsSheet = true }
+                        onOpenSettings = { showSettingsSheet = true },
+                        onOpenProfile = { navController.navigate("profile") }
                     )
+                }
+
+                composable("profile") {
+                    com.example.ui.profile.MyProfileScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenSettings = { showSettingsSheet = true },
+                        onOpenPath = { showPath = true }
+                    )
+                }
+                composable("profile_other") {
+                    com.example.ui.profile.OtherProfileScreen(onBack = { navController.popBackStack() })
                 }
 
                 // Qur'an List Screen
@@ -566,6 +584,7 @@ fun MainScreen() {
 
             // The app's own alerts (replaces grey toasts), sliding in from the top.
             com.example.ui.components.AppNoteHost()
+        }
         }
     }
 }

@@ -45,6 +45,22 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    // A person's profile card inside one room or circle (4.2): only people with that code can read it,
+    // and the id is the writer's own owner hash there, so nobody can write someone else's.
+    function isValidProfile(d) {
+      return d.keys().hasOnly([
+          'name', 'currentStreakDays', 'longestStreakDays', 'pagesThisYear', 'khatms', 'tiles', 'since', 'updatedAt'
+        ])
+        && isValidString(d.name, 1, 60)
+        && d.currentStreakDays is int && d.currentStreakDays >= 0 && d.currentStreakDays <= 100000
+        && d.longestStreakDays is int && d.longestStreakDays >= 0 && d.longestStreakDays <= 100000
+        && d.pagesThisYear is int && d.pagesThisYear >= 0 && d.pagesThisYear <= 1000000
+        && d.khatms is int && d.khatms >= 0 && d.khatms <= 100000
+        && d.tiles is int && d.tiles >= 0 && d.tiles <= 10
+        && isValidString(d.since, 0, 7)
+        && d.updatedAt is int;
+    }
+
     // ------------------------------------------------------------------
     // 1. Private user profiles: owner only
     // ------------------------------------------------------------------
@@ -185,6 +201,16 @@ service cloud.firestore {
             || roomDoc(roomId).isClosedForever == true
           );
       }
+
+      match /profiles/{profileId} {
+        allow read: if isSignedIn() && roomId.size() == 64;
+        allow create, update: if isSignedIn()
+          && roomId.size() == 64
+          && profileId == ownerHash(roomId)
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && isValidProfile(request.resource.data);
+        allow delete: if isSignedIn() && profileId == ownerHash(roomId);
+      }
     }
 
     // ------------------------------------------------------------------
@@ -245,7 +271,9 @@ service cloud.firestore {
           // Any member (someone with their own entry) may add a day to the shared streak, once per day.
           || (exists(/databases/$(database)/documents/circles/$(circleId)/members/$(ownerHash(circleId)))
               && changedKeys().hasOnly(['collectiveStreakDays', 'lastEvaluatedDate', 'updatedAt'])
-              && request.resource.data.collectiveStreakDays == resource.data.collectiveStreakDays + 1
+              // One more day, or (after a missed day) starting again at 1.
+              && (request.resource.data.collectiveStreakDays == resource.data.collectiveStreakDays + 1
+                  || request.resource.data.collectiveStreakDays == 1)
               && request.resource.data.lastEvaluatedDate != resource.data.lastEvaluatedDate)
         );
 
@@ -275,6 +303,16 @@ service cloud.firestore {
 
         allow delete: if isSignedIn()
           && (memberId == ownerHash(circleId) || isHostOf(circleDoc(circleId), circleId));
+      }
+
+      match /profiles/{profileId} {
+        allow read: if isSignedIn() && circleId.size() == 64;
+        allow create, update: if isSignedIn()
+          && circleId.size() == 64
+          && profileId == ownerHash(circleId)
+          && exists(/databases/$(database)/documents/circles/$(circleId))
+          && isValidProfile(request.resource.data);
+        allow delete: if isSignedIn() && profileId == ownerHash(circleId);
       }
     }
 
