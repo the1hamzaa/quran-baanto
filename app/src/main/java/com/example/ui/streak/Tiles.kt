@@ -63,7 +63,7 @@ private val G = Color(0xFFE2C891)
 private val GOLD = Color(0xFFC9A86F)
 private val C = Color(0xFFF6EEDB)
 
-private fun svg(d: String): Path = PathParser().parseSvgPathString(d).toPath()
+private fun svg(d: String): Path = PathParser().parsePathString(d).toPath()
 
 private fun star(n: Int, R: Float, r: Float, cx: Float = 50f, cy: Float = 50f): Path = Path().apply {
     for (k in 0 until 2 * n) {
