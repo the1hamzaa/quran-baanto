@@ -1,0 +1,36 @@
+{
+  // Quran Baanto server. Secrets (set by Hamza, never committed): FCM_SERVICE_ACCOUNT
+  "name": "quran-baanto-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-15",
+  "vars": { "FIREBASE_PROJECT_ID": "quran-baanto" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "RoomDO" },
+      { "name": "CIRCLES", "class_name": "CircleDO" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomDO", "CircleDO"] }],
+  "env": {
+    "staging": {
+      "name": "quran-baanto-staging",
+      "vars": { "FIREBASE_PROJECT_ID": "quran-baanto" },
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOMS", "class_name": "RoomDO" },
+          { "name": "CIRCLES", "class_name": "CircleDO" }
+        ]
+      }
+    },
+    "production": {
+      "name": "quran-baanto",
+      "vars": { "FIREBASE_PROJECT_ID": "quran-baanto" },
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOMS", "class_name": "RoomDO" },
+          { "name": "CIRCLES", "class_name": "CircleDO" }
+        ]
+      }
+    }
+  }
+}
