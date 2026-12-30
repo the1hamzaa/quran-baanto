@@ -811,14 +811,14 @@ fun CircleDetailScreen(
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 40.sp,
-                    color = Color(0xFFE2C891),
+                    color = if (colors.isDark) Color(0xFF0F1E19) else Color(0xFFE2C891),
                     modifier = Modifier.testTag("circle_streak_count")
                 )
                 Text(
-                    text = "day circle streak",
+                    text = "day streak",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    color = cream
+                    color = if (colors.isDark) Color(0xFF0F1E19) else cream
                 )
             }
         }

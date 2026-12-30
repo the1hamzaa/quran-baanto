@@ -56,7 +56,8 @@ object ProfileSync {
             context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
         } catch (_: Exception) { System.currentTimeMillis() }
         val firstLog = logs.mapNotNull { runCatching { LocalDate.parse(it.dateKey) }.getOrNull() }.minOrNull()
-        val start = listOfNotNull(firstLog, Instant.ofEpochMilli(installed).atZone(ZoneId.systemDefault()).toLocalDate()).min()
+        val installDay = Instant.ofEpochMilli(installed).atZone(ZoneId.systemDefault()).toLocalDate().takeIf { it.year >= 2024 }
+        val start = listOfNotNull(firstLog, installDay).minOrNull() ?: LocalDate.now()
         val current = streak?.currentStreakDays ?: 0
         val longest = maxOf(streak?.longestStreakDays ?: 0, current)
         return ProfileCard(name, current, longest, pages, khatms, Tiles.earned(longest), "%04d-%02d".format(start.year, start.monthValue))
