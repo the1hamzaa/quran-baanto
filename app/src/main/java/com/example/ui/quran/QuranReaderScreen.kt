@@ -1014,6 +1014,8 @@ private fun PageFlowText(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val markerRadius = with(density) { (fontSizeSp * 0.5f).sp.toPx() }
     val digitPx = with(density) { (fontSizeSp * 0.52f).sp.toPx() }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val digitWidths = remember(fontSizeSp) { HashMap<String, Float>() }
     Text(
         text = built.first,
         style = TextStyle(
@@ -1035,11 +1037,15 @@ private fun PageFlowText(
                     if (m.digits.last >= n) return@forEach
                     // Arabic numbers inside right-to-left text report shifted boxes, so centre the circle
                     // between the two no-break spaces that wrap the number (those report true positions).
-                    if (m.digits.last + 1 >= n || m.digits.first < 1) return@forEach
+                    // Justified lines also stretch the space after the number, so anchor on the space before it:
+                    // in right-to-left text its left edge is exactly where the digits begin.
+                    if (m.digits.first < 1) return@forEach
                     val a = l.getBoundingBox(m.digits.first - 1)
-                    val b = l.getBoundingBox(m.digits.last + 1)
-                    if (l.getLineForOffset(m.digits.first - 1) != l.getLineForOffset(m.digits.last + 1)) return@forEach
-                    val left = minOf(a.left, b.left); val right = maxOf(a.right, b.right)
+                    val digitsText = l.layoutInput.text.text.substring(m.digits.first, m.digits.last + 1)
+                    val w = digitWidths.getOrPut(digitsText) {
+                        measurer.measure(androidx.compose.ui.text.AnnotatedString(digitsText), TextStyle(fontSize = (fontSizeSp * 0.52f).sp, fontFamily = FontFamily.Serif)).size.width.toFloat()
+                    }
+                    val right = a.left; val left = right - w
                     // Digits sit on the baseline; their middle is about a third of their size above it.
                     val line = l.getLineForOffset(m.digits.first)
                     val c = Offset((left + right) / 2f, l.getLineBaseline(line) - digitPx * 0.36f)
