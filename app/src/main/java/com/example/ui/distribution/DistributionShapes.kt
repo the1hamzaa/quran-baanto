@@ -380,14 +380,16 @@ fun ArchParaTile(
 
     val bgColor = when (state) {
         ParaTileState.OPEN -> Color.Transparent
-        ParaTileState.CLAIMED -> if (isDark) Color(0xFF1B1E23) else Color(0xFF1B1B19)
+        ParaTileState.CLAIMED -> if (isDark) Color(0xFF2B3B33) else Color(0xFF1B1B19)
         ParaTileState.COMPLETED -> colors.pine
         ParaTileState.YOURS -> if (isDark) Color(0xFF8A3A50) else Color(0xFF642B3A)
     }
 
     val textColor = when (state) {
         ParaTileState.OPEN -> colors.text
-        ParaTileState.CLAIMED, ParaTileState.COMPLETED, ParaTileState.YOURS -> Color(0xFFF1EBDD)
+        ParaTileState.CLAIMED -> if (isDark) Color(0xFFA6A493) else Color(0xFFF1EBDD)
+        ParaTileState.COMPLETED -> colors.onPine
+        ParaTileState.YOURS -> Color(0xFFF1EBDD)
     }
 
     val borderModifier = if (state == ParaTileState.OPEN) {

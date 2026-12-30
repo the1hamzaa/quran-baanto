@@ -1033,11 +1033,13 @@ private fun PageFlowText(
                 val n = l.layoutInput.text.length
                 built.third.forEach { m ->
                     if (m.digits.last >= n) return@forEach
-                    var left = Float.MAX_VALUE; var right = -Float.MAX_VALUE; var top = Float.MAX_VALUE; var bottom = -Float.MAX_VALUE
-                    for (c in m.digits) {
-                        val r = l.getBoundingBox(c)
-                        left = minOf(left, r.left); right = maxOf(right, r.right); top = minOf(top, r.top); bottom = maxOf(bottom, r.bottom)
-                    }
+                    // Arabic numbers inside right-to-left text report shifted boxes, so centre the circle
+                    // between the two no-break spaces that wrap the number (those report true positions).
+                    if (m.digits.last + 1 >= n || m.digits.first < 1) return@forEach
+                    val a = l.getBoundingBox(m.digits.first - 1)
+                    val b = l.getBoundingBox(m.digits.last + 1)
+                    if (l.getLineForOffset(m.digits.first - 1) != l.getLineForOffset(m.digits.last + 1)) return@forEach
+                    val left = minOf(a.left, b.left); val right = maxOf(a.right, b.right)
                     // Digits sit on the baseline; their middle is about a third of their size above it.
                     val line = l.getLineForOffset(m.digits.first)
                     val c = Offset((left + right) / 2f, l.getLineBaseline(line) - digitPx * 0.36f)

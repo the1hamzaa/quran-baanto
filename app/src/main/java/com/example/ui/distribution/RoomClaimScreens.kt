@@ -189,7 +189,7 @@ private fun LegendTile(state: ParaTileState, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val bg = when (state) {
             ParaTileState.OPEN -> androidx.compose.ui.graphics.Color.Transparent
-            ParaTileState.CLAIMED -> if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF1B1E23) else androidx.compose.ui.graphics.Color(0xFF1B1B19)
+            ParaTileState.CLAIMED -> if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF2B3B33) else androidx.compose.ui.graphics.Color(0xFF1B1B19)
             else -> if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF8A3A50) else androidx.compose.ui.graphics.Color(0xFF642B3A)
         }
         Box(Modifier.size(12.dp, 15.dp).clip(ArchWindowShape).background(bg).then(if (state == ParaTileState.OPEN) Modifier.border(1.2.dp, colors.gold, ArchWindowShape) else Modifier))
