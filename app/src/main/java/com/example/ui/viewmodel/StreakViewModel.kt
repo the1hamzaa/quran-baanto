@@ -77,6 +77,23 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         streakRepository.streakStatus(s)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), com.example.domain.StreakRules.Status.None)
 
+    init {
+        // Joining or creating an online room or circle: tell it which phone to notify, a few seconds later
+        // (once the room exists on the server). ProfileSync sends nothing when the set hasn't changed.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val db = com.example.data.db.AppDatabase.getDatabase(getApplication())
+            combine(db.distributionDao().getAllDistributions(), db.streakDao().getAllCircles()) { rooms, circles ->
+                rooms.filter { it.isOnline && !it.roomPasscode.isNullOrBlank() }.map { it.roomPasscode!!.trim().uppercase() }.toSet() to
+                    circles.filter { it.isOnline }.map { it.roomPasscode.trim().uppercase() }.toSet()
+            }
+                .distinctUntilChanged()
+                .collect {
+                    kotlinx.coroutines.delay(5_000)
+                    runCatching { com.example.data.firebase.ProfileSync.publish(getApplication()) }
+                }
+        }
+    }
+
     /** Call when the app comes back to the front: picks up a new day and re-checks the streak. */
     fun onAppResumed() {
         todayKey.value = streakRepository.getTodayKey()

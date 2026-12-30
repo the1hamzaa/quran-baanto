@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
- * Checks every online room you're in about once an hour (with internet) and tells you when
- * someone else finishes a para or adds to an amal. Android may wait longer when the battery is low.
+ * Checks the online rooms you're in and tells you when someone else finishes a para or adds to an
+ * amal. It runs straight away when the server sends a push (see [PushService]); the 6-hourly run
+ * is only a safety net for a missed push, and also handles the local month reminders.
  */
 class RoomActivityWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
@@ -44,7 +45,7 @@ class RoomActivityWorker(appContext: Context, params: WorkerParameters) : Corout
         val repository = DistributionRepository(dao)
         val marks = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         for (room in rooms) {
-            // A cheap look first (about 2 reads); the whole room is only read when something changed.
+            // A cheap look first; the whole room is only fetched when something changed.
             val since = marks.getLong("s_${room.id}", 0L)
             val peek = FirebaseCoreManager.peekRoomChanges(room.roomPasscode!!, (since - MARGIN_MS).coerceAtLeast(0L)) ?: continue
             if (since > 0L && !peek.changed) continue
@@ -71,7 +72,7 @@ class RoomActivityWorker(appContext: Context, params: WorkerParameters) : Corout
         private const val MARGIN_MS = 10 * 60 * 1000L
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<RoomActivityWorker>(60, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<RoomActivityWorker>(6, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             try {

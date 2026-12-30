@@ -89,6 +89,10 @@ describe("rooms", () => {
     await bilal.post(`/rooms/${id}/sync`, { room: roomSettings(), slots: [slot("slot_1_amina", "Bilal")] });
     expect((await host.get(`/rooms/${id}`)).body.participants[0].name).toBe("Amina B");
 
+    // Amina's phone re-sends an unchanged (not pending) copy: the host's rename survives.
+    await amina.post(`/rooms/${id}/sync`, { room: roomSettings(), slots: [slot("slot_1_amina", "Amina", { pending: false })] });
+    expect((await host.get(`/rooms/${id}`)).body.participants[0].name).toBe("Amina B");
+
     // Amina ticks her own.
     expect((await amina.put(`/rooms/${id}/slots/slot_1_amina`, slot("slot_1_amina", "Amina B", { isCompleted: true }))).status).toBe(200);
     expect((await host.get(`/rooms/${id}`)).body.participants[0].isCompleted).toBe(true);

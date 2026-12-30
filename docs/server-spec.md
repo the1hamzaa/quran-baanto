@@ -113,7 +113,7 @@ All bodies are JSON. Errors: `401` bad token, `403` not allowed, `404` no such r
 |---|---|
 | `GET /rooms/:id` | Snapshot: room, slots, `myOwnerHash`, `callerIsHost`, `callerIsAdmin`, `changedAt` |
 | `GET /rooms/:id/peek?since=` | `{exists, changedAt}` |
-| `POST /rooms/:id/sync` | Room settings + slots, applied by rules 1–5. Returns snapshot. |
+| `POST /rooms/:id/sync` | Room settings + slots, applied by rules 1–5. Members' slots apply only when marked `pending` (changed on that phone). Returns snapshot. |
 | `PUT /rooms/:id/slots/:slot` | One slot (rules 3–4). |
 | `POST /rooms/:id/claim` | `{para, name, isGuest}` (rule 6). |
 | `DELETE /rooms/:id/slots/:slot` | Rule 7. |

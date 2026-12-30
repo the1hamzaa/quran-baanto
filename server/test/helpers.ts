@@ -47,7 +47,7 @@ export function person(uid: string) {
 }
 
 export function slot(docId: string, name: string, extra: Record<string, unknown> = {}) {
-  return { docId, name, allocatedCount: 1, completedCount: 0, displayOrder: 1, isGuestEntry: false, isCompleted: false, completedMonthsCsv: "", isAdmin: false, ...extra };
+  return { docId, name, allocatedCount: 1, completedCount: 0, displayOrder: 1, isGuestEntry: false, isCompleted: false, completedMonthsCsv: "", isAdmin: false, pending: true, ...extra };
 }
 
 export const roomSettings = (type = "KHATM", extra: Record<string, unknown> = {}) => ({

@@ -220,6 +220,8 @@ export class RoomDO extends SpaceDO {
     const incoming: any[] = Array.isArray(b?.slots) ? b.slots.slice(0, 100) : [];
     let slotsChanged = 0;
     for (const raw of incoming) {
+      // Members send only what changed on their phone (as before), so a stale copy can't undo a host's edit.
+      if (!manager && raw?.pending !== true) continue;
       if (this.applySlot(slotInput(raw), c.me, manager, now)) slotsChanged++;
     }
     if (settingsChanged || slotsChanged > 0) this.changed(c.me);
