@@ -15,9 +15,9 @@ import com.example.data.firebase.FirebaseCoreManager
 import java.util.concurrent.TimeUnit
 
 /**
- * Checks online reading circles for new nudges while the app is closed, so a nudge still reaches
- * the person within about an hour without a paid server (kept hourly to stay within the free database allowance).
- * While the app is open, nudges arrive straight away through the live listener.
+ * Checks online reading circles for new nudges. It runs straight away when the server sends a
+ * nudge push (see [PushService]); the 6-hourly run is only a safety net for a missed push.
+ * While the app is open, nudges also arrive through the live connection.
  */
 class CircleNudgeWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
@@ -41,7 +41,7 @@ class CircleNudgeWorker(appContext: Context, params: WorkerParameters) : Corouti
         private const val WORK_NAME = "circle_nudge_check"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<CircleNudgeWorker>(60, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<CircleNudgeWorker>(6, TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             try {

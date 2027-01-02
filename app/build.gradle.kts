@@ -38,6 +38,8 @@ android {
     val firebaseAppId = envProps.getProperty("FIREBASE_APP_ID", "1:895060640103:android:c4576140c2b29ffb662fc2")
     val firebaseStorageBucket = envProps.getProperty("FIREBASE_STORAGE_BUCKET", "quran-baanto.firebasestorage.app")
     val firebaseApiKey = envProps.getProperty("FIREBASE_API_KEY", "AIzaSyC6z77kNhAhRU8uw0RkNopdt5KWcH0smf8")
+    // The Quran Baanto server (Cloudflare). Staging for testers; release builds set SERVER_URL to production.
+    val serverUrl = envProps.getProperty("SERVER_URL", System.getenv("SERVER_URL") ?: "https://quran-baanto-staging.hambasy.workers.dev")
 
     manifestPlaceholders["ADMOB_APP_ID"] = admobAppId
 
@@ -50,6 +52,7 @@ android {
     buildConfigField("String", "FIREBASE_APP_ID", "\"$firebaseAppId\"")
     buildConfigField("String", "FIREBASE_STORAGE_BUCKET", "\"$firebaseStorageBucket\"")
     buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
+    buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
   }
 
   // Release signing (upload key). Values come from environment variables, or from a
@@ -178,8 +181,9 @@ dependencies {
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   // implementation(libs.firebase.ai)
-  // Uncomment to use Firestore:
-  implementation(libs.firebase.firestore)
+  // Rooms and circles live on the Quran Baanto server; Firebase is only sign-in and push delivery.
+  implementation(libs.firebase.messaging)
+  implementation(libs.okhttp)
 
   // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
   // Sign-In via Credential Manager:
@@ -198,7 +202,6 @@ dependencies {
     exclude(group = "androidx.privacysandbox.ads", module = "ads-adservices-java")
   }
   // implementation(libs.moshi.kotlin)
-  // implementation(libs.okhttp)
   // implementation(libs.play.services.location)
   // implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)

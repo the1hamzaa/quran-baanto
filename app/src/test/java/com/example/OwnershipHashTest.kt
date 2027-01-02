@@ -8,9 +8,9 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * The owner hash is recomputed by firestore.rules (`ownerHash()`), so the app's version must match
+ * The owner hash is recomputed by the server (`ownerHash()` in server/src/util.ts), so the app's version must match
  * it exactly or nobody could manage their own rooms. These vectors are the same ones used in
- * firestore-tests/rules.test.mjs (sha256 of the same strings, lower-case hex).
+ * server/test/helpers.ts (sha256 of the same strings, lower-case hex).
  */
 class OwnershipHashTest {
 

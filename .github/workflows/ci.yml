@@ -67,23 +67,56 @@ jobs:
           name: quran-baanto-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-  firestore-rules:
-    name: Firestore rules tests
+  server:
+    name: Server tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: firestore-tests/package-lock.json
-      - name: Run rules tests in the Firestore emulator
-        working-directory: firestore-tests
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+
+  deploy-staging:
+    name: Deploy server (staging)
+    needs: server
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Deploy (skipped until the Cloudflare secrets are added)
         run: |
-          npm ci
-          npm test
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets not set yet; skipping deploy."
+            exit 0
+          fi
+          npx wrangler deploy --env staging
+      - name: Hand the notification key to the server (if it's in GitHub secrets)
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$FCM_SERVICE_ACCOUNT" ]; then
+            echo "No FCM_SERVICE_ACCOUNT secret in GitHub; leaving the server's own setting alone."
+            exit 0
+          fi
+          printf '%s' "$FCM_SERVICE_ACCOUNT" | npx wrangler secret put FCM_SERVICE_ACCOUNT --env staging
