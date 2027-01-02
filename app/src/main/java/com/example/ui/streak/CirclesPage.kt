@@ -1,5 +1,8 @@
 package com.example.ui.streak
 
+import com.example.ui.profile.opensProfile
+import androidx.compose.ui.text.withStyle
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -626,8 +629,9 @@ private fun CircleOrbBubble(
     val ringMargin = 8.dp
     val totalSize = diameter + ringMargin * 2
 
+    Box(modifier, contentAlignment = Alignment.Center) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(totalSize)
             .clip(CircleShape)
             .clickable { onClick() }
@@ -716,6 +720,25 @@ private fun CircleOrbBubble(
             )
         }
     }
+    // 4.2: the circle's streak, on a gold tag sitting on the ring.
+    val streakNow = circleStreak(circle)
+    if (streakNow > 0) {
+        Text(
+            text = if (isPrimary) "$streakNow-day streak" else "$streakNow days",
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (isPrimary) 13.sp else 11.sp,
+            color = Color(0xFF0F1E19),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = 8.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFFE2C891))
+                .padding(horizontal = if (isPrimary) 14.dp else 10.dp, vertical = 5.dp)
+                .testTag("circle_streak_tag_${circle.id}")
+        )
+    }
+    }
 }
 
 /**
@@ -782,18 +805,20 @@ fun CircleDetailScreen(
                     .padding(top = 24.dp, end = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // 4.2: the circle's own streak in the corner disc.
                 Text(
-                    text = "$doneCount of $totalCount",
+                    text = "${circleStreak(circle)}",
                     fontFamily = FrauncesFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 32.sp,
-                    color = cream
+                    fontSize = 40.sp,
+                    color = if (colors.isDark) Color(0xFF0F1E19) else Color(0xFFE2C891),
+                    modifier = Modifier.testTag("circle_streak_count")
                 )
                 Text(
-                    text = "read today",
+                    text = "day streak",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
-                    color = colors.gold
+                    color = if (colors.isDark) Color(0xFF0F1E19) else cream
                 )
             }
         }
@@ -917,7 +942,32 @@ fun CircleDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // The circle streak: one bead a day, and the rule that keeps it.
+                val streakNow = circleStreak(circle)
+                val beads = streakNow.coerceAtMost(14)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(beads) { Box(Modifier.size(10.dp).clip(CircleShape).background(colors.pine)) }
+                    Box(Modifier.size(10.dp).clip(CircleShape).border(1.5.dp, colors.pine, CircleShape))
+                    if (streakNow > 14) Text("+${streakNow - 14}", fontFamily = InterFontFamily, fontSize = 12.sp, color = colors.mutedText)
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = androidx.compose.ui.text.buildAnnotatedString {
+                        withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.text)) {
+                            append(if (doneCount >= totalCount) "Everyone has read today. " else "$doneCount of $totalCount have read today. ")
+                        }
+                        append("The streak only grows when everyone reads. If anyone misses, it breaks at midnight.")
+                    },
+                    fontFamily = InterFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = colors.mutedText,
+                    modifier = Modifier.testTag("circle_streak_rule")
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
                     text = "TODAY",
@@ -959,32 +1009,16 @@ fun CircleDetailScreen(
                                 .padding(vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(if (hasRead) colors.pine else Color.Transparent)
-                                    .then(
-                                        if (!hasRead) {
-                                            Modifier.border(1.4.dp, colors.gold, CircleShape)
-                                        } else {
-                                            Modifier
-                                        }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = initial,
-                                    fontFamily = FrauncesFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 17.sp,
-                                    color = if (hasRead) cream else colors.text
-                                )
-                            }
+                            com.example.ui.distribution.InitialAvatar(initial, 44.dp, filled = hasRead)
 
                             Spacer(modifier = Modifier.width(14.dp))
 
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f).then(
+                                    if (member.isCurrentUser || !circle.isOnline) Modifier
+                                    else Modifier.opensProfile(member.memberName, true, circle.roomPasscode, member.remoteDocId, "In ${circle.name} with you")
+                                )
+                            ) {
                                 Text(
                                     text = displayName,
                                     fontFamily = InterFontFamily,
@@ -1151,7 +1185,7 @@ fun CircleDetailScreen(
                                 .border(1.2.dp, colors.gold.copy(alpha = 0.7f), RoundedCornerShape(22.dp))
                                 .clickable {
                                     copyToClipboard(context, "Circle Invite Code", circle.roomPasscode)
-                                    Toast.makeText(context, "Code copied: ${circle.roomPasscode}", Toast.LENGTH_SHORT).show()
+                                    com.example.ui.components.AppNotes.show("Code copied: ${circle.roomPasscode}")
                                 }
                                 .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center
@@ -1542,7 +1576,7 @@ keyboardActions = com.example.ui.components.closeKeyboardActions()
                         color = colors.pineText,
                         modifier = Modifier.clickable {
                             copyToClipboard(context, "Circle Invite Code", inviteCode)
-                            Toast.makeText(context, "Copied $inviteCode", Toast.LENGTH_SHORT).show()
+                            com.example.ui.components.AppNotes.show("Copied $inviteCode")
                         }
                     )
                 }
@@ -1886,3 +1920,11 @@ private fun copyToClipboard(context: Context, label: String, text: String) {
     clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
+
+
+/** The circle's streak as it stands: kept if everyone read yesterday or today, otherwise broken (0). */
+fun circleStreak(circle: StreakCircleEntity): Int {
+    val today = java.time.LocalDate.now()
+    val last = runCatching { java.time.LocalDate.parse(circle.lastEvaluatedDate) }.getOrNull() ?: return 0
+    return if (last == today || last == today.minusDays(1)) circle.collectiveStreakDays else 0
+}

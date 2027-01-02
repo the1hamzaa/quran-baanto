@@ -872,7 +872,9 @@ class DistributionViewModel(application: Application) : AndroidViewModel(applica
             if (joinedId != null) {
                 selectDistribution(joinedId)
                 triggerNotificationOptInIfNeeded()
-                ServerSupportAdManager.triggerPromptForOnlineRoom(customRoomTitle ?: "Online Room", isCreation = false)
+                // The joined room's real name, as the server sent it.
+                val joinedName = repository.getDistributionById(joinedId)?.name?.takeIf { it.isNotBlank() }
+                ServerSupportAdManager.triggerPromptForOnlineRoom(joinedName ?: customRoomTitle ?: "your room", isCreation = false)
             }
             onResult(joinedId)
         }

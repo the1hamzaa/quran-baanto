@@ -144,10 +144,13 @@ object CircleCloudSync {
             db.runTransaction { tx ->
                 val snap = tx.get(ref)
                 if (snap.exists() && snap.getString("lastEvaluatedDate") != todayKey) {
+                    // Kept up yesterday: one more day. A gap: the streak starts again at 1.
+                    val yesterday = runCatching { java.time.LocalDate.parse(todayKey).minusDays(1).toString() }.getOrNull()
+                    val kept = snap.getString("lastEvaluatedDate") == yesterday
                     tx.update(
                         ref,
                         mapOf(
-                            "collectiveStreakDays" to ((snap.getLong("collectiveStreakDays") ?: 0L) + 1L).coerceAtMost(100000L),
+                            "collectiveStreakDays" to (if (kept) (snap.getLong("collectiveStreakDays") ?: 0L) + 1L else 1L).coerceAtMost(100000L),
                             "lastEvaluatedDate" to todayKey,
                             "updatedAt" to System.currentTimeMillis()
                         )

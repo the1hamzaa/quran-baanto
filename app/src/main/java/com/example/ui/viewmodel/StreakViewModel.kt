@@ -80,7 +80,13 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     /** Call when the app comes back to the front: picks up a new day and re-checks the streak. */
     fun onAppResumed() {
         todayKey.value = streakRepository.getTodayKey()
-        viewModelScope.launch { streakRepository.evaluateStreakRollover() }
+        viewModelScope.launch {
+            streakRepository.evaluateStreakRollover()
+            // Your profile card in your rooms and circles (only sends when something changed, or hourly).
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { com.example.data.firebase.ProfileSync.publish(getApplication()) }
+            }
+        }
         com.example.util.StreakReminder.schedule(getApplication())
     }
 
@@ -143,11 +149,7 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         // Notifications turned off: still let them know while the app is open.
                         if (!shown) {
-                            Toast.makeText(
-                                getApplication(),
-                                "$nudgedBy nudged you in \"${snapshot.name}\". Time to read today's pages!",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            com.example.ui.components.AppNotes.show("$nudgedBy nudged you in \"${snapshot.name}\". Time to read today's pages!", long = true)
                         }
                     }
                 }
@@ -405,11 +407,7 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val ok = streakRepository.setCircleDailyPages(circleId, dailyPages)
             if (!ok) {
-                android.widget.Toast.makeText(
-                    getApplication(),
-                    "Saved on this phone. It'll reach the circle when you're back online.",
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
+                com.example.ui.components.AppNotes.show("Saved on this phone. It'll reach the circle when you're back online.")
             }
         }
     }
@@ -437,11 +435,7 @@ class StreakViewModel(application: Application) : AndroidViewModel(application) 
     fun nudgeCircleMember(memberId: Long) {
         viewModelScope.launch {
             val sent = streakRepository.nudgeCircleMember(memberId)
-            Toast.makeText(
-                getApplication(),
-                if (sent) "Nudge sent" else "Couldn't send the nudge. They may have been nudged in the last hour, or you're offline.",
-                Toast.LENGTH_SHORT
-            ).show()
+            com.example.ui.components.AppNotes.show(if (sent) "Nudge sent" else "Couldn't send the nudge. They may have been nudged in the last hour, or you're offline.")
         }
     }
 

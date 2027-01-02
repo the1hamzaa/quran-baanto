@@ -200,7 +200,8 @@ fun StreakPage(
     modifier: Modifier = Modifier,
     onOpenFreeze: () -> Unit = {},
     weekDays: List<com.example.ui.components.DayBubbleItem> = emptyList(),
-    logs: List<DailyLogEntity> = emptyList()
+    logs: List<DailyLogEntity> = emptyList(),
+    onOpenPath: () -> Unit = {}
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val isOptedIn = streak?.isOptedIn == true
@@ -251,6 +252,16 @@ fun StreakPage(
             }
         }
 
+        if (isOptedIn) {
+            Spacer(Modifier.height(30.dp))
+            YourPathTrack(
+                longest = maxOf(streak?.longestStreakDays ?: 0, currentStreak),
+                current = currentStreak,
+                onSeeAll = onOpenPath,
+                inset = 0.dp
+            )
+        }
+
         if (weekDays.isNotEmpty()) {
             Spacer(Modifier.height(30.dp))
             com.example.ui.components.CalmWeekDots(weekDays)
@@ -276,24 +287,7 @@ fun StreakPage(
                 modifier = Modifier.testTag("streak_page_begin_button")
             )
         } else {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    "Next: $nextMilestone days",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
-                    color = colors.text,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    "$daysToGo ${if (daysToGo == 1) "day" else "days"} to go",
-                    fontFamily = InterFontFamily,
-                    fontSize = 14.sp,
-                    color = colors.mutedText
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            com.example.ui.components.CalmProgressBar(milestoneProgress)
+            // The next goal is now shown by Your path, above.
             if (!hasReadToday) {
                 Spacer(Modifier.height(22.dp))
                 com.example.ui.components.CalmPrimaryButton(

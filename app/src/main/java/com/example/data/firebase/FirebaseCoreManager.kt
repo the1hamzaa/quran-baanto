@@ -782,6 +782,39 @@ object FirebaseCoreManager {
     /**
      * Fetches an Online Room from Firestore using the SHA-256 capability hash of its passcode.
      */
+    /** What a cheap background look at a room found: whether anything changed, and the room's own update time. */
+    data class RoomPeek(val changed: Boolean, val roomUpdatedAt: Long)
+
+    /**
+     * A cheap check (about 2 reads) for whether anything in a room changed after [since]:
+     * the room itself, any slot updated, or anyone nudged. Null if it couldn't look.
+     */
+    suspend fun peekRoomChanges(passcode: String, since: Long): RoomPeek? {
+        val cleanCode = passcode.trim().uppercase()
+        if (!isCloudReady || cleanCode.isBlank()) return null
+        return try {
+            ensureSignedIn() ?: return null
+            val db = firebaseFirestore ?: return null
+            val roomRef = db.collection(COLLECTION_ROOMS).document(roomCapabilityDocId(cleanCode))
+            val roomSnap = roomRef.get().awaitResult()
+            if (!roomSnap.exists()) return RoomPeek(true, 0L)
+            val roomUpdated = roomSnap.getLong("updatedAt") ?: 0L
+            if (roomUpdated > since) return RoomPeek(true, roomUpdated)
+            val changed = roomRef.collection(SUBCOLLECTION_PARTICIPANTS)
+                .where(
+                    com.google.firebase.firestore.Filter.or(
+                        com.google.firebase.firestore.Filter.greaterThan("updatedAt", since),
+                        com.google.firebase.firestore.Filter.greaterThan("lastNudgedAt", since)
+                    )
+                )
+                .limit(1)
+                .get().awaitResult()
+            RoomPeek(!changed.isEmpty, roomUpdated)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun fetchOnlineRoomByPasscode(passcode: String): FirestoreRoomSnapshot? {
         val cleanCode = passcode.trim().uppercase()
         if (!isCloudReady || cleanCode.isBlank()) return null

@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Checks online reading circles for new nudges while the app is closed, so a nudge still reaches
- * the person within about 15 minutes (Android's shortest repeat interval) without a paid server.
+ * the person within about an hour without a paid server (kept hourly to stay within the free database allowance).
  * While the app is open, nudges arrive straight away through the live listener.
  */
 class CircleNudgeWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
@@ -41,12 +41,12 @@ class CircleNudgeWorker(appContext: Context, params: WorkerParameters) : Corouti
         private const val WORK_NAME = "circle_nudge_check"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<CircleNudgeWorker>(15, TimeUnit.MINUTES)
+            val request = PeriodicWorkRequestBuilder<CircleNudgeWorker>(60, TimeUnit.MINUTES)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             try {
                 WorkManager.getInstance(context)
-                    .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+                    .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
             } catch (_: IllegalStateException) {
                 // WorkManager not initialised (e.g. some test environments): nudges still arrive in-app.
             }

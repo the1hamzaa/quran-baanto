@@ -70,6 +70,38 @@ class NotificationsTest {
     }
 
     @Test
+    fun aFinishedAmalRoomIsReportedOnce() {
+        val done = RoomActivity.diff(
+            DistributionType.AMAL,
+            before = listOf(local("a", "Sara", count = 5), local("b", "Me", count = 10)),
+            after = listOf(remote("a", "Sara", "her", count = 10), remote("b", "Me", "me", count = 10)),
+            myOwnerHash = "me", totalTarget = 20
+        )
+        assertTrue(done.any { it.who.isBlank() && it.text.startsWith("20 recited by 2 people") })
+        val again = RoomActivity.diff(
+            DistributionType.AMAL,
+            before = listOf(local("a", "Sara", count = 10), local("b", "Me", count = 10)),
+            after = listOf(remote("a", "Sara", "her", count = 10), remote("b", "Me", "me", count = 10)),
+            myOwnerHash = "me", totalTarget = 20
+        )
+        assertTrue(again.none { it.who.isBlank() })
+    }
+
+    @Test
+    fun finalSharesAreRankedAndGrouped() {
+        val dist = com.example.data.db.DistributionEntity(id = 7, name = "Durood", type = DistributionType.AMAL, roomMode = com.example.data.db.RoomMode.LOCAL, totalTarget = 30, startYear = 2026, startMonth = 12)
+        val parts = listOf(
+            com.example.data.db.ParticipantEntity(id = 1, distributionId = 7, name = "Sara", allocatedCount = 5, completedCount = 5, isCompleted = true),
+            com.example.data.db.ParticipantEntity(id = 2, distributionId = 7, name = "Bilal", allocatedCount = 15, completedCount = 15, isCompleted = true),
+            com.example.data.db.ParticipantEntity(id = 3, distributionId = 7, name = "sara", allocatedCount = 10, completedCount = 10)
+        )
+        val f = com.example.ui.distribution.RoomCompletion.finish(dist, parts, "Bilal")
+        assertEquals(listOf("Sara" to 15, "Bilal" to 15).map { it.second }, f.rows.map { it.amount })
+        assertEquals(2, f.rows.size)
+        assertTrue(com.example.ui.distribution.RoomCompletion.isComplete(dist, parts))
+    }
+
+    @Test
     fun reminderTimeIsTonightOrTomorrow() {
         val now = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 26, 15, 0, 0) }
         val tonight = StreakReminder.nextTrigger(now, 20)

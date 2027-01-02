@@ -380,14 +380,16 @@ fun ArchParaTile(
 
     val bgColor = when (state) {
         ParaTileState.OPEN -> Color.Transparent
-        ParaTileState.CLAIMED -> if (isDark) Color(0xFF1B1E23) else Color(0xFF1B1B19)
+        ParaTileState.CLAIMED -> if (isDark) Color(0xFF2B3B33) else Color(0xFF1B1B19)
         ParaTileState.COMPLETED -> colors.pine
         ParaTileState.YOURS -> if (isDark) Color(0xFF8A3A50) else Color(0xFF642B3A)
     }
 
     val textColor = when (state) {
         ParaTileState.OPEN -> colors.text
-        ParaTileState.CLAIMED, ParaTileState.COMPLETED, ParaTileState.YOURS -> Color(0xFFF1EBDD)
+        ParaTileState.CLAIMED -> if (isDark) Color(0xFFA6A493) else Color(0xFFF1EBDD)
+        ParaTileState.COMPLETED -> colors.onPine
+        ParaTileState.YOURS -> Color(0xFFF1EBDD)
     }
 
     val borderModifier = if (state == ParaTileState.OPEN) {
@@ -452,7 +454,8 @@ fun OnlineArchitecturalHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onShareRoom: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    complete: Boolean = false
 ) {
     val colors = com.example.ui.theme.QuranBaantoDesignSystem.colors
     val pineBg = if (colors.isDark) Color(0xFF1A342D) else Color(0xFF1F3D36)
@@ -529,41 +532,82 @@ fun OnlineArchitecturalHeader(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 6.dp)
+        // Type, code and role as separate chips, so they read as three things, not one sentence.
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            modifier = Modifier.padding(start = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val line = buildString {
-                if (subtitle != null) append(subtitle)
-                if (roomPasscode != null) {
-                    if (isNotEmpty()) append(". ")
-                    append("Code ")
-                    append(roomPasscode)
+            if (complete) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xFFE2C891))
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("room_complete_chip")
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+                        val w = size.width; val sw = 2.dp.toPx(); val c = Color(0xFF0F1E19)
+                        drawLine(c, androidx.compose.ui.geometry.Offset(w * .15f, w * .55f), androidx.compose.ui.geometry.Offset(w * .4f, w * .8f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                        drawLine(c, androidx.compose.ui.geometry.Offset(w * .4f, w * .8f), androidx.compose.ui.geometry.Offset(w * .88f, w * .22f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                    Spacer(Modifier.size(width = 6.dp, height = 1.dp))
+                    Text("Complete", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF0F1E19))
                 }
             }
-            Text(
-                text = line,
-                fontFamily = InterFontFamily,
-                fontSize = 14.sp,
-                color = creamText.copy(alpha = 0.82f),
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .clickable(enabled = roomPasscode != null, onClickLabel = "Copy code") { onCopyCode() }
-                    .testTag("room_code_line")
-            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle.removePrefix("Online, ").replaceFirstChar { it.uppercase() },
+                    fontFamily = InterFontFamily,
+                    fontSize = 13.sp,
+                    color = creamText.copy(alpha = 0.9f),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .border(1.dp, creamText.copy(alpha = 0.35f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("room_type_chip")
+                )
+            }
+            if (roomPasscode != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(creamText.copy(alpha = 0.12f))
+                        .clickable(onClickLabel = "Copy code") { onCopyCode() }
+                        .padding(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)
+                        .testTag("room_code_line")
+                ) {
+                    Text(
+                        text = roomPasscode,
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        letterSpacing = 0.6.sp,
+                        color = creamText
+                    )
+                    Spacer(Modifier.size(width = 6.dp, height = 1.dp))
+                    androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+                        val w = size.width; val sw = 1.3.dp.toPx(); val c = creamText.copy(alpha = 0.8f)
+                        drawRoundRect(c, topLeft = androidx.compose.ui.geometry.Offset(w * .3f, 0f), size = androidx.compose.ui.geometry.Size(w * .7f, w * .7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                        drawRoundRect(c, topLeft = androidx.compose.ui.geometry.Offset(0f, w * .3f), size = androidx.compose.ui.geometry.Size(w * .7f, w * .7f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                    }
+                }
+            }
             if (isHost && onOpenAdminPowers != null) {
-                Spacer(Modifier.size(width = 10.dp, height = 1.dp))
                 Text(
                     text = roleBadgeText.lowercase().replaceFirstChar { it.uppercase() },
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     color = Color(0xFF1F3D36),
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(creamText)
                         .clickable(onClickLabel = "Open admin powers") { onOpenAdminPowers() }
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("admin_powers_button")
                 )
             }

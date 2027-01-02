@@ -89,6 +89,7 @@ fun HomeScreen(
     onOpenParaReader: (Int, Int?, Int?) -> Unit = { _, _, _ -> },
     onOpenSurahReader: (Int, Int?) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit,
+    onOpenProfile: (() -> Unit)? = null,
     onSeeAllRooms: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -193,7 +194,10 @@ fun HomeScreen(
             goal = pagesGoal,
             subline = subline,
             startStreak = if (!isOptedIn) onNavigateToStreaks else null,
-            onSettings = onOpenSettings
+            onSettings = onOpenSettings,
+            onProfile = onOpenProfile,
+            profileName = profileName,
+            longest = maxOf(streak?.longestStreakDays ?: 0, streak?.currentStreakDays ?: 0)
         )
         val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
         val homeButtons: @Composable (Modifier, Modifier) -> Unit = { m1, m2 ->
@@ -264,7 +268,10 @@ private fun HomeSkyBand(
     goal: Int,
     subline: String?,
     startStreak: (() -> Unit)?,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    onProfile: (() -> Unit)? = null,
+    profileName: String = "",
+    longest: Int = 0
 ) {
     val colors = QuranBaantoDesignSystem.colors
     val tx = if (evening) Color(0xFFF1EBDD) else colors.text
@@ -324,7 +331,9 @@ private fun HomeSkyBand(
                     Text(greeting, fontFamily = FrauncesFontFamily, fontSize = 23.sp, lineHeight = 28.sp, color = tx, modifier = Modifier.testTag("home_greeting"))
                 }
                 Spacer(Modifier.width(12.dp))
-                Box(
+                // 4.2: your initial (with your latest tile) opens your profile; Settings live there.
+                if (onProfile != null) com.example.ui.profile.ProfileButton(profileName, longest, onProfile)
+                else Box(
                     Modifier
                         .size(48.dp)
                         .clip(CircleShape)

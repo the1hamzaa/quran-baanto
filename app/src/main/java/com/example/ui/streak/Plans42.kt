@@ -443,8 +443,13 @@ fun PlanDetailScreen(
                 CalmOutlineButton("Open in reader", onClick = { onOpenSurahAyah(s.today.surah ?: 1, s.today.ayah ?: 1) }, modifier = Modifier.fillMaxWidth().testTag("plan_open_reader"))
             } else {
                 Text("Today", fontFamily = InterFontFamily, fontSize = 12.sp, color = colors.mutedText)
-                Text(s.today.title, fontFamily = FrauncesFontFamily, fontSize = 26.sp, color = colors.text)
-                Text(s.today.line, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
+                if (s.today.restDay) {
+                    Text(if (kind == Kind.REPEAT) "Nothing due today" else "A day off", fontFamily = FrauncesFontFamily, fontSize = 26.sp, color = colors.text)
+                    Text(if (kind == Kind.REPEAT) "${s.today.title}, ${s.today.line.replaceFirstChar { it.lowercase() }}" else s.today.line, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
+                } else {
+                    Text(s.today.title, fontFamily = FrauncesFontFamily, fontSize = 26.sp, color = colors.text)
+                    Text(s.today.line, fontFamily = InterFontFamily, fontSize = 13.sp, color = colors.mutedText)
+                }
                 if (!s.today.restDay && s.today.target > 0) ThinBar(s.today.doneToday / s.today.target.toFloat(), colors.pineStrokes)
                 if (!s.today.restDay) {
                     CalmPrimaryButton(
@@ -1039,12 +1044,13 @@ fun NewPlanWizard(
                                             "Al-Waqi'ah, every night" to (56 to DayOfWeek.entries.toSet())
                                         ).forEach { (l, v) -> PlanChip(l, surah == v.first && repeatDays == v.second) { surah = v.first; repeatDays = v.second } }
                                     }
-                                    WizardLabel("Which days")
+                                    WizardLabel("Which days? Tap to choose")
                                     DayPicker(repeatDays, { d -> repeatDays = if (d in repeatDays) repeatDays - d else repeatDays + d })
-                                    Text(
-                                        "Every day", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.pineText,
-                                        modifier = Modifier.padding(horizontal = 22.dp).clip(RoundedCornerShape(50)).clickable { repeatDays = DayOfWeek.entries.toSet() }.padding(horizontal = 6.dp, vertical = 8.dp)
-                                    )
+                                    Row(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        PlanChip(if (repeatDays.size == 7) "✓ All 7 days" else "All 7 days", repeatDays.size == 7, Modifier.testTag("wizard_all_days")) {
+                                            repeatDays = if (repeatDays.size == 7) setOf(DayOfWeek.FRIDAY) else DayOfWeek.entries.toSet()
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -314,7 +314,8 @@ object KhatmNotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_LOCAL_MONTHLY)
             .setSmallIcon(com.example.R.drawable.ic_notification)
-            .setColor(0xFF1F3D36.toInt())
+            .setColor(NotificationLook.PINE)
+            .setLargeIcon(NotificationLook.roomIcon())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -352,7 +353,8 @@ object KhatmNotificationHelper {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_NUDGES)
             .setSmallIcon(com.example.R.drawable.ic_notification)
-            .setColor(0xFF1F3D36.toInt())
+            .setColor(NotificationLook.PINE)
+            .setLargeIcon(NotificationLook.roomIcon())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -391,11 +393,14 @@ object KhatmNotificationHelper {
             context, id,
             NotificationCompat.Builder(context, CHANNEL_ID_ONLINE_REMAINING)
                 .setSmallIcon(com.example.R.drawable.ic_notification)
-                .setColor(0xFF1F3D36.toInt())
-                .setContentTitle("A few days left this month")
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(openAppIntent(context, id))
+                .setColor(NotificationLook.PINE)
+                .setLargeIcon(NotificationLook.roomIcon())
+                .setContentTitle(roomName)
+                .setContentText("A few days left this month. You still have $remaining.")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("A few days left this month. You still have $remaining to read.").setSummaryText("Month end"))
+                .setContentIntent(NotificationLook.open(context, id, "room:$roomId"))
+                .addAction(NotificationLook.action(context, id + 1, "Open room", "room:$roomId"))
+                .setGroup("room_$roomId")
                 .setAutoCancel(true)
                 .build()
         )
@@ -412,11 +417,12 @@ object KhatmNotificationHelper {
             context, id,
             NotificationCompat.Builder(context, CHANNEL_ID_NUDGES)
                 .setSmallIcon(com.example.R.drawable.ic_notification)
-                .setColor(0xFF1F3D36.toInt())
-                .setContentTitle("${nudge.fromName} nudged you")
-                .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setContentIntent(openAppIntent(context, id))
+                .setColor(NotificationLook.PINE)
+                .setStyle(NotificationLook.roomConversation(roomName, listOf(nudge.fromName to "Gentle reminder to finish ${nudge.portion} 🤍")))
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setContentIntent(NotificationLook.open(context, id, "room:$roomId"))
+                .addAction(NotificationLook.action(context, id + 1, "Open room", "room:$roomId"))
+                .setGroup("room_$roomId")
                 .setAutoCancel(true)
                 .build()
         )
@@ -431,35 +437,60 @@ object KhatmNotificationHelper {
             context, id,
             NotificationCompat.Builder(context, CHANNEL_ID_STREAK)
                 .setSmallIcon(com.example.R.drawable.ic_notification)
-                .setColor(0xFF1F3D36.toInt())
+                .setColor(NotificationLook.PINE)
+                .setLargeIcon(NotificationLook.crescent())
                 .setContentTitle(title)
                 .setContentText(message)
-                .setContentIntent(openAppIntent(context, id))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setContentIntent(NotificationLook.open(context, id, "read"))
+                .addAction(NotificationLook.action(context, id + 1, "Read now", "read"))
+                .addAction(NotificationLook.action(context, id + 2, "My plans", "progress"))
+                .setAutoCancel(true)
+                .build()
+        )
+    }
+
+    /** The whole room finished: "100,000 Durood for Ramadan is complete". Opens the room, where the celebration waits. */
+    fun notifyRoomComplete(context: Context, roomId: Long, roomName: String, line: String): Boolean {
+        ensureChannelCreated(context)
+        if (!hasNotificationPermission(context)) return false
+        val id = (roomId.toInt() and 0x0FFFFFFF) + 70000
+        return post(
+            context, id,
+            NotificationCompat.Builder(context, CHANNEL_ID_ROOM_ACTIVITY)
+                .setSmallIcon(com.example.R.drawable.ic_notification)
+                .setColor(NotificationLook.PINE)
+                .setLargeIcon(NotificationLook.crescent())
+                .setContentTitle("$roomName is complete 🤍")
+                .setContentText("Alhamdulillah. $line")
+                .setStyle(NotificationCompat.BigTextStyle().bigText("Alhamdulillah. $line May Allah accept it from everyone."))
+                .setContentIntent(NotificationLook.open(context, id, "room:$roomId"))
+                .addAction(NotificationLook.action(context, id + 1, "See the celebration", "room:$roomId"))
+                .setGroup("room_$roomId")
                 .setAutoCancel(true)
                 .build()
         )
     }
 
     /** "Amina finished Para 12" for someone else's progress in one of your online rooms. */
-    fun notifyRoomActivity(context: Context, roomId: Long, roomName: String, events: List<com.example.domain.RoomActivity.Event>): Boolean {
-        if (events.isEmpty()) return false
+    fun notifyRoomActivity(context: Context, roomId: Long, roomName: String, allEvents: List<com.example.domain.RoomActivity.Event>): Boolean {
+        val complete = allEvents.firstOrNull { it.who.isBlank() }
+        if (complete != null) notifyRoomComplete(context, roomId, roomName, complete.text)
+        val events = allEvents.filter { it.who.isNotBlank() }
+        if (events.isEmpty()) return complete != null
         ensureChannelCreated(context)
         if (!hasNotificationPermission(context)) return false
         val id = (roomId.toInt() and 0x0FFFFFFF) + 80000
         val lines = events.map { it.text }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_ROOM_ACTIVITY)
             .setSmallIcon(com.example.R.drawable.ic_notification)
-            .setColor(0xFF1F3D36.toInt())
-            .setContentTitle(roomName)
-            .setContentText(if (lines.size == 1) lines[0] else "${lines.size} updates · ${lines[0]}")
-            .setContentIntent(openAppIntent(context, id))
+            .setColor(NotificationLook.PINE)
+            .setStyle(NotificationLook.roomConversation(roomName, events.takeLast(6).map { it.who to NotificationLook.withoutName(it.who, it.text) }))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setContentIntent(NotificationLook.open(context, id, "room:$roomId"))
+            .addAction(NotificationLook.action(context, id + 1, "Open room", "room:$roomId"))
+            .setGroup("room_$roomId")
             .setAutoCancel(true)
-            .setOnlyAlertOnce(false)
-        if (lines.size > 1) {
-            builder.setStyle(NotificationCompat.InboxStyle().also { st -> lines.take(6).forEach { st.addLine(it) } })
-        } else {
-            builder.setStyle(NotificationCompat.BigTextStyle().bigText(lines[0]))
-        }
         return post(context, id, builder.build())
     }
 
@@ -512,7 +543,8 @@ object KhatmNotificationHelper {
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(com.example.R.drawable.ic_notification)
-            .setColor(0xFF1F3D36.toInt())
+            .setColor(NotificationLook.PINE)
+            .setLargeIcon(NotificationLook.roomIcon())
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))

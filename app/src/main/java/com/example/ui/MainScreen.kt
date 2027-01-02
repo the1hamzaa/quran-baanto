@@ -140,6 +140,30 @@ fun MainScreen() {
             )
         }
 
+        // A tapped notification: open the room, the reader at the last place, or Progress.
+        val pendingOpen by com.example.util.NotificationLinks.pending.collectAsState()
+        LaunchedEffect(pendingOpen) {
+            val where = pendingOpen ?: return@LaunchedEffect
+            com.example.util.NotificationLinks.consume()
+            when {
+                where.startsWith("room:") -> where.removePrefix("room:").toLongOrNull()?.let { navController.navigate("distribution_detail/$it") }
+                where == "progress" -> navigateTopLevelTab(BottomNavItem.Streaks.route)
+                where == "read" -> {
+                    val b = quranViewModel.lastReadBookmark.value
+                    if (b == null) {
+                        quranViewModel.selectSurah(1)
+                        navController.navigate("quran_reader_surah/1")
+                    } else if (b.mode == com.example.data.quran.ReadMode.PARA) {
+                        quranViewModel.selectPara(b.id, b.ayahNumber, b.surahNumber)
+                        navController.navigate("quran_reader_para/${b.id}")
+                    } else {
+                        quranViewModel.selectSurah(b.id, b.ayahNumber)
+                        navController.navigate("quran_reader_surah/${b.id}")
+                    }
+                }
+            }
+        }
+
         // New-version prompt, or a blocking screen when this version is too old.
         com.example.ui.components.UpdateGate()
         // Optional server-support ad offered after creating or joining an online room.
@@ -150,6 +174,38 @@ fun MainScreen() {
             onPauseOrDispose { }
         }
         com.example.ui.streak.StreakFreezePrompt(streakViewModel)
+        // Your path and new tiles (4.2): full screen, above everything.
+        var showPath by remember { mutableStateOf(false) }
+        run {
+            val streakNow by streakViewModel.streakState.collectAsState()
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val current = streakNow?.currentStreakDays ?: 0
+            val longest = maxOf(streakNow?.longestStreakDays ?: 0, current)
+            val earned = com.example.ui.streak.Tiles.earned(longest)
+            var milestone by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(streakNow?.isOptedIn, earned) {
+                if (streakNow == null || streakNow?.isOptedIn != true) return@LaunchedEffect
+                val seen = com.example.ui.streak.Tiles.seenCount(ctx)
+                // First look after updating: tiles already earned arrive quietly, without a pop-up each.
+                if (seen < 0) com.example.ui.streak.Tiles.markSeen(ctx, earned)
+                else if (earned > seen) milestone = earned - 1
+            }
+            val fullScreen = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+            milestone?.let { idx ->
+                androidx.compose.ui.window.Dialog(onDismissRequest = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null }, properties = fullScreen) {
+                    com.example.ui.streak.MilestoneScreen(
+                        index = idx, current = current,
+                        onSeePath = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null; showPath = true },
+                        onClose = { com.example.ui.streak.Tiles.markSeen(ctx, earned); milestone = null }
+                    )
+                }
+            }
+            if (showPath) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = { showPath = false }, properties = fullScreen) {
+                    com.example.ui.streak.PathLadderScreen(longest = longest, current = current, onBack = { showPath = false })
+                }
+            }
+        }
         run {
             val streakNow by streakViewModel.streakState.collectAsState()
             val roomsNow by distributionViewModel.distributions.collectAsState()
@@ -160,6 +216,12 @@ fun MainScreen() {
             )
         }
 
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.example.ui.profile.LocalOpenProfile provides { other ->
+                com.example.ui.profile.ProfileLinks.other = other
+                navController.navigate("profile_other")
+            }
+        ) {
         Scaffold(
             bottomBar = {
                 AnimatedVisibility(
@@ -280,8 +342,20 @@ fun MainScreen() {
                             quranViewModel.selectSurah(surahNum, targetAyah)
                             navController.navigate("quran_reader_surah/$surahNum")
                         },
-                        onOpenSettings = { showSettingsSheet = true }
+                        onOpenSettings = { showSettingsSheet = true },
+                        onOpenProfile = { navController.navigate("profile") }
                     )
+                }
+
+                composable("profile") {
+                    com.example.ui.profile.MyProfileScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenSettings = { showSettingsSheet = true },
+                        onOpenPath = { showPath = true }
+                    )
+                }
+                composable("profile_other") {
+                    com.example.ui.profile.OtherProfileScreen(onBack = { navController.popBackStack() })
                 }
 
                 // Qur'an List Screen
@@ -398,6 +472,7 @@ fun MainScreen() {
                     }
                     JourneyScreen(
                         streakViewModel = streakViewModel,
+                        onOpenPath = { showPath = true },
                         currentBookmarkPage = bookmarkPage,
                         lastRead = lastBookmark,
                         onContinueReading = { paraNum, surahNum, ayahNum ->
@@ -433,6 +508,10 @@ fun MainScreen() {
                     DistributionDetailScreen(
                         distributionId = distId,
                         distributionViewModel = distributionViewModel,
+                        onOpenRoom = { newId ->
+                            navController.popBackStack()
+                            navController.navigate("distribution_detail/$newId") { launchSingleTop = true }
+                        },
                         onEditDistribution = { idToEdit ->
                             navController.navigate("create_edit_distribution?distId=$idToEdit")
                         },
@@ -502,6 +581,10 @@ fun MainScreen() {
                     distributionViewModel = distributionViewModel
                 )
             }
+
+            // The app's own alerts (replaces grey toasts), sliding in from the top.
+            com.example.ui.components.AppNoteHost()
+        }
         }
     }
 }

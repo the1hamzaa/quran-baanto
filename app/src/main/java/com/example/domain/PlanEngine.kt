@@ -340,7 +340,13 @@ object PlanEngine {
             d = d.plusDays(1)
         }
         val s = summarise(plan, today, pagesByDate[today] ?: 0, dates.count { it == today })
-        out.add(Day(today, s.today.title, if (s.today.isDone && !s.today.restDay) DayState.DONE else DayState.TODAY, "Today"))
+        out.add(
+            when {
+                s.today.restDay -> Day(today, if (k == Kind.REPEAT) "Nothing due today" else "Day off", DayState.REST, "Today")
+                s.today.isDone -> Day(today, s.today.title, DayState.DONE, "Today")
+                else -> Day(today, s.today.title, DayState.TODAY, "Today")
+            }
+        )
         var next = today.plusDays(1)
         var nextPage = s.today.openPage + s.today.target
         var added = 0

@@ -227,9 +227,43 @@ test('circle: members bump the shared streak by exactly one per day; only host r
   await assertFails(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 5, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
   await assertSucceeds(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 1, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
   await assertFails(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 2, lastEvaluatedDate: '2026-11-29', updatedAt: now() }));
+  // A missed day: the next full day starts it again at 1 (never any other jump).
+  await assertSucceeds(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 2, lastEvaluatedDate: '2026-11-30', updatedAt: now() }));
+  await assertSucceeds(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 1, lastEvaluatedDate: '2026-12-05', updatedAt: now() }));
+  await assertFails(updateDoc(circleRef(MEMBER), { collectiveStreakDays: 9, lastEvaluatedDate: '2026-12-06', updatedAt: now() }));
   await assertFails(updateDoc(circleRef(MEMBER), { name: 'Renamed', updatedAt: now() }));
   await assertSucceeds(updateDoc(circleRef(HOST), { name: 'Renamed', updatedAt: now() }));
   await assertFails(deleteDoc(circleRef(MEMBER)));
   await assertSucceeds(deleteDoc(memberRef(MEMBER, ownerHash(CIRCLE, MEMBER))));
   await assertSucceeds(deleteDoc(circleRef(HOST)));
+});
+
+// ---------- profile cards (4.2) ----------
+const card = (over = {}) => ({
+  name: 'Hamza', currentStreakDays: 30, longestStreakDays: 42, pagesThisYear: 1248, khatms: 3, tiles: 4,
+  since: '2026-11', updatedAt: now(), ...over,
+});
+
+test('room profile cards: anyone signed in can read; you can write only your own', async () => {
+  const mine = ownerHash(ROOM, MEMBER);
+  await assertSucceeds(setDoc(doc(db(MEMBER), 'rooms', ROOM, 'profiles', mine), card()));
+  await assertSucceeds(getDoc(doc(db(OTHER), 'rooms', ROOM, 'profiles', mine)));
+  await assertFails(setDoc(doc(db(OTHER), 'rooms', ROOM, 'profiles', mine), card({ name: 'Fake' })));
+  await assertFails(setDoc(doc(db(MEMBER), 'rooms', ROOM, 'profiles', mine), card({ tiles: 11 })));
+  await assertFails(setDoc(doc(db(MEMBER), 'rooms', ROOM, 'profiles', mine), card({ email: 'x@y.z' })));
+  await assertFails(setDoc(doc(db(MEMBER), 'rooms', roomIdFor('QBM-NOROOM12'), 'profiles', ownerHash(roomIdFor('QBM-NOROOM12'), MEMBER)), card()));
+});
+
+test('circle profile cards: own only', async () => {
+  const circleId = sha256('qb_circle_v1:QBC-ABCD2345');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'circles', circleId), {
+      name: 'Cousins', colorIndex: 1, dailyPages: 5, hostUidHash: ownerHash(circleId, HOST),
+      collectiveStreakDays: 0, lastEvaluatedDate: '', updatedAt: now(),
+    });
+  });
+  const mine = ownerHash(circleId, MEMBER);
+  await assertSucceeds(setDoc(doc(db(MEMBER), 'circles', circleId, 'profiles', mine), card()));
+  await assertSucceeds(getDoc(doc(db(HOST), 'circles', circleId, 'profiles', mine)));
+  await assertFails(setDoc(doc(db(HOST), 'circles', circleId, 'profiles', mine), card()));
 });

@@ -62,7 +62,8 @@ fun JourneyScreen(
     onOpenSurahReader: (surahNum: Int) -> Unit = { onContinueReading(1, it, 1) },
     onDismissOnboarding: () -> Unit = {},
     onFullscreenOverlayChanged: (Boolean) -> Unit = {},
-    onCharcoalStateChanged: (Boolean) -> Unit = {}
+    onCharcoalStateChanged: (Boolean) -> Unit = {},
+    onOpenPath: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -314,7 +315,7 @@ fun JourneyScreen(
                             passcode = passcode,
                             memberName = memberName
                         ) { success, circleId, message ->
-                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                            com.example.ui.components.AppNotes.show(message)
                             if (success && circleId != null) {
                                 subScreen = ProgressSubScreen.CircleDetail(circleId)
                             }
@@ -409,7 +410,8 @@ fun JourneyScreen(
                             },
                             onOpenFreeze = { showFreezeDialog = true },
                             weekDays = weekDays,
-                            logs = allLogs
+                            logs = allLogs,
+                            onOpenPath = onOpenPath
                         )
 
                         1 -> PlansTab(

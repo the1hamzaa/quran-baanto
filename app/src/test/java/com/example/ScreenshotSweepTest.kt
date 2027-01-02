@@ -194,7 +194,7 @@ class ScreenshotSweepTest(
         streakRepo.optInToStreak()
         streakRepo.createFinishQuranPlan(durationDays = 60)
         circleId = streakDao.insertCircle(
-            StreakCircleEntity(name = "Cousins reading circle", roomPasscode = "QBC-ABCD2345", hostName = "Hamza", collectiveStreakDays = 12)
+            StreakCircleEntity(name = "Cousins reading circle", roomPasscode = "QBC-ABCD2345", hostName = "Hamza", collectiveStreakDays = 12, lastEvaluatedDate = java.time.LocalDate.now().toString())
         )
         streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Hamza", isHost = true, isCurrentUser = true, currentStreakDays = 12, hasCompletedToday = true, pagesReadToday = 4))
         streakDao.insertMember(StreakCircleMemberEntity(circleId = circleId, memberName = "Zainab", currentStreakDays = 3))
@@ -360,6 +360,80 @@ class ScreenshotSweepTest(
             com.example.data.db.DailyLogEntity(dateKey = d.toString(), pagesReadCount = listOf(10, 4, 0, 12, 10, 2, 10)[i % 7], targetPagesCount = 10, hasMetGoal = i % 7 in listOf(0, 3, 4, 6), freezeShieldUsed = i == 9)
         }
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(24.dp)) { com.example.ui.streak.ProgressCalendar(logs = logs) }
+    }
+
+    @Test fun chooseParasOneTime() = shoot("37-choose-paras") {
+        com.example.ui.distribution.ChooseParasScreen(roomName = "Family khatm", monthly = false, takenParas = setOf(1, 2, 3, 4, 5), initialPara = 9, allowForOthers = true, onConfirm = { _, _ -> }, onBack = {})
+    }
+
+    @Test fun amalPledge() = shoot("38-amal-pledge") {
+        com.example.ui.distribution.AmalPledgeSheet(remaining = 30, myCurrentPledge = 20, onConfirm = { _, _ -> }, onDismiss = {})
+    }
+
+    @Test fun appNotes() = shoot("39-app-notes") {
+        androidx.compose.foundation.layout.Column {
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Nudge sent to Dadi", com.example.ui.components.AppNotes.Kind.DONE, false), onDismiss = {})
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Couldn't send the nudge. They may have been nudged in the last hour, or you're offline.", com.example.ui.components.AppNotes.Kind.PROBLEM, true), onDismiss = {})
+            com.example.ui.components.AppNoteCard(com.example.ui.components.AppNotes.Note("Abbas nudged you in Tester. Time to read today's pages!", com.example.ui.components.AppNotes.Kind.INFO, true), onDismiss = {})
+        }
+    }
+
+    private fun finishedAmal(): Pair<com.example.data.db.DistributionEntity, List<com.example.data.db.ParticipantEntity>> {
+        val d = com.example.data.db.DistributionEntity(id = 77, name = "100,000 Durood for Ramadan", type = com.example.data.db.DistributionType.AMAL, roomMode = com.example.data.db.RoomMode.ONLINE, totalTarget = 100000, startYear = 2026, startMonth = 12, isHost = true, createdTimestamp = System.currentTimeMillis() - 22L * 86_400_000L)
+        val people = listOf("Amina" to 32400, "Hamza" to 21000, "Dadi" to 18000, "Abbas" to 15600, "Sana" to 8000, "Bilal" to 5000)
+        return d to people.mapIndexed { k, (n, c) -> com.example.data.db.ParticipantEntity(id = k + 1L, distributionId = 77, name = n, allocatedCount = c, completedCount = c, isCompleted = true, ownedByMe = n == "Hamza") }
+    }
+
+    @Test fun roomCelebration() = shoot("40-room-celebration") {
+        val (d, p) = finishedAmal()
+        com.example.ui.distribution.RoomCelebrationScreen(com.example.ui.distribution.RoomCompletion.finish(d, p, "Hamza"), isHost = true, newRoundLabel = "Start a new round", onNewRound = {}, onClose = {})
+    }
+
+    @Test fun finishedRoom() = shoot("41-finished-room") {
+        val (d, p) = finishedAmal()
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(com.example.ui.theme.QuranBaantoDesignSystem.colors.background)) {
+            com.example.ui.distribution.FinishedRoomSection(com.example.ui.distribution.RoomCompletion.finish(d, p, "Hamza"), "recited. Finished 21 December", isHost = true, newRoundLabel = "Start a new round", onSeeCelebration = {}, onNewRound = {})
+        }
+    }
+
+    @Test fun pathTrack() = shoot("42-streak-path") {
+        com.example.ui.streak.StreakPage(
+            streak = com.example.data.db.StreakEntity(isOptedIn = true, currentStreakDays = 30, longestStreakDays = 30),
+            todayLog = null, onReadNow = {}, onGoToPlans = {}, onSelectPage = {}
+        )
+    }
+
+    @Test fun pathLadder() = shoot("43-path-ladder") {
+        com.example.ui.streak.PathLadderScreen(longest = 30, current = 30, onBack = {})
+    }
+
+    @Test fun milestone() = shoot("44-milestone") {
+        com.example.ui.streak.MilestoneScreen(index = 3, current = 30, onSeePath = {}, onClose = {})
+    }
+
+    @Test fun tilesAll() = shoot("45-tiles") {
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color(0xFF0F1E19)).padding(16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+        ) {
+            for (row in 0 until 4) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                    for (col in 0 until 3) {
+                        val i = row * 3 + col
+                        if (i < 10) com.example.ui.streak.TileArt(i, com.example.ui.streak.TileState.EARNED, 88.dp)
+                    }
+                }
+            }
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                com.example.ui.streak.TileArt(4, com.example.ui.streak.TileState.NEXT, 64.dp)
+                com.example.ui.streak.TileArt(6, com.example.ui.streak.TileState.LOCKED, 64.dp)
+                com.example.ui.streak.TileArt(9, com.example.ui.streak.TileState.LOCKED, 64.dp)
+            }
+        }
+    }
+
+    @Test fun myProfile() = shoot("46-my-profile") {
+        com.example.ui.profile.MyProfileScreen(onBack = {}, onOpenSettings = {}, onOpenPath = {})
     }
 
     private fun circleAndMembers(): Pair<StreakCircleEntity, List<StreakCircleMemberEntity>> = runBlocking(Dispatchers.IO) {
