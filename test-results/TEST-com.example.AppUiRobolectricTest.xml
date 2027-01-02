@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AppUiRobolectricTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-02T02:27:10.854Z" hostname="runnervmtxfie" time="12.998">
+  <properties/>
+  <testcase name="homeScreenEmptyStateShowsRealZeroDataAndNavigatesToStreaks" classname="com.example.AppUiRobolectricTest" time="8.631"/>
+  <testcase name="maybeLaterButtonDismissesStartStreakAndKeepsUserOptedOut" classname="com.example.AppUiRobolectricTest" time="0.804"/>
+  <testcase name="quranListScreenDisplaysBothSurahAndJuzTabsAndSwitches" classname="com.example.AppUiRobolectricTest" time="0.581"/>
+  <testcase name="newPlanWizardPagesADayMakesAPlanSpec" classname="com.example.AppUiRobolectricTest" time="0.392"/>
+  <testcase name="distributionListShowsAdminPowersOnlyForOnlineHostOrCoAdmin" classname="com.example.AppUiRobolectricTest" time="0.268"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

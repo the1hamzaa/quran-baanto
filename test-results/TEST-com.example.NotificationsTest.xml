@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.NotificationsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-02T02:27:24.968Z" hostname="runnervmtxfie" time="0.019">
+  <properties/>
+  <testcase name="monthEndReminderOnlyForWhatsLeft" classname="com.example.NotificationsTest" time="0.006"/>
+  <testcase name="firstLookAtARoomSaysNothing" classname="com.example.NotificationsTest" time="0.001"/>
+  <testcase name="monthlyParasAndAmalCounts" classname="com.example.NotificationsTest" time="0.001"/>
+  <testcase name="aFinishedAmalRoomIsReportedOnce" classname="com.example.NotificationsTest" time="0.001"/>
+  <testcase name="reminderOnlyWhenTheStreakNeedsIt" classname="com.example.NotificationsTest" time="0.003"/>
+  <testcase name="finalSharesAreRankedAndGrouped" classname="com.example.NotificationsTest" time="0.005"/>
+  <testcase name="reminderTimeIsTonightOrTomorrow" classname="com.example.NotificationsTest" time="0.001"/>
+  <testcase name="someoneElseFinishingAParaIsReported" classname="com.example.NotificationsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,1222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ScreenshotSweepTest" tests="180" skipped="0" failures="0" errors="0" timestamp="2027-01-02T02:27:25.818Z" hostname="runnervmtxfie" time="99.12">
+  <properties/>
+  <testcase name="readerWithMeaning[small-largetext]" classname="com.example.ScreenshotSweepTest" time="6.859"/>
+  <testcase name="tilesAll[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.616"/>
+  <testcase name="createPlanRepeat[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.8"/>
+  <testcase name="myProfile[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.592"/>
+  <testcase name="oneTimeRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.777"/>
+  <testcase name="amalRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.598"/>
+  <testcase name="roomCelebration[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.633"/>
+  <testcase name="translationSheet[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.889"/>
+  <testcase name="chooseParasOneTime[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.591"/>
+  <testcase name="quranSaved[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.769"/>
+  <testcase name="joinRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.597"/>
+  <testcase name="localRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.727"/>
+  <testcase name="freezeCanSave[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.59"/>
+  <testcase name="milestone[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.591"/>
+  <testcase name="finishedRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.548"/>
+  <testcase name="progress[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.722"/>
+  <testcase name="roomOffline[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.608"/>
+  <testcase name="pathTrack[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.581"/>
+  <testcase name="amalPledge[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.571"/>
+  <testcase name="calendar[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.548"/>
+  <testcase name="calmNote[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.542"/>
+  <testcase name="planDetail[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.558"/>
+  <testcase name="home[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.637"/>
+  <testcase name="onboarding[small-largetext]" classname="com.example.ScreenshotSweepTest" time="1.716"/>
+  <testcase name="quranReader[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.664"/>
+  <testcase name="weeklyReview[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.561"/>
+  <testcase name="pathLadder[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.62"/>
+  <testcase name="createPlanStart[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.587"/>
+  <testcase name="quranList[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.627"/>
+  <testcase name="circles[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.594"/>
+  <testcase name="roomLoading[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.552"/>
+  <testcase name="distributionsHome[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.633"/>
+  <testcase name="joinCircle[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.576"/>
+  <testcase name="createCircle[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.615"/>
+  <testcase name="appNotes[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.584"/>
+  <testcase name="plansEmpty[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.573"/>
+  <testcase name="planMemorise[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.568"/>
+  <testcase name="createPlan[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.617"/>
+  <testcase name="createRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.63"/>
+  <testcase name="monthlyRoom[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.622"/>
+  <testcase name="settings[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.697"/>
+  <testcase name="circleDetail[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.603"/>
+  <testcase name="testMyself[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.666"/>
+  <testcase name="distributionsEmpty[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.605"/>
+  <testcase name="plansTab[small-largetext]" classname="com.example.ScreenshotSweepTest" time="0.579"/>
+  <testcase name="readerWithMeaning[normal]" classname="com.example.ScreenshotSweepTest" time="0.588"/>
+  <testcase name="tilesAll[normal]" classname="com.example.ScreenshotSweepTest" time="0.413"/>
+  <testcase name="createPlanRepeat[normal]" classname="com.example.ScreenshotSweepTest" time="0.468"/>
+  <testcase name="myProfile[normal]" classname="com.example.ScreenshotSweepTest" time="0.445"/>
+  <testcase name="oneTimeRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.485"/>
+  <testcase name="amalRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.478"/>
+  <testcase name="roomCelebration[normal]" classname="com.example.ScreenshotSweepTest" time="0.464"/>
+  <testcase name="translationSheet[normal]" classname="com.example.ScreenshotSweepTest" time="0.642"/>
+  <testcase name="chooseParasOneTime[normal]" classname="com.example.ScreenshotSweepTest" time="0.43"/>
+  <testcase name="quranSaved[normal]" classname="com.example.ScreenshotSweepTest" time="0.655"/>
+  <testcase name="joinRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.42"/>
+  <testcase name="localRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.475"/>
+  <testcase name="freezeCanSave[normal]" classname="com.example.ScreenshotSweepTest" time="0.519"/>
+  <testcase name="milestone[normal]" classname="com.example.ScreenshotSweepTest" time="0.593"/>
+  <testcase name="finishedRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.477"/>
+  <testcase name="progress[normal]" classname="com.example.ScreenshotSweepTest" time="0.471"/>
+  <testcase name="roomOffline[normal]" classname="com.example.ScreenshotSweepTest" time="0.553"/>
+  <testcase name="pathTrack[normal]" classname="com.example.ScreenshotSweepTest" time="0.478"/>
+  <testcase name="amalPledge[normal]" classname="com.example.ScreenshotSweepTest" time="0.525"/>
+  <testcase name="calendar[normal]" classname="com.example.ScreenshotSweepTest" time="0.429"/>
+  <testcase name="calmNote[normal]" classname="com.example.ScreenshotSweepTest" time="0.45"/>
+  <testcase name="planDetail[normal]" classname="com.example.ScreenshotSweepTest" time="0.442"/>
+  <testcase name="home[normal]" classname="com.example.ScreenshotSweepTest" time="0.471"/>
+  <testcase name="onboarding[normal]" classname="com.example.ScreenshotSweepTest" time="1.01"/>
+  <testcase name="quranReader[normal]" classname="com.example.ScreenshotSweepTest" time="0.5"/>
+  <testcase name="weeklyReview[normal]" classname="com.example.ScreenshotSweepTest" time="0.483"/>
+  <testcase name="pathLadder[normal]" classname="com.example.ScreenshotSweepTest" time="0.503"/>
+  <testcase name="createPlanStart[normal]" classname="com.example.ScreenshotSweepTest" time="0.446"/>
+  <testcase name="quranList[normal]" classname="com.example.ScreenshotSweepTest" time="0.463"/>
+  <testcase name="circles[normal]" classname="com.example.ScreenshotSweepTest" time="0.401"/>
+  <testcase name="roomLoading[normal]" classname="com.example.ScreenshotSweepTest" time="0.394"/>
+  <testcase name="distributionsHome[normal]" classname="com.example.ScreenshotSweepTest" time="0.485"/>
+  <testcase name="joinCircle[normal]" classname="com.example.ScreenshotSweepTest" time="0.433"/>
+  <testcase name="createCircle[normal]" classname="com.example.ScreenshotSweepTest" time="0.47"/>
+  <testcase name="appNotes[normal]" classname="com.example.ScreenshotSweepTest" time="0.457"/>
+  <testcase name="plansEmpty[normal]" classname="com.example.ScreenshotSweepTest" time="0.429"/>
+  <testcase name="planMemorise[normal]" classname="com.example.ScreenshotSweepTest" time="0.506"/>
+  <testcase name="createPlan[normal]" classname="com.example.ScreenshotSweepTest" time="0.44"/>
+  <testcase name="createRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.422"/>
+  <testcase name="monthlyRoom[normal]" classname="com.example.ScreenshotSweepTest" time="0.478"/>
+  <testcase name="settings[normal]" classname="com.example.ScreenshotSweepTest" time="0.535"/>
+  <testcase name="circleDetail[normal]" classname="com.example.ScreenshotSweepTest" time="0.419"/>
+  <testcase name="testMyself[normal]" classname="com.example.ScreenshotSweepTest" time="0.415"/>
+  <testcase name="distributionsEmpty[normal]" classname="com.example.ScreenshotSweepTest" time="0.435"/>
+  <testcase name="plansTab[normal]" classname="com.example.ScreenshotSweepTest" time="0.459"/>
+  <testcase name="readerWithMeaning[dark]" classname="com.example.ScreenshotSweepTest" time="0.634"/>
+  <testcase name="tilesAll[dark]" classname="com.example.ScreenshotSweepTest" time="0.399"/>
+  <testcase name="createPlanRepeat[dark]" classname="com.example.ScreenshotSweepTest" time="0.519"/>
+  <testcase name="myProfile[dark]" classname="com.example.ScreenshotSweepTest" time="0.414"/>
+  <testcase name="oneTimeRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.45"/>
+  <testcase name="amalRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.457"/>
+  <testcase name="roomCelebration[dark]" classname="com.example.ScreenshotSweepTest" time="0.46"/>
+  <testcase name="translationSheet[dark]" classname="com.example.ScreenshotSweepTest" time="0.593"/>
+  <testcase name="chooseParasOneTime[dark]" classname="com.example.ScreenshotSweepTest" time="0.464"/>
+  <testcase name="quranSaved[dark]" classname="com.example.ScreenshotSweepTest" time="0.484"/>
+  <testcase name="joinRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.463"/>
+  <testcase name="localRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.427"/>
+  <testcase name="freezeCanSave[dark]" classname="com.example.ScreenshotSweepTest" time="0.486"/>
+  <testcase name="milestone[dark]" classname="com.example.ScreenshotSweepTest" time="0.507"/>
+  <testcase name="finishedRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.508"/>
+  <testcase name="progress[dark]" classname="com.example.ScreenshotSweepTest" time="0.487"/>
+  <testcase name="roomOffline[dark]" classname="com.example.ScreenshotSweepTest" time="0.47"/>
+  <testcase name="pathTrack[dark]" classname="com.example.ScreenshotSweepTest" time="0.436"/>
+  <testcase name="amalPledge[dark]" classname="com.example.ScreenshotSweepTest" time="0.434"/>
+  <testcase name="calendar[dark]" classname="com.example.ScreenshotSweepTest" time="0.429"/>
+  <testcase name="calmNote[dark]" classname="com.example.ScreenshotSweepTest" time="0.407"/>
+  <testcase name="planDetail[dark]" classname="com.example.ScreenshotSweepTest" time="0.484"/>
+  <testcase name="home[dark]" classname="com.example.ScreenshotSweepTest" time="0.492"/>
+  <testcase name="onboarding[dark]" classname="com.example.ScreenshotSweepTest" time="0.894"/>
+  <testcase name="quranReader[dark]" classname="com.example.ScreenshotSweepTest" time="0.455"/>
+  <testcase name="weeklyReview[dark]" classname="com.example.ScreenshotSweepTest" time="0.47"/>
+  <testcase name="pathLadder[dark]" classname="com.example.ScreenshotSweepTest" time="0.472"/>
+  <testcase name="createPlanStart[dark]" classname="com.example.ScreenshotSweepTest" time="0.505"/>
+  <testcase name="quranList[dark]" classname="com.example.ScreenshotSweepTest" time="0.62"/>
+  <testcase name="circles[dark]" classname="com.example.ScreenshotSweepTest" time="0.461"/>
+  <testcase name="roomLoading[dark]" classname="com.example.ScreenshotSweepTest" time="0.418"/>
+  <testcase name="distributionsHome[dark]" classname="com.example.ScreenshotSweepTest" time="0.452"/>
+  <testcase name="joinCircle[dark]" classname="com.example.ScreenshotSweepTest" time="0.428"/>
+  <testcase name="createCircle[dark]" classname="com.example.ScreenshotSweepTest" time="0.434"/>
+  <testcase name="appNotes[dark]" classname="com.example.ScreenshotSweepTest" time="0.438"/>
+  <testcase name="plansEmpty[dark]" classname="com.example.ScreenshotSweepTest" time="0.421"/>
+  <testcase name="planMemorise[dark]" classname="com.example.ScreenshotSweepTest" time="0.43"/>
+  <testcase name="createPlan[dark]" classname="com.example.ScreenshotSweepTest" time="0.5"/>
+  <testcase name="createRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.519"/>
+  <testcase name="monthlyRoom[dark]" classname="com.example.ScreenshotSweepTest" time="0.472"/>
+  <testcase name="settings[dark]" classname="com.example.ScreenshotSweepTest" time="0.527"/>
+  <testcase name="circleDetail[dark]" classname="com.example.ScreenshotSweepTest" time="0.524"/>
+  <testcase name="testMyself[dark]" classname="com.example.ScreenshotSweepTest" time="0.418"/>
+  <testcase name="distributionsEmpty[dark]" classname="com.example.ScreenshotSweepTest" time="0.441"/>
+  <testcase name="plansTab[dark]" classname="com.example.ScreenshotSweepTest" time="0.451"/>
+  <testcase name="readerWithMeaning[tall]" classname="com.example.ScreenshotSweepTest" time="0.568"/>
+  <testcase name="tilesAll[tall]" classname="com.example.ScreenshotSweepTest" time="0.446"/>
+  <testcase name="createPlanRepeat[tall]" classname="com.example.ScreenshotSweepTest" time="0.404"/>
+  <testcase name="myProfile[tall]" classname="com.example.ScreenshotSweepTest" time="0.42"/>
+  <testcase name="oneTimeRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.437"/>
+  <testcase name="amalRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.441"/>
+  <testcase name="roomCelebration[tall]" classname="com.example.ScreenshotSweepTest" time="0.432"/>
+  <testcase name="translationSheet[tall]" classname="com.example.ScreenshotSweepTest" time="0.482"/>
+  <testcase name="chooseParasOneTime[tall]" classname="com.example.ScreenshotSweepTest" time="0.421"/>
+  <testcase name="quranSaved[tall]" classname="com.example.ScreenshotSweepTest" time="0.522"/>
+  <testcase name="joinRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.47"/>
+  <testcase name="localRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.467"/>
+  <testcase name="freezeCanSave[tall]" classname="com.example.ScreenshotSweepTest" time="0.397"/>
+  <testcase name="milestone[tall]" classname="com.example.ScreenshotSweepTest" time="0.447"/>
+  <testcase name="finishedRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.412"/>
+  <testcase name="progress[tall]" classname="com.example.ScreenshotSweepTest" time="0.486"/>
+  <testcase name="roomOffline[tall]" classname="com.example.ScreenshotSweepTest" time="0.465"/>
+  <testcase name="pathTrack[tall]" classname="com.example.ScreenshotSweepTest" time="0.429"/>
+  <testcase name="amalPledge[tall]" classname="com.example.ScreenshotSweepTest" time="0.454"/>
+  <testcase name="calendar[tall]" classname="com.example.ScreenshotSweepTest" time="0.427"/>
+  <testcase name="calmNote[tall]" classname="com.example.ScreenshotSweepTest" time="0.433"/>
+  <testcase name="planDetail[tall]" classname="com.example.ScreenshotSweepTest" time="0.403"/>
+  <testcase name="home[tall]" classname="com.example.ScreenshotSweepTest" time="0.427"/>
+  <testcase name="onboarding[tall]" classname="com.example.ScreenshotSweepTest" time="0.79"/>
+  <testcase name="quranReader[tall]" classname="com.example.ScreenshotSweepTest" time="0.473"/>
+  <testcase name="weeklyReview[tall]" classname="com.example.ScreenshotSweepTest" time="0.399"/>
+  <testcase name="pathLadder[tall]" classname="com.example.ScreenshotSweepTest" time="0.415"/>
+  <testcase name="createPlanStart[tall]" classname="com.example.ScreenshotSweepTest" time="0.432"/>
+  <testcase name="quranList[tall]" classname="com.example.ScreenshotSweepTest" time="0.441"/>
+  <testcase name="circles[tall]" classname="com.example.ScreenshotSweepTest" time="0.461"/>
+  <testcase name="roomLoading[tall]" classname="com.example.ScreenshotSweepTest" time="0.397"/>
+  <testcase name="distributionsHome[tall]" classname="com.example.ScreenshotSweepTest" time="0.42"/>
+  <testcase name="joinCircle[tall]" classname="com.example.ScreenshotSweepTest" time="0.392"/>
+  <testcase name="createCircle[tall]" classname="com.example.ScreenshotSweepTest" time="0.417"/>
+  <testcase name="appNotes[tall]" classname="com.example.ScreenshotSweepTest" time="0.398"/>
+  <testcase name="plansEmpty[tall]" classname="com.example.ScreenshotSweepTest" time="0.447"/>
+  <testcase name="planMemorise[tall]" classname="com.example.ScreenshotSweepTest" time="0.455"/>
+  <testcase name="createPlan[tall]" classname="com.example.ScreenshotSweepTest" time="0.405"/>
+  <testcase name="createRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.392"/>
+  <testcase name="monthlyRoom[tall]" classname="com.example.ScreenshotSweepTest" time="0.414"/>
+  <testcase name="settings[tall]" classname="com.example.ScreenshotSweepTest" time="0.498"/>
+  <testcase name="circleDetail[tall]" classname="com.example.ScreenshotSweepTest" time="0.412"/>
+  <testcase name="testMyself[tall]" classname="com.example.ScreenshotSweepTest" time="0.409"/>
+  <testcase name="distributionsEmpty[tall]" classname="com.example.ScreenshotSweepTest" time="0.388"/>
+  <testcase name="plansTab[tall]" classname="com.example.ScreenshotSweepTest" time="0.377"/>
+  <system-out><![CDATA[Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+Roborazzi: Hiding the ActionBar to avoid content overlap issues during capture.
+This workaround is used when an ActionBar is present and the SDK version is 35 or higher.
+Hiding the ActionBar might cause slight performance overhead due to layout invalidation.
+We recommend setting the theme using <application android:theme="@android:style/Theme.Material.NoActionBar" /> in your test/AndroidManifest.xml to avoid this workaround.
+If you are intentionally using an ActionBar, you can disable this workaround by setting the gradle property 'roborazzi.compose.actionbar.overlap.fix' to false.
+This problem is tracked in https://issuetracker.google.com/issues/383368165
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.IndoPakScriptTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2027-01-02T02:27:24.650Z" hostname="runnervmtxfie" time="0.306">
+  <properties/>
+  <testcase name="bismillahFollowsTheScript" classname="com.example.IndoPakScriptTest" time="0.056"/>
+  <testcase name="uthmaniIsUnchanged" classname="com.example.IndoPakScriptTest" time="0.028"/>
+  <testcase name="everyParaKeepsItsStructureAndAyahNumbers" classname="com.example.IndoPakScriptTest" time="0.07"/>
+  <testcase name="allAyahsArePresent" classname="com.example.IndoPakScriptTest" time="0.032"/>
+  <testcase name="everySurahKeepsItsAyahNumbersAndUsesIndoPakText" classname="com.example.IndoPakScriptTest" time="0.054"/>
+  <testcase name="fontResourceLoads" classname="com.example.IndoPakScriptTest" time="0.056"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
