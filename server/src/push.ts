@@ -47,3 +47,10 @@ export async function sendPush(env: Env, token: string, data: Record<string, str
   const text = await res.text().catch(() => "");
   return text.includes("UNREGISTERED") ? "gone" : "error";
 }
+
+/** For /health/push: is a key set, and does Google accept it? Reveals nothing about the key itself. */
+export async function pushStatus(env: Env): Promise<"missing" | "ok" | "rejected"> {
+  if (!env.FCM_SERVICE_ACCOUNT) return "missing";
+  const auth = await accessToken(env).catch(() => null);
+  return auth ? "ok" : "rejected";
+}

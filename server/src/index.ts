@@ -1,4 +1,5 @@
 import { createLocalJWKSet, createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { pushStatus } from "./push";
 import { Env, errorResponse, HttpError, json } from "./util";
 
 export { RoomDO } from "./room";
@@ -47,6 +48,7 @@ export default {
     try {
       const url = new URL(req.url);
       if (url.pathname === "/health") return json({ ok: true });
+      if (url.pathname === "/health/push") return json({ push: await pushStatus(env) });
       const uid = await verify(req, env);
 
       const m = url.pathname.match(SPACE);
